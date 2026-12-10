@@ -159,8 +159,8 @@ export const TEMPLATES = [bride, melka, dabash];
 
 // الأنواع التي يختارها العميل عند البداية
 export const TYPES = [
-  { id: "wedding_bride", label: "زواج", icon: "💍", hint: "تجهيزات العروسة من الفستان إلى ليلة الزفاف" },
-  { id: "melka", label: "ملكة", icon: "🌹", hint: "ترتيبات الملكة للعروسة" },
+  { id: "wedding_bride", label: "زواج", icon: "💍", accent: "#a8812f", tagline: "ليلة العمر… نرتّب كل تفصيلة" },
+  { id: "melka", label: "ملكة", icon: "🌹", accent: "#c0607a", tagline: "فرحة الملكة بكل تفاصيلها" },
 ];
 
 // ينسخ القالب إلى بيانات مناسبة العميل

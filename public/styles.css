@@ -216,3 +216,17 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .type small{color:var(--muted);font-size:13px}
 .type input:checked+span{border-color:var(--mauve);background:var(--todo-soft)}
 .type input:focus-visible+span{outline:3px solid var(--sage)}
+
+/* هوية كل نوع */
+.tbadge{display:inline-block;padding:2px 16px;border-radius:99px;background:var(--mauve);color:#fffdf9;font-size:14px;margin-bottom:6px}
+.tagline{color:var(--muted);font-size:15px;margin-top:2px}
+.hero{position:relative;overflow:hidden}
+.hero>.wrap{position:relative;z-index:1}
+.hero::before,.hero::after{position:absolute;font-size:44px;opacity:.16;pointer-events:none;letter-spacing:10px;white-space:nowrap}
+.hero[data-type="wedding_bride"]{background:linear-gradient(160deg,var(--hero),color-mix(in srgb,var(--accent) 24%,#fffdf9))}
+.hero[data-type="wedding_bride"]::before{content:"✦ ✧ ✦";top:10px;inset-inline-start:12px}
+.hero[data-type="wedding_bride"]::after{content:"💍";bottom:6px;inset-inline-end:14px;font-size:54px}
+.hero[data-type="melka"]{background:radial-gradient(circle at 15% 0%,color-mix(in srgb,var(--accent) 26%,#fffdf9),var(--hero) 60%)}
+.hero[data-type="melka"]::before{content:"🌸 🌹";top:8px;inset-inline-start:12px}
+.hero[data-type="melka"]::after{content:"🌹 🌸";bottom:4px;inset-inline-end:12px}
+@media (prefers-color-scheme:dark){.hero[data-type]{background:var(--hero)}}

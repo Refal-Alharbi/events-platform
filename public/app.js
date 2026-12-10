@@ -50,8 +50,14 @@ function setupScreen() {
     ${themeHtml(ev)}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">ابدئي ✓</button></div></form></main>`;
-  const form = $("#s0");
+  const form = $("#s0"); let touched = false;
   bindTheme(form);
+  form.querySelector("#sw").addEventListener("click", (e) => { if (e.isTrusted) touched = true; });
+  form.querySelector("#cc").addEventListener("input", () => (touched = true));
+  const byId = (v) => TYPES.find((t) => t.id === v);
+  const pickDefault = () => { if (touched) return; const c = byId(form.querySelector("[name=type]:checked").value).accent; const sw = form.querySelector(`.sw[data-c="${c}"]`); if (sw) sw.click(); };
+  form.querySelectorAll("[name=type]").forEach((r) => r.addEventListener("change", pickDefault));
+  pickDefault();
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(form);
@@ -166,10 +172,12 @@ function render() {
   const scroll = window.scrollY;
 
   app.innerHTML = `${banner}
-  <header class="hero"><div class="wrap">
+  <header class="hero" data-type="${esc(ev.templateId || "")}"><div class="wrap">
     <div class="topbar"><span class="muted">${esc(ev.venue || "")}</span>
       ${editor ? `<button class="pill on" data-act="settings">⚙ الإعدادات</button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}</div>
+    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return t ? `<div class="tbadge">${t.icon} ${t.label}</div>` : ""; })()}
     <h1>${esc(ev.title)}</h1>
+    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""; })()}
     <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}</div>
     <div class="count" id="count" aria-live="off"></div>
     <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span>${pct}٪ منجز · ${done} من ${cards.length}</span></div>
