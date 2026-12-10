@@ -234,7 +234,7 @@ const MS = {
   "متابعة تجهيزات العريس": ["k_maazoun", "k_papers", "k_sign", "k_medical", "k_gold", "k_rings", "k_mahr", "k_groomgift"],
 };
 /* بنود يفيدها وجود صورة (باقي البنود خفيفة بدون زر صورة) */
-export const PIC_IDS = new Set(["k_dress", "k_heels", "k_bouquet", "k_acc", "k_kosha", "k_entry", "k_cake_table", "k_cake", "k_favors", "k_gold", "k_rings", "k_mahr", "k_print", "k_stand", "k_cups", "k_invites", "k_cards", "k_place"]);
+export const PIC_IDS = new Set(["k_dress", "k_bouquet", "k_acc", "k_kosha", "k_entry", "k_cake_table", "k_cake", "k_favors", "k_gold", "k_rings", "k_mahr", "k_print", "k_stand", "k_cups", "k_invites", "k_cards", "k_place"]);
 export const MELKA_SEC = {};
 Object.entries(MS).forEach(([n, ids]) => ids.forEach((i) => (MELKA_SEC[i] = n)));
 melka.cards.forEach((c) => { c.sec = MELKA_SEC[c.id] || (c.id.startsWith("b_") ? "شنطة الملكة" : "المكان والتنظيم"); });
