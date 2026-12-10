@@ -276,3 +276,4 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .check li[style*=border-inline-start]{border-radius:10px}
 .newcat{display:grid;gap:8px}
 [hidden]{display:none!important}
+.tfields{display:grid;gap:8px}

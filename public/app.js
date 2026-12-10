@@ -168,8 +168,8 @@ function taskRow(k) {
 }
 
 function catFields(k = {}, withNew = false) {
-  if (!isMelka()) return `<label class="f">النوع<select name="kind"><option value="task" ${k.kind !== "appt" ? "selected" : ""}>مهمة / تذكير</option><option value="appt" ${k.kind === "appt" ? "selected" : ""}>موعد</option></select></label>`;
-  return `<label class="f">النوع<select name="cat">${allCats().map((c) => `<option value="${c.id}" ${(k.cat || "rem") === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}${withNew ? `<option value="__new">➕ نوع جديد…</option>` : ""}</select></label>`;
+  if (!isMelka()) return `<label class="f">اختيار التصنيف<select name="kind"><option value="task" ${k.kind !== "appt" ? "selected" : ""}>مهمة / تذكير</option><option value="appt" ${k.kind === "appt" ? "selected" : ""}>موعد</option></select></label>`;
+  return `<label class="f">اختيار التصنيف<select name="cat">${allCats().map((c) => `<option value="${c.id}" ${(k.cat || "rem") === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}${withNew ? `<option value="__new">➕ نوع جديد…</option>` : ""}</select></label>`;
 }
 function readCat(f, k) {
   if (isMelka()) k.cat = f.get("cat") || "rem"; else k.kind = f.get("kind") || "task";
@@ -204,10 +204,11 @@ function tasksView() {
       <button data-act="cfilter" data-k="all" aria-pressed="${calFilter === "all"}">الكل</button>
       ${allCats().map((c) => `<button data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</button>`).join("")}</div>
     <details class="legend"><summary>ما معنى الألوان؟</summary>${allCats().map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${esc(c.n)}</b>${c.ex ? ` — <span class="muted">${c.ex}</span>` : ""}</p>`).join("")}<p class="muted">لإنشاء نوع جديد بلون خاص: اختاري «➕ نوع جديد» من قائمة النوع عند إضافة مهمة.</p></details>` : "";
-  const form = editor ? `<form class="taskform panel" data-act="addchk"><b>إضافة ليوم ${esc(fmtDay(selDay))}</b>
+  const form = editor ? `<form class="taskform panel" data-act="addchk"><b>${esc(fmtDay(selDay))}</b>
       <input type="hidden" name="date" value="${esc(selDay)}">
-      <div class="tfields"><input type="text" name="t" placeholder="اكتبي اسم المهمة أو ما عندك لهذا اليوم" required>
-      <div class="row2">${catFields({}, true)}<label class="f">الوقت (اختياري)<input type="time" name="time"></label></div>
+      <div class="tfields">${catFields({}, true)}
+      <label class="f">أضيفي مهمة لجدول هذا اليوم<input type="text" name="t" placeholder="اكتبي اسم المهمة أو ما عندك" required></label>
+      <label class="f">الوقت (اختياري)<input type="time" name="time"></label>
       <div class="actions"><button class="btn">إضافة</button></div></div>
       <div class="newcat" hidden><b>نوع جديد</b>
         <label class="f">اسم النوع<input type="text" id="ncname" placeholder="مثال: عائلة"></label>
