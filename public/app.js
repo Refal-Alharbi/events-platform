@@ -77,7 +77,7 @@ const pickSaved = () => ({ templateId: ev.templateId || "",
   title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0,
   address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
   notes: ev.notes || "", officiant: ev.officiant || "", officiantPhone: ev.officiantPhone || "", schedule: ev.schedule || [], theme: ev.theme || { accent: "#9a6b85", font: "serif" },
-  setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist,
+  setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist, catsCustom: ev.catsCustom || [],
 });
 
 let view = "items";
@@ -151,11 +151,11 @@ const CATS = [
   { id: "book", n: "حجوزات وتأكيدات", c: "#2f9461", ex: "حجز المصورة، الكوشة، الضيافة، تأكيد المواعيد" },
   { id: "pay", n: "دفعات ومستحقات", c: "#e07b1f", ex: "عربون الفستان أو المصورة، تصفية الحساب" },
   { id: "rem", n: "تذكيرات وتحضيرات", c: "#a8812f", ex: "شنطة يوم الملكة، عدد الضيوف، الأغاني" },
-  { id: "other", n: "أخرى", c: "#7a6f6b", ex: "اكتبي اسم النوع واختاري اللون اللي يناسبك" },
 ];
 let calFilter = "all";
 const isMelka = () => ev.templateId === "melka";
-const catOf = (k) => { const c = CATS.find((x) => x.id === k.cat) || CATS[5]; return c.id === "other" ? { ...c, n: k.clabel || c.n, c: k.ccolor || c.c } : c; };
+const allCats = () => [...CATS, ...(ev.catsCustom || [])];
+const catOf = (k) => allCats().find((x) => x.id === k.cat) || CATS[5];
 const kcolor = (k) => (isMelka() ? catOf(k).c : k.kind === "appt" ? "var(--mauve)" : "var(--todo-soft)");
 
 function taskRow(k) {
@@ -167,14 +167,17 @@ function taskRow(k) {
     ${editor ? `<button class="x" data-act="delchk" data-id="${k.id}" aria-label="حذف">×</button>` : ""}</li>`;
 }
 
-function catFields(k = {}) {
+function catFields(k = {}, withNew = false) {
   if (!isMelka()) return `<label class="f">النوع<select name="kind"><option value="task" ${k.kind !== "appt" ? "selected" : ""}>مهمة / تذكير</option><option value="appt" ${k.kind === "appt" ? "selected" : ""}>موعد</option></select></label>`;
-  return `<label class="f">النوع<select name="cat" data-act="catsel">${CATS.map((c) => `<option value="${c.id}" ${(k.cat || "rem") === c.id ? "selected" : ""}>${c.n}</option>`).join("")}</select></label>
-    <div class="row2 othr" ${(k.cat) === "other" ? "" : "hidden"}><label class="f">اسم النوع<input type="text" name="clabel" value="${esc(k.clabel || "")}"></label><label class="f">اللون<input type="color" name="ccolor" value="${esc(k.ccolor || "#7a6f6b")}"></label></div>`;
+  return `<label class="f">النوع<select name="cat">${allCats().map((c) => `<option value="${c.id}" ${(k.cat || "rem") === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}${withNew ? `<option value="__new">➕ نوع جديد…</option>` : ""}</select></label>`;
 }
 function readCat(f, k) {
-  if (isMelka()) { k.cat = f.get("cat") || "rem"; k.clabel = (f.get("clabel") || "").trim(); k.ccolor = f.get("ccolor") || ""; } else k.kind = f.get("kind") || "task";
+  if (isMelka()) k.cat = f.get("cat") || "rem"; else k.kind = f.get("kind") || "task";
 }
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const colorTaken = (h) => allCats().some((c) => { const a = rgb(c.c), b = rgb(h); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 70; });
+const SPARE = ["#6a4fb0", "#17a2b8", "#8b5a2b", "#d6336c", "#5c940d", "#1c7ed6", "#f08c00", "#364fc7", "#0b7285"];
+const freeColor = () => SPARE.find((h) => !colorTaken(h)) || "#444444";
 
 function tasksView() {
   const all = ev.checklist || [];
@@ -199,13 +202,17 @@ function tasksView() {
   if (T && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
   const filters = isMelka() ? `<div class="cfilter" role="group" aria-label="تصفية حسب النوع">
       <button data-act="cfilter" data-k="all" aria-pressed="${calFilter === "all"}">الكل</button>
-      ${CATS.map((c) => `<button data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}"><span class="dot" style="background:${c.c}"></span>${c.n}</button>`).join("")}</div>
-    <details class="legend"><summary>ما معنى الألوان؟</summary>${CATS.map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${c.n}</b> — <span class="muted">${c.ex}</span></p>`).join("")}</details>` : "";
+      ${allCats().map((c) => `<button data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</button>`).join("")}</div>
+    <details class="legend"><summary>ما معنى الألوان؟</summary>${allCats().map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${esc(c.n)}</b>${c.ex ? ` — <span class="muted">${c.ex}</span>` : ""}</p>`).join("")}<p class="muted">لإنشاء نوع جديد بلون خاص: اختاري «➕ نوع جديد» من قائمة النوع عند إضافة مهمة.</p></details>` : "";
   const form = editor ? `<form class="taskform panel" data-act="addchk"><b>إضافة ليوم ${esc(fmtDay(selDay))}</b>
       <input type="hidden" name="date" value="${esc(selDay)}">
-      <input type="text" name="t" placeholder="مثال: بروفا الفستان / أنزل أشتري الشرائط" required>
-      <div class="row2">${catFields()}<label class="f">الوقت (اختياري)<input type="time" name="time"></label></div>
-      <div class="actions"><button class="btn">إضافة</button></div></form>` : "";
+      <div class="tfields"><input type="text" name="t" placeholder="اكتبي اسم المهمة أو ما عندك لهذا اليوم" required>
+      <div class="row2">${catFields({}, true)}<label class="f">الوقت (اختياري)<input type="time" name="time"></label></div>
+      <div class="actions"><button class="btn">إضافة</button></div></div>
+      <div class="newcat" hidden><b>نوع جديد</b>
+        <label class="f">اسم النوع<input type="text" id="ncname" placeholder="مثال: عائلة"></label>
+        <label class="f">لونه (لازم يختلف عن ألوان الأنواع الأخرى)<input type="color" id="nccolor" value="${freeColor()}"></label>
+        <div class="actions"><button type="button" class="btn ghost" data-act="newcatcancel">إلغاء</button><button type="button" class="btn" data-act="newcatmake">إنشاء النوع</button></div></div></form>` : "";
   return `${filters}<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
       <b>${esc(first.toLocaleDateString("ar-SA-u-ca-gregory", { month: "long", year: "numeric" }))}</b>
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
@@ -296,6 +303,14 @@ app.addEventListener("click", (e) => {
   const a = b.dataset.act;
   if (a === "filter") { filter = b.dataset.k; render(); }
   else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
+  else if (a === "newcatcancel") render();
+  else if (a === "newcatmake") {
+    const n = $("#ncname").value.trim(), c = $("#nccolor").value;
+    if (!n) return toast("اكتبي اسم النوع");
+    if (allCats().some((x) => x.n === n)) return toast("هذا الاسم موجود");
+    if (colorTaken(c)) return toast("هذا اللون قريب من لون نوع آخر، اختاري لونًا مختلفًا");
+    (ev.catsCustom ||= []).push({ id: "c_" + uid(), n, c }); persist(); toast("تم إنشاء النوع ✓"); render();
+  }
   else if (a === "cfilter") { calFilter = b.dataset.k; render(); }
   else if (a === "calnav") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(b.dataset.k), 1); render(); }
   else if (a === "calday") { selDay = b.dataset.d; render(); }
@@ -413,5 +428,6 @@ app.addEventListener("toggle", (e) => {
 
 document.addEventListener("change", (e) => {
   if (e.target.name !== "cat") return;
-  const o = e.target.closest("form")?.querySelector(".othr"); if (o) o.hidden = e.target.value !== "other";
+  const fm = e.target.closest("form"), nc = fm?.querySelector(".newcat"); if (!nc) return;
+  const mk = e.target.value === "__new"; nc.hidden = !mk; fm.querySelector(".tfields").hidden = mk;
 });
