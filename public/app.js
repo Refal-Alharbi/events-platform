@@ -152,7 +152,7 @@ const CATS = [
   { id: "pay", n: "دفعات ومستحقات", c: "#e07b1f", ex: "عربون الفستان أو المصورة، تصفية الحساب" },
   { id: "rem", n: "تذكيرات وتحضيرات", c: "#a8812f", ex: "شنطة يوم الملكة، عدد الضيوف، الأغاني" },
 ];
-let calFilter = "all";
+let calFilter = "all", newCatOpen = false;
 const isMelka = () => ev.templateId === "melka";
 const allCats = () => [...CATS, ...(ev.catsCustom || [])];
 const catOf = (k) => allCats().find((x) => x.id === k.cat) || CATS[5];
@@ -202,7 +202,7 @@ function tasksView() {
   if (T && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
   const filters = isMelka() ? `<div class="cfilter" role="group" aria-label="تصفية حسب التصنيف">
       <button data-act="cfilter" data-k="all" aria-pressed="${calFilter === "all"}">الكل</button>
-      ${allCats().map((c) => `<button data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</button>`).join("")}</div>
+      <button data-act="newcatopen" class="addcat">➕ تصنيف جديد</button>${allCats().map((c) => `<button data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</button>`).join("")}</div>
     <details class="legend"><summary>ما معنى الألوان؟</summary>${allCats().map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${esc(c.n)}</b>${c.ex ? ` — <span class="muted">${c.ex}</span>` : ""}</p>`).join("")}<p class="muted">لإنشاء تصنيف جديد بلون خاص: اختاري «➕ تصنيف جديد» من قائمة التصنيف عند إضافة مهمة.</p></details>` : "";
   const form = editor ? `<form class="taskform panel" data-act="addchk"><b>${esc(fmtDay(selDay))}</b>
       <input type="hidden" name="date" value="${esc(selDay)}">
@@ -210,11 +210,12 @@ function tasksView() {
       <label class="f">أضيفي مهمة لجدول هذا اليوم<input type="text" name="t" required></label>
       <label class="f tm">الوقت (اختياري)<input type="time" name="time"></label>
       <div class="actions"><button class="btn">إضافة</button></div></div>
-      <div class="newcat" hidden><b>تصنيف جديد</b>
+</form>` : "";
+  const newPanel = newCatOpen ? `<div class="newcat panel" id="newcat"><b>تصنيف جديد</b>
         <label class="f">اسم التصنيف<input type="text" id="ncname" placeholder="مثال: عائلة"></label>
         <label class="f">لونه (لازم يختلف عن ألوان التصنيفات الأخرى)<input type="color" id="nccolor" value="${freeColor()}"></label>
-        <div class="actions"><button type="button" class="btn ghost" data-act="newcatcancel">إلغاء</button><button type="button" class="btn" data-act="newcatmake">إنشاء التصنيف</button></div></div></form>` : "";
-  return `${filters}<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
+        <div class="actions"><button type="button" class="btn ghost" data-act="newcatcancel">إلغاء</button><button type="button" class="btn" data-act="newcatmake">إنشاء التصنيف</button></div></div>` : "";
+  return `${filters}${newPanel}<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
       <b>${esc(first.toLocaleDateString("ar-SA-u-ca-gregory", { month: "long", year: "numeric" }))}</b>
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
     <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div>
@@ -304,13 +305,14 @@ app.addEventListener("click", (e) => {
   const a = b.dataset.act;
   if (a === "filter") { filter = b.dataset.k; render(); }
   else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
-  else if (a === "newcatcancel") render();
+  else if (a === "newcatopen") { newCatOpen = true; render(); $("#ncname")?.focus(); }
+  else if (a === "newcatcancel") { newCatOpen = false; render(); }
   else if (a === "newcatmake") {
     const n = $("#ncname").value.trim(), c = $("#nccolor").value;
     if (!n) return toast("اكتبي اسم التصنيف");
     if (allCats().some((x) => x.n === n)) return toast("هذا الاسم موجود");
     if (colorTaken(c)) return toast("هذا اللون قريب من لون تصنيف آخر، اختاري لونًا مختلفًا");
-    (ev.catsCustom ||= []).push({ id: "c_" + uid(), n, c }); persist(); toast("تم إنشاء التصنيف ✓"); render();
+    (ev.catsCustom ||= []).push({ id: "c_" + uid(), n, c }); newCatOpen = false; persist(); toast("تم إنشاء التصنيف ✓"); render();
   }
   else if (a === "cfilter") { calFilter = b.dataset.k; render(); }
   else if (a === "calnav") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(b.dataset.k), 1); render(); }
@@ -429,6 +431,6 @@ app.addEventListener("toggle", (e) => {
 
 document.addEventListener("change", (e) => {
   if (e.target.name !== "cat") return;
-  const fm = e.target.closest("form"), nc = fm?.querySelector(".newcat"); if (!nc) return;
-  const mk = e.target.value === "__new"; nc.hidden = !mk; fm.querySelector(".tfields").hidden = mk;
+  if (e.target.value !== "__new") return;
+  newCatOpen = true; render(); window.scrollTo(0, 0); $("#ncname")?.focus();
 });
