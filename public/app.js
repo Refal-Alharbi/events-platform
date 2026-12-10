@@ -99,7 +99,7 @@ function itemHtml(c) {
   return `<details class="item ${c.status}" data-i="${c.id}" ${openItems.has(c.id) ? "open" : ""}>
     <summary>
       ${editor ? `<button class="tick ${isDone ? "" : "off"}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
-      <span class="it"><b>${esc(c.title)}</b>${c.when ? `<small>⏰ ${esc(c.when)}</small>` : ""}</span>
+      <span class="it"><b>${esc(c.title)}</b>${c.when || c.cat ? `<small>${c.when ? "⏰ " + esc(c.when) : ""}${c.when && c.cat ? " · " : ""}${esc(c.cat || "")}</small>` : ""}</span>
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
       ${c.budget ? `<span class="chip money">${nf(c.budget)}</span>` : ""}
       ${c.img ? `<img class="thumb" src="${esc(c.img)}" alt="" loading="lazy">` : ""}
