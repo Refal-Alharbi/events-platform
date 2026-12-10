@@ -1,5 +1,6 @@
 import { store, demoMode } from "./store.js";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
+import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme, infoHtml } from "./fields.js";
 
 const app = $("#app");
 const dlg = $("#dlg");
@@ -31,34 +32,59 @@ async function boot() {
 
 /* ───────── العرض ───────── */
 function setupScreen() {
+  applyTheme(ev.theme);
   const dt = ev.eventDate || "";
-  app.innerHTML = `${banner}<main class="center"><form id="s0" class="panel setup">
-    <h1 style="font-size:36px">أهلًا بكِ 🌸</h1>
-    <p class="muted">خطوة واحدة ونجهّز لكِ صفحة مناسبتك. تقدرين تعدّلين كل شيء لاحقًا.</p>
-    ${editor ? "" : `<label class="f">رمز التعديل (وصلكِ مع الرابط)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
-    <label class="f">اسم المناسبة<input type="text" name="title" value="${esc(ev.title)}" required></label>
-    <div class="row2">
-      <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(dt)}" required></label>
-      <label class="f">المدينة / المكان<input type="text" name="venue" value="${esc(ev.venue || "")}" placeholder="مثال: الرياض — قاعة …"></label>
-      <label class="f">عدد المدعوين تقريبًا<input type="number" name="guests" min="0" inputmode="numeric" value="${ev.guests || ""}"></label>
-      <label class="f">الميزانية الكلية (ر.س)<input type="number" name="budgetTotal" min="0" inputmode="numeric" value="${ev.budgetTotal || ""}"></label>
-    </div>
+  const steps = ["الأساسيات", "التفاصيل المهمة", "الألوان والمظهر"];
+  app.innerHTML = `${banner}<main class="center"><form id="s0" class="panel setup" novalidate>
+    <h1 style="font-size:34px;margin:0">أهلًا بكِ 🌸</h1>
+    <p class="muted" style="margin-top:4px">نجهّز صفحة مناسبتك في ٣ خطوات، وتقدرين تعدّلين كل شيء لاحقًا.</p>
+    <ol class="steps">${steps.map((s, i) => `<li data-dot="${i}">${i + 1}. ${s}</li>`).join("")}</ol>
+    <fieldset data-step="0">
+      ${editor ? "" : `<label class="f">رمز التعديل (وصلكِ مع الرابط)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
+      <label class="f">اسم المناسبة<input type="text" name="title" value="${esc(ev.title)}" required></label>
+      <div class="row2">
+        <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(dt)}" required></label>
+        <label class="f">المدينة / اسم المكان<input type="text" name="venue" value="${esc(ev.venue || "")}" placeholder="الرياض — قاعة …"></label>
+      </div></fieldset>
+    <fieldset data-step="1" hidden>${detailsHtml(ev)}</fieldset>
+    <fieldset data-step="2" hidden>${themeHtml(ev)}</fieldset>
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
-    <div class="actions"><button class="btn">ابدئي التجهيز ←</button></div></form></main>`;
-  $("#s0").addEventListener("submit", async (e) => {
+    <div class="actions"><button type="button" class="btn ghost" id="back" hidden>رجوع</button><button type="button" class="btn" id="next">التالي ←</button><button class="btn" id="go" hidden>ابدئي التجهيز ✓</button></div></form></main>`;
+
+  const form = $("#s0"); let step = 0;
+  bindTheme(form);
+  const show = () => {
+    form.querySelectorAll("fieldset").forEach((fs) => (fs.hidden = +fs.dataset.step !== step));
+    form.querySelectorAll("[data-dot]").forEach((d) => d.classList.toggle("on", +d.dataset.dot === step));
+    $("#back").hidden = step === 0; $("#next").hidden = step === 2; $("#go").hidden = step !== 2;
+  };
+  show();
+  $("#next").onclick = () => {
+    const bad = [...form.querySelector(`[data-step="${step}"]`).querySelectorAll("[required]")].find((i) => !i.value.trim());
+    if (bad) { bad.focus(); return ($("#err").textContent = "أكملي الحقول المطلوبة"); }
+    $("#err").textContent = ""; step++; show();
+  };
+  $("#back").onclick = () => { step--; show(); };
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const f = new FormData(e.target);
+    if (step !== 2) return $("#next").click();
+    const f = new FormData(form);
     if (!editor) {
       const ok = await store.unlock(id, String(f.get("pin")).trim()).catch(() => false);
-      if (!ok) return ($("#err").textContent = "رمز التعديل غير صحيح");
+      if (!ok) { step = 0; show(); return ($("#err").textContent = "رمز التعديل غير صحيح"); }
       editor = true;
     }
-    Object.assign(ev, { title: f.get("title").trim(), eventDate: f.get("date"), venue: f.get("venue").trim(), guests: Number(f.get("guests")) || 0, budgetTotal: Number(f.get("budgetTotal")) || 0, setupDone: true });
+    Object.assign(ev, { title: f.get("title").trim(), eventDate: f.get("date"), venue: f.get("venue").trim(), ...readDetails(f), theme: readTheme(f), setupDone: true });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
     render();
   });
 }
-const pickSaved = () => ({ title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0, setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist });
+const pickSaved = () => ({
+  title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0,
+  address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
+  notes: ev.notes || "", schedule: ev.schedule || [], theme: ev.theme || { accent: "#9a6b85", font: "serif" },
+  setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist,
+});
 
 function gridHtml(shown, all) {
   if (!shown.length) return `<p class="muted">لا توجد بنود هنا.</p>`;
@@ -74,12 +100,13 @@ function gridHtml(shown, all) {
 
 function render() {
   if (!ev.setupDone) { if (!$("#s0")) setupScreen(); return; }
+  applyTheme(ev.theme);
   const cards = ev.cards || [];
   const done = cards.filter((c) => c.status === "done").length;
   const pct = cards.length ? Math.round((done / cards.length) * 100) : 0;
   const shown = cards.filter((c) => filter === "all" || c.status === filter);
   const total = cards.reduce((s, c) => s + (Number(c.budget) || 0), 0);
-  const paid = cards.filter((c) => c.status === "done").reduce((s, c) => s + (Number(c.budget) || 0), 0);
+  const paid = cards.reduce((s, c) => s + (Number(c.paid) || 0), 0);
 
   app.innerHTML = `${banner}
   <header class="hero"><div class="wrap">
@@ -94,6 +121,7 @@ function render() {
     <div class="count" id="count" aria-live="off"></div>
   </div></header>
   <main class="wrap">
+    ${infoHtml(ev, fmtDate)}
     <div class="progress"><h2>التقدّم</h2><div class="bar"><i style="width:${pct}%"></i></div><span class="muted">${done} من ${cards.length}</span></div>
     <div class="tabs" role="group" aria-label="تصفية">
       ${[["all", "الكل"], ["done", "تم"], ["todo", "باقي"]].map(([k, l]) => `<button class="tab" data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}
@@ -108,7 +136,7 @@ function render() {
       ${editor ? `<form class="addrow" data-act="addchk"><input type="text" name="t" placeholder="مهمة جديدة…" required><button class="btn">إضافة</button></form>` : ""}
     </section>
 
-    ${total || ev.budgetTotal ? `<div class="budget"><span>الميزانية: <b>${(ev.budgetTotal || 0).toLocaleString("ar-SA")}</b> ر.س</span><span>التكاليف المسجّلة: <b>${total.toLocaleString("ar-SA")}</b> ر.س</span>${ev.budgetTotal ? `<span class="${ev.budgetTotal - total < 0 ? "st-end" : "st-ok"}">المتبقي: <b>${(ev.budgetTotal - total).toLocaleString("ar-SA")}</b> ر.س</span>` : ""}<span class="muted">المنجز منها: ${paid.toLocaleString("ar-SA")} ر.س</span></div>` : ""}
+    ${total || ev.budgetTotal ? `<div class="budget"><span>الميزانية: <b>${(ev.budgetTotal || 0).toLocaleString("ar-SA")}</b> ر.س</span><span>التكاليف المسجّلة: <b>${total.toLocaleString("ar-SA")}</b> ر.س</span>${ev.budgetTotal ? `<span class="${ev.budgetTotal - total < 0 ? "st-end" : "st-ok"}">المتبقي: <b>${(ev.budgetTotal - total).toLocaleString("ar-SA")}</b> ر.س</span>` : ""}<span>المدفوع فعليًا: <b>${paid.toLocaleString("ar-SA")}</b> ر.س</span></div>` : ""}
   </main>
   <footer>${editor ? "أنتِ في وضع التعديل" : "عرض فقط"}</footer>`;
   updateCount();
@@ -125,8 +153,10 @@ function cardHtml(c) {
       <span class="badge ${c.status}">${isDone ? "تم" : "باقي"}</span>
       ${c.when ? `<div class="meta">⏰ ${esc(c.when)}</div>` : ""}
       ${c.date ? `<div class="meta">📅 ${esc(c.date)}</div>` : ""}
-      ${c.budget ? `<div class="meta">💰 ${Number(c.budget).toLocaleString("ar-SA")} ر.س</div>` : ""}
+      ${c.budget ? `<div class="meta">💰 ${Number(c.budget).toLocaleString("ar-SA")} ر.س${c.paid ? ` · مدفوع ${Number(c.paid).toLocaleString("ar-SA")}` : ""}</div>` : ""}
+      ${c.supplier || c.phone ? `<div class="meta">🏪 ${esc(c.supplier || "")} ${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(c.phone)}</a>` : ""}</div>` : ""}
       ${subs}
+      ${c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : ""}
       ${c.note ? `<div class="meta">${esc(c.note)}</div>` : ""}
       ${editor ? `<div class="cardbtns"><button class="sbtn" data-act="edit" data-c="${c.id}">تعديل</button>${c.core ? "" : `<button class="sbtn" data-act="delcard" data-c="${c.id}">حذف</button>`}</div>` : ""}
     </div></article>`;
@@ -198,18 +228,16 @@ function unlockDialog() {
 }
 
 function settingsDialog() {
-  openDlg(`<form method="dialog" id="sf"><h3>إعدادات المناسبة</h3>
+  openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>إعدادات المناسبة</h3>
     <label class="f">اسم المناسبة<input type="text" name="title" value="${esc(ev.title)}" required></label>
-    <label class="f">وصف قصير<input type="text" name="subtitle" value="${esc(ev.subtitle || "")}"></label>
-    <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(ev.eventDate || "")}"></label>
-    <label class="f">المدينة / المكان<input type="text" name="venue" value="${esc(ev.venue || "")}"></label>
-    <div class="row2"><label class="f">عدد المدعوين<input type="number" name="guests" min="0" value="${ev.guests || ""}"></label>
-    <label class="f">الميزانية الكلية (ر.س)<input type="number" name="budgetTotal" min="0" value="${ev.budgetTotal || ""}"></label></div>
+    <div class="row2"><label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(ev.eventDate || "")}"></label>
+    <label class="f">المدينة / اسم المكان<input type="text" name="venue" value="${esc(ev.venue || "")}"></label></div>
+    ${detailsHtml(ev)}${themeHtml(ev)}
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
+  bindTheme($("#sf"));
   $("#sf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
-    ev.title = f.get("title").trim(); ev.subtitle = f.get("subtitle").trim(); ev.eventDate = f.get("date");
-    ev.venue = f.get("venue").trim(); ev.guests = Number(f.get("guests")) || 0; ev.budgetTotal = Number(f.get("budgetTotal")) || 0;
+    Object.assign(ev, { title: f.get("title").trim(), eventDate: f.get("date"), venue: f.get("venue").trim(), ...readDetails(f), theme: readTheme(f) });
     persist();
   });
 }
@@ -224,6 +252,9 @@ function cardDialog(c) {
       <label class="f">الموعد<input type="text" name="date" value="${esc(c.date || "")}" placeholder="مثال: الخميس القادم"></label>
       <label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>
       <label class="f">التكلفة (ر.س)<input type="number" name="budget" min="0" inputmode="numeric" value="${esc(c.budget || "")}"></label>
+      <label class="f">المدفوع (ر.س)<input type="number" name="paid" min="0" inputmode="numeric" value="${esc(c.paid || "")}"></label>
+      <label class="f">المورد / المحل<input type="text" name="supplier" value="${esc(c.supplier || "")}"></label>
+      <label class="f">رقم المورد<input type="tel" name="phone" value="${esc(c.phone || "")}" dir="ltr" inputmode="tel"></label>
     </div>
     <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
     <div class="f">الخطوات<div id="subs">${(c.subs || []).map(subRow).join("")}</div><button type="button" class="sbtn" id="addsub" style="margin-top:6px;width:max-content">+ خطوة</button></div>
@@ -246,7 +277,7 @@ function cardDialog(c) {
   $("#cf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
     c.title = f.get("title").trim(); c.status = f.get("status"); c.date = f.get("date").trim();
-    c.group = f.get("group").trim() || "بنود إضافية"; c.budget = Number(f.get("budget")) || 0; c.note = f.get("note").trim(); c.img = img;
+    c.group = f.get("group").trim() || "بنود إضافية"; c.budget = Number(f.get("budget")) || 0; c.paid = Number(f.get("paid")) || 0; c.supplier = f.get("supplier").trim(); c.phone = f.get("phone").trim(); c.note = f.get("note").trim(); c.img = img;
     c.subs = [...$("#subs").querySelectorAll("input")].filter((i) => i.value.trim()).map((i) => ({ id: i.dataset.sid, t: i.value.trim(), done: i.dataset.done === "1" }));
     if (c.subs.length && c.subs.every((s) => s.done)) c.status = "done";
     if (c.isNew) { delete c.isNew; ev.cards.push(c); }
