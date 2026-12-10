@@ -82,7 +82,9 @@ const pickSaved = () => ({ templateId: ev.templateId || "",
 
 let view = "items";
 const openGroups = new Set(), openItems = new Set(); let groupsInit = false, itemsBy = null, openSec = null;
-const SEC_ICON = { "الإطلالة والجمال": "👗", "المكان والتنظيم": "🏛️", "الضيافة والمدعوون": "☕", "التوثيق": "📸", "شنطة الملكة": "👜", "متابعة تجهيزات العريس": "🤵" };
+const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const IC = { dress: "M12 6a2 2 0 1 0-2-2M12 6v2l8 6a1.5 1.5 0 0 1-.9 2.7H4.9A1.5 1.5 0 0 1 4 14l8-6", venue: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01", cup: "M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zM17 9h1.5a2.5 2.5 0 0 1 0 5H17M7 3v2M11 3v2M15 3v2", camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7", bag: "M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2", user: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1", pen: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", back: "M9 6l6 6-6 6" };
+const SEC_ICON = { "الإطلالة والجمال": svg(IC.dress), "المكان والتنظيم": svg(IC.venue), "الضيافة والمدعوون": svg(IC.cup), "التوثيق": svg(IC.camera), "شنطة الملكة": svg(IC.bag), "متابعة تجهيزات العريس": svg(IC.user) };
 const secOf = (c) => c.sec || MELKA_SEC[c.id] || (c.id.startsWith("b_") ? "شنطة الملكة" : "") || c.cat || c.group || GROUP_DEFAULT;
 const keyOf = (c) => (itemsBy === "sec" ? secOf(c) : c.group || GROUP_DEFAULT);
 const nf = (n) => Number(n || 0).toLocaleString("ar-SA");
@@ -90,7 +92,7 @@ const GROUP_DEFAULT = "بنود إضافية";
 
 function itemHtml(c) {
   const isDone = c.status === "done";
-  const subs = c.subs?.length ? `<ul class="subs">${c.subs.map((s) => `<li><label><input type="checkbox" ${s.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="sub" data-c="${c.id}" data-s="${s.id}">${esc(s.t)}</label></li>`).join("")}</ul>` : "";
+  const subs = (c.subs?.length ? `<ul class="subs">${c.subs.map((x) => `<li><label><input type="checkbox" ${x.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="sub" data-c="${c.id}" data-s="${x.id}">${esc(x.t)}</label>${editor ? `<button class="x" data-act="subdel" data-c="${c.id}" data-s="${x.id}" aria-label="حذف الخطوة">×</button>` : ""}</li>`).join("")}</ul>` : "") + (editor ? `<form class="subadd" data-act="subadd" data-c="${c.id}"><input type="text" name="t" placeholder="+ إضافة خطوة" aria-label="إضافة خطوة"><button class="sbtn">إضافة</button></form>` : "");
   const subDone = c.subs?.length ? `${c.subs.filter((s) => s.done).length}/${c.subs.length}` : "";
   const rows = [
     c.date && ["📅", esc(c.date)],
@@ -102,10 +104,10 @@ function itemHtml(c) {
   return `<details class="item ${c.status}" data-i="${c.id}" ${openItems.has(c.id) ? "open" : ""}>
     <summary>
       ${editor ? `<button class="tick ${isDone ? "" : "off"}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
-      <span class="it"><b>${esc(c.title)}</b>${c.when || c.cat ? `<small>${c.when ? "⏰ " + esc(c.when) : ""}${c.when && c.cat ? " · " : ""}${esc(c.cat || "")}</small>` : ""}</span>
+      <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${c.cost || c.budget ? `<em class="bdg money">${nf(c.cost || c.budget)} ر.س</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
-      ${c.budget ? `<span class="chip money">${nf(c.budget)}</span>` : ""}
-      ${c.img ? `<img class="thumb" src="${esc(c.img)}" alt="" loading="lazy">` : ""}
+      ${c.img ? `<img class="thumb" src="${esc(c.img)}" alt="" loading="lazy">` : editor ? `<button class="camb" data-act="edit" data-c="${c.id}" aria-label="إضافة صورة">${svg(IC.camera)}</button>` : ""}
+      ${editor ? `<button class="penb" data-act="edit" data-c="${c.id}" aria-label="تعديل">${svg(IC.pen)}</button>` : ""}
       <span class="chev" aria-hidden="true">‹</span>
     </summary>
     <div class="idet">
@@ -135,11 +137,14 @@ function itemsView(cards) {
     if (!cur) {
       return `${by0}<div class="seccards">${groups.map(({ g, all }) => {
         const d = all.filter((c) => c.status === "done").length, p = Math.round((d / all.length) * 100);
-        return `<button class="seccard" data-act="opensec" data-g="${esc(g)}"><span class="sico">${SEC_ICON[g] || "✨"}</span><b>${esc(g)}</b><span class="mini"><i style="width:${p}%"></i></span><small>${d} من ${all.length}</small></button>`;
+        return `<button class="seccard" data-act="opensec" data-g="${esc(g)}"><span class="sico">${SEC_ICON[g] || svg(IC.dress)}</span><b>${esc(g)}</b><span class="mini"><i style="width:${p}%"></i></span><small>${d} من ${all.length}</small></button>`;
       }).join("")}</div>${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
     }
     const d = cur.all.filter((c) => c.status === "done").length;
-    return `<div class="sechead"><button class="sbtn" data-act="opensec" data-g="">‹ الأقسام</button><h2>${SEC_ICON[cur.g] || ""} ${esc(cur.g)}</h2><span class="gcount">${d}/${cur.all.length}</span></div>
+    const pc = cur.all.length ? Math.round((d / cur.all.length) * 100) : 0;
+    return `<div class="sechead"><button class="sbtn" data-act="opensec" data-g="">→ رجوع للأقسام</button></div>
+      <div class="sechead2"><h2>${SEC_ICON[cur.g] || ""}${esc(cur.g)}</h2><span class="gcount">${d} من ${cur.all.length} منجز</span></div>
+      <div class="bar" aria-label="تقدم القسم"><i style="width:${pc}%"></i></div>
       <div class="seg2" role="group" aria-label="تصفية">${[["all", "الكل"], ["todo", "باقي"], ["done", "تم"]].map(([k, l]) => `<button data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
       <div class="list" style="margin-top:10px">${cur.list.map(itemHtml).join("") || `<p class="muted" style="text-align:center;margin:24px 0">لا توجد بنود هنا.</p>`}</div>
       ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
@@ -376,9 +381,14 @@ app.addEventListener("click", (e) => {
   else if (a === "unlock") unlockDialog();
   else if (a === "settings") settingsDialog();
   else if (a === "toggle") { e.preventDefault(); const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done"; persist(); render(); }
-  else if (a === "edit") cardDialog(card(b.dataset.c));
+  else if (a === "edit") { e.preventDefault(); cardDialog(card(b.dataset.c)); }
+  else if (a === "subdel") { const c = card(b.dataset.c); c.subs = c.subs.filter((x) => x.id !== b.dataset.s); persist(); render(); }
   else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: "بنود إضافية", isNew: true });
-  else if (a === "delcard") { if (confirm("حذف هذا البند؟")) { ev.cards = ev.cards.filter((c) => c.id !== b.dataset.c); persist(); render(); } }
+  else if (a === "delcard") {
+    const c = card(b.dataset.c);
+    openDlg(`<form method="dialog" id="dcd"><h3>حذف البند</h3><p>سيتم حذف «${esc(c.title)}» نهائيًا.</p><div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn danger">حذف</button></div></form>`);
+    $("#dcd").addEventListener("submit", () => { ev.cards = ev.cards.filter((x) => x.id !== c.id); persist(); });
+  }
   else if (a === "delchk") { ev.checklist = ev.checklist.filter((k) => k.id !== b.dataset.id); persist(); render(); }
 });
 app.addEventListener("change", (e) => {
@@ -392,6 +402,10 @@ app.addEventListener("change", (e) => {
   }
 });
 app.addEventListener("submit", (e) => {
+  if (e.target.dataset.act === "subadd") {
+    e.preventDefault(); const t = new FormData(e.target).get("t").trim(); if (!t) return;
+    const c = card(e.target.dataset.c); (c.subs ||= []).push({ id: "s_" + uid(), t, done: false }); if (c.status === "done") c.status = "todo"; openItems.add(c.id); persist(); render(); return;
+  }
   if (e.target.dataset.act !== "addchk") return;
   e.preventDefault();
   const f = new FormData(e.target), t = f.get("t").trim(); if (!t) return;
