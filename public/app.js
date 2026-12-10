@@ -4,7 +4,7 @@ import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme, 
 
 const app = $("#app");
 const dlg = $("#dlg");
-const id = new URLSearchParams(location.search).get("id");
+const id = new URLSearchParams(location.search).get("id") || location.hash.slice(1) || null;
 let ev = null, editor = false, filter = "all", timer = null, saveT = null;
 
 /* ───────── شاشات الحالة ───────── */
@@ -15,7 +15,7 @@ function screen(title, text, extra = "") {
 
 async function boot() {
   if (!id) {
-    const demo = demoMode ? `<a class="demo" href="?id=ev_demo">افتحي المناسبة التجريبية (رمز التعديل 123456)</a>` : "";
+    const demo = demoMode ? `<a class="demo" href="#ev_demo" onclick="setTimeout(()=>location.reload(),0)">افتحي المناسبة التجريبية (رمز التعديل 123456)</a>` : "";
     return screen("مناسبتي", "كل ترتيبات مناسبتك في مكان واحد. افتحي الرابط الخاص الذي وصلك من المنظّمة.", demo);
   }
   try {
@@ -86,17 +86,86 @@ const pickSaved = () => ({
   setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist,
 });
 
-function gridHtml(shown, all) {
-  if (!shown.length) return `<p class="muted">لا توجد بنود هنا.</p>`;
-  if (!all.some((c) => c.group)) return `<div class="grid">${shown.map(cardHtml).join("")}</div>`;
-  const groups = [];
-  shown.forEach((c) => { const g = c.group || "بنود إضافية"; let o = groups.find((x) => x.g === g); if (!o) groups.push((o = { g, list: [] })); o.list.push(c); });
-  return groups.map(({ g, list }) => {
-    const ofGroup = all.filter((c) => (c.group || "بنود إضافية") === g);
-    const d = ofGroup.filter((c) => c.status === "done").length;
-    return `<section class="group"><h2 class="gh">${esc(g)} <span class="muted">${d}/${ofGroup.length}</span></h2><div class="grid">${list.map(cardHtml).join("")}</div></section>`;
-  }).join("");
+let view = "items";
+const openGroups = new Set(), openItems = new Set(); let groupsInit = false;
+const nf = (n) => Number(n || 0).toLocaleString("ar-SA");
+const GROUP_DEFAULT = "بنود إضافية";
+
+function itemHtml(c) {
+  const isDone = c.status === "done";
+  const subs = c.subs?.length ? `<ul class="subs">${c.subs.map((s) => `<li><label><input type="checkbox" ${s.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="sub" data-c="${c.id}" data-s="${s.id}">${esc(s.t)}</label></li>`).join("")}</ul>` : "";
+  const subDone = c.subs?.length ? `${c.subs.filter((s) => s.done).length}/${c.subs.length}` : "";
+  const rows = [
+    c.date && ["📅", esc(c.date)],
+    c.budget && ["💰", `${nf(c.budget)} ر.س${c.paid ? ` — مدفوع ${nf(c.paid)}` : ""}`],
+    (c.supplier || c.phone) && ["🏪", `${esc(c.supplier || "")} ${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(c.phone)}</a>` : ""}`],
+    c.note && ["📝", esc(c.note)],
+  ].filter(Boolean);
+  return `<details class="item ${c.status}" data-i="${c.id}" ${openItems.has(c.id) ? "open" : ""}>
+    <summary>
+      ${editor ? `<button class="tick ${isDone ? "" : "off"}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
+      <span class="it"><b>${esc(c.title)}</b>${c.when ? `<small>⏰ ${esc(c.when)}</small>` : ""}</span>
+      ${subDone ? `<span class="chip">${subDone}</span>` : ""}
+      ${c.budget ? `<span class="chip money">${nf(c.budget)}</span>` : ""}
+      ${c.img ? `<img class="thumb" src="${esc(c.img)}" alt="" loading="lazy">` : ""}
+      <span class="chev" aria-hidden="true">‹</span>
+    </summary>
+    <div class="idet">
+      ${c.img ? `<img class="full" src="${esc(c.img)}" alt="${esc(c.title)}" loading="lazy">` : ""}
+      ${subs}
+      ${rows.map(([i, v]) => `<div class="meta">${i} ${v}</div>`).join("")}
+      ${c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : ""}
+      ${editor ? `<div class="cardbtns"><button class="sbtn" data-act="edit" data-c="${c.id}">تعديل / صورة</button>${c.core ? "" : `<button class="sbtn" data-act="delcard" data-c="${c.id}">حذف</button>`}</div>` : ""}
+    </div></details>`;
 }
+
+function itemsView(cards) {
+  const shown = cards.filter((c) => filter === "all" || c.status === filter);
+  const groups = [];
+  cards.forEach((c) => { const g = c.group || GROUP_DEFAULT; if (!groups.find((x) => x.g === g)) groups.push({ g, all: [], list: [] }); });
+  cards.forEach((c) => { const o = groups.find((x) => x.g === (c.group || GROUP_DEFAULT)); o.all.push(c); if (shown.includes(c)) o.list.push(c); });
+  if (!groupsInit) { // أول مرة: نفتح أول قسم فيه بنود باقية
+    const first = groups.find((x) => x.all.some((c) => c.status !== "done")) || groups[0];
+    if (first) openGroups.add(first.g); groupsInit = true;
+  }
+  const only = groups.length === 1;
+  const body = groups.filter((x) => x.list.length).map(({ g, all, list }) => {
+    const d = all.filter((c) => c.status === "done").length, p = Math.round((d / all.length) * 100);
+    return `<details class="grp" data-g="${esc(g)}" ${only || openGroups.has(g) || filter !== "all" ? "open" : ""}>
+      <summary><span class="gname">${esc(g)}</span><span class="mini"><i style="width:${p}%"></i></span><span class="gcount">${d}/${all.length}</span><span class="chev" aria-hidden="true">‹</span></summary>
+      <div class="list">${list.map(itemHtml).join("")}</div></details>`;
+  }).join("");
+  return `<div class="seg2" role="group" aria-label="تصفية">${[["all", "الكل"], ["todo", "باقي"], ["done", "تم"]].map(([k, l]) => `<button data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
+    ${body || `<p class="muted" style="text-align:center;margin:30px 0">لا توجد بنود هنا.</p>`}
+    ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
+}
+
+function tasksView() {
+  const list = ev.checklist || [];
+  return `<ul class="check">${list.map((k) => `
+    <li class="${k.done ? "d" : ""}"><input type="checkbox" ${k.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="chk" data-id="${k.id}" aria-label="${esc(k.t)}"><span>${esc(k.t)}</span>
+    ${editor ? `<button class="x" data-act="delchk" data-id="${k.id}" aria-label="حذف">×</button>` : ""}</li>`).join("") || `<li class="muted">لا توجد مهام.</li>`}</ul>
+    ${editor ? `<form class="addrow" data-act="addchk"><input type="text" name="t" placeholder="مهمة جديدة…" required><button class="btn">إضافة</button></form>` : ""}`;
+}
+
+function budgetView(cards) {
+  const total = cards.reduce((s, c) => s + (Number(c.budget) || 0), 0);
+  const paid = cards.reduce((s, c) => s + (Number(c.paid) || 0), 0);
+  const cap = Number(ev.budgetTotal) || 0, left = cap - total;
+  const pct = Math.min(100, Math.round(((total || 0) / (cap || total || 1)) * 100));
+  const costed = cards.filter((c) => c.budget).sort((a, b) => b.budget - a.budget);
+  return `<div class="stats">
+      <div class="stat"><span>الميزانية</span><b>${cap ? nf(cap) : "—"}</b></div>
+      <div class="stat"><span>التكاليف المسجّلة</span><b>${nf(total)}</b></div>
+      <div class="stat ${left < 0 ? "bad" : "good"}"><span>المتبقي</span><b>${cap ? nf(left) : "—"}</b></div>
+      <div class="stat"><span>المدفوع فعليًا</span><b>${nf(paid)}</b></div>
+    </div>
+    ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة التكاليف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div><p class="muted" style="margin:4px 0 0;font-size:14px">${pct}٪ من الميزانية مسجّلة</p>` : ""}
+    <h2 class="vh">تفصيل التكاليف</h2>
+    ${costed.length ? `<ul class="check">${costed.map((c) => `<li><span>${esc(c.title)}<small class="muted"> · ${esc(c.group || "")}</small></span><b>${nf(c.budget)}</b></li>`).join("")}</ul>` : `<p class="muted">سجّلي التكلفة داخل كل بند ليظهر هنا.</p>`}`;
+}
+
+const VIEWS = [["items", "البنود"], ["tasks", "المهام"], ["info", "المعلومات"], ["budget", "الميزانية"]];
 
 function render() {
   if (!ev.setupDone) { if (!$("#s0")) setupScreen(); return; }
@@ -104,62 +173,23 @@ function render() {
   const cards = ev.cards || [];
   const done = cards.filter((c) => c.status === "done").length;
   const pct = cards.length ? Math.round((done / cards.length) * 100) : 0;
-  const shown = cards.filter((c) => filter === "all" || c.status === filter);
-  const total = cards.reduce((s, c) => s + (Number(c.budget) || 0), 0);
-  const paid = cards.reduce((s, c) => s + (Number(c.paid) || 0), 0);
+  const content = view === "items" ? itemsView(cards) : view === "tasks" ? tasksView() : view === "budget" ? budgetView(cards) : (infoHtml(ev, fmtDate) || `<p class="muted">لم تُضف معلومات بعد.</p>`);
+  const scroll = window.scrollY;
 
   app.innerHTML = `${banner}
   <header class="hero"><div class="wrap">
-    <div class="topbar">
-      <span></span>
-      ${editor
-        ? `<button class="pill on" data-act="settings">⚙ إعدادات المناسبة</button>`
-        : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}
-    </div>
+    <div class="topbar"><span class="muted">${esc(ev.venue || "")}</span>
+      ${editor ? `<button class="pill on" data-act="settings">⚙ الإعدادات</button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}</div>
     <h1>${esc(ev.title)}</h1>
-    <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}${ev.venue ? " · " + esc(ev.venue) : ""}${ev.guests ? " · " + Number(ev.guests).toLocaleString("ar-SA") + " مدعو" : ""}</div>
+    <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}</div>
     <div class="count" id="count" aria-live="off"></div>
+    <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span>${pct}٪ منجز · ${done} من ${cards.length}</span></div>
   </div></header>
-  <main class="wrap">
-    ${infoHtml(ev, fmtDate)}
-    <div class="progress"><h2>التقدّم</h2><div class="bar"><i style="width:${pct}%"></i></div><span class="muted">${done} من ${cards.length}</span></div>
-    <div class="tabs" role="group" aria-label="تصفية">
-      ${[["all", "الكل"], ["done", "تم"], ["todo", "باقي"]].map(([k, l]) => `<button class="tab" data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}
-    </div>
-    ${gridHtml(shown, cards)}
-    ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}
-
-    <section class="sec"><h2>قائمة المهام</h2>
-      <ul class="check">${(ev.checklist || []).map((k) => `
-        <li class="${k.done ? "d" : ""}"><input type="checkbox" ${k.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="chk" data-id="${k.id}" aria-label="${esc(k.t)}"><span>${esc(k.t)}</span>
-        ${editor ? `<button class="x" data-act="delchk" data-id="${k.id}" aria-label="حذف">×</button>` : ""}</li>`).join("")}</ul>
-      ${editor ? `<form class="addrow" data-act="addchk"><input type="text" name="t" placeholder="مهمة جديدة…" required><button class="btn">إضافة</button></form>` : ""}
-    </section>
-
-    ${total || ev.budgetTotal ? `<div class="budget"><span>الميزانية: <b>${(ev.budgetTotal || 0).toLocaleString("ar-SA")}</b> ر.س</span><span>التكاليف المسجّلة: <b>${total.toLocaleString("ar-SA")}</b> ر.س</span>${ev.budgetTotal ? `<span class="${ev.budgetTotal - total < 0 ? "st-end" : "st-ok"}">المتبقي: <b>${(ev.budgetTotal - total).toLocaleString("ar-SA")}</b> ر.س</span>` : ""}<span>المدفوع فعليًا: <b>${paid.toLocaleString("ar-SA")}</b> ر.س</span></div>` : ""}
-  </main>
+  <nav class="vnav" aria-label="الأقسام"><div class="wrap">${VIEWS.map(([k, l]) => `<button data-act="view" data-k="${k}" aria-current="${view === k}">${l}</button>`).join("")}</div></nav>
+  <main class="wrap vmain">${content}</main>
   <footer>${editor ? "أنتِ في وضع التعديل" : "عرض فقط"}</footer>`;
+  window.scrollTo(0, scroll);
   updateCount();
-}
-
-function cardHtml(c) {
-  const subs = c.subs?.length ? `<ul class="subs">${c.subs.map((s) => `<li><label><input type="checkbox" ${s.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="sub" data-c="${c.id}" data-s="${s.id}">${esc(s.t)}</label></li>`).join("")}</ul>` : "";
-  const isDone = c.status === "done";
-  return `<article class="card ${c.status}">
-    <div class="photo ${c.img ? "" : "empty"}">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.title)}" loading="lazy">` : `<span>لا توجد صورة بعد</span>`}</div>
-    <div class="body">
-      <div class="head"><h3>${esc(c.title)}</h3>
-        ${editor ? `<button class="tick ${isDone ? "" : "off"}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : (isDone ? `<span class="tick" aria-hidden="true">✓</span>` : "")}</div>
-      <span class="badge ${c.status}">${isDone ? "تم" : "باقي"}</span>
-      ${c.when ? `<div class="meta">⏰ ${esc(c.when)}</div>` : ""}
-      ${c.date ? `<div class="meta">📅 ${esc(c.date)}</div>` : ""}
-      ${c.budget ? `<div class="meta">💰 ${Number(c.budget).toLocaleString("ar-SA")} ر.س${c.paid ? ` · مدفوع ${Number(c.paid).toLocaleString("ar-SA")}` : ""}</div>` : ""}
-      ${c.supplier || c.phone ? `<div class="meta">🏪 ${esc(c.supplier || "")} ${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(c.phone)}</a>` : ""}</div>` : ""}
-      ${subs}
-      ${c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : ""}
-      ${c.note ? `<div class="meta">${esc(c.note)}</div>` : ""}
-      ${editor ? `<div class="cardbtns"><button class="sbtn" data-act="edit" data-c="${c.id}">تعديل</button>${c.core ? "" : `<button class="sbtn" data-act="delcard" data-c="${c.id}">حذف</button>`}</div>` : ""}
-    </div></article>`;
 }
 
 function updateCount() {
@@ -185,9 +215,10 @@ app.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b || b.tagName === "FORM") return;
   const a = b.dataset.act;
   if (a === "filter") { filter = b.dataset.k; render(); }
+  else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
   else if (a === "unlock") unlockDialog();
   else if (a === "settings") settingsDialog();
-  else if (a === "toggle") { const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done"; persist(); render(); }
+  else if (a === "toggle") { e.preventDefault(); const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done"; persist(); render(); }
   else if (a === "edit") cardDialog(card(b.dataset.c));
   else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: "بنود إضافية", isNew: true });
   else if (a === "delcard") { if (confirm("حذف هذا البند؟")) { ev.cards = ev.cards.filter((c) => c.id !== b.dataset.c); persist(); render(); } }
@@ -286,3 +317,10 @@ function cardDialog(c) {
 }
 
 boot();
+
+// تذكّر الأقسام والبنود المفتوحة عبر إعادة الرسم
+app.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (d.classList.contains("grp")) d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g);
+  else if (d.classList.contains("item")) d.open ? openItems.add(d.dataset.i) : openItems.delete(d.dataset.i);
+}, true);

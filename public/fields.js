@@ -73,17 +73,16 @@ export function readDetails(f) {
 }
 export const readTheme = (f) => ({ accent: f.get("accent"), font: f.get("font") === "sans" ? "sans" : "serif" });
 
-// بطاقة معلومات المناسبة في الصفحة الرئيسية
+// صفحة معلومات المناسبة
 export function infoHtml(ev, fmtDate) {
-  const items = [];
-  if (ev.eventDate) items.push(["📅", "الموعد", `${esc(fmtDate(ev.eventDate))}<br>${esc(new Date(ev.eventDate).toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" }))}`]);
-  if (ev.venue || ev.address) items.push(["📍", "المكان", `${esc(ev.venue || "")}${ev.address ? `<br><span class="muted">${esc(ev.address)}</span>` : ""}${ev.mapUrl ? `<br><a href="${esc(ev.mapUrl)}" target="_blank" rel="noopener">فتح الخريطة</a>` : ""}`]);
-  if (ev.contactName || ev.contactPhone) items.push(["📞", "التواصل", `${esc(ev.contactName || "")}${ev.contactPhone ? `<br><a href="tel:${esc(ev.contactPhone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(ev.contactPhone)}</a>` : ""}`]);
-  if (ev.dressCode) items.push(["👗", "الزي", esc(ev.dressCode)]);
-  if (ev.guests) items.push(["👥", "المدعوون", `${Number(ev.guests).toLocaleString("ar-SA")} مدعو`]);
-  const sched = ev.schedule?.length ? `<div class="sched"><h3>برنامج اليوم</h3><ol>${ev.schedule.map((s) => `<li><b>${esc(s.time)}</b><span>${esc(s.t)}</span></li>`).join("")}</ol></div>` : "";
-  const notes = ev.notes ? `<p class="notes">📝 ${esc(ev.notes)}</p>` : "";
-  if (!items.length && !sched && !notes) return "";
-  return `<section class="sec info"><h2>معلومات المناسبة</h2>
-    <div class="infogrid">${items.map(([i, l, v]) => `<div class="ic"><span class="ii" aria-hidden="true">${i}</span><div><div class="muted">${l}</div>${v}</div></div>`).join("")}</div>${sched}${notes}</section>`;
+  const rows = [];
+  if (ev.eventDate) rows.push(["📅", "الموعد", `${esc(fmtDate(ev.eventDate))} — ${esc(new Date(ev.eventDate).toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" }))}`]);
+  if (ev.venue || ev.address) rows.push(["📍", "المكان", `${esc([ev.venue, ev.address].filter(Boolean).join(" — "))}${ev.mapUrl ? ` <a class="btnlink" href="${esc(ev.mapUrl)}" target="_blank" rel="noopener">الخريطة</a>` : ""}`]);
+  if (ev.contactName || ev.contactPhone) rows.push(["📞", "التواصل", `${esc(ev.contactName || "")} ${ev.contactPhone ? `<a class="btnlink" href="tel:${esc(ev.contactPhone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(ev.contactPhone)}</a>` : ""}`]);
+  if (ev.dressCode) rows.push(["👗", "الزي", esc(ev.dressCode)]);
+  if (ev.guests) rows.push(["👥", "المدعوون", `${Number(ev.guests).toLocaleString("ar-SA")} مدعو`]);
+  const sched = ev.schedule?.length ? `<h2 class="vh">برنامج اليوم</h2><ol class="tl">${ev.schedule.map((s) => `<li><b>${esc(s.time)}</b><span>${esc(s.t)}</span></li>`).join("")}</ol>` : "";
+  const notes = ev.notes ? `<h2 class="vh">ملاحظات</h2><p class="notes">${esc(ev.notes)}</p>` : "";
+  if (!rows.length && !sched && !notes) return "";
+  return `<dl class="dl">${rows.map(([i, l, v]) => `<div><dt><span aria-hidden="true">${i}</span> ${l}</dt><dd>${v}</dd></div>`).join("")}</dl>${sched}${notes}`;
 }

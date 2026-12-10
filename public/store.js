@@ -21,8 +21,9 @@ function instantiate(tpl) {
 
 /* ───────────────────────── وضع التجربة المحلي ───────────────────────── */
 function localStore() {
-  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-  const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const mem = {};
+  const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return k in mem ? JSON.parse(mem[k]) : d; } };
+  const set = (k, v) => { mem[k] = JSON.stringify(v); try { localStorage.setItem(k, mem[k]); } catch {} };
   const events = () => get("tm_events", {});
   const subs = new Map();
   const emit = (id) => (subs.get(id) || []).forEach((f) => f(events()[id]?.data || null));
