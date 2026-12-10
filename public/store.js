@@ -28,11 +28,11 @@ function localStore() {
   const emit = (id) => (subs.get(id) || []).forEach((f) => f(events()[id]?.data || null));
 
   // مناسبة تجريبية جاهزة
-  if (!events().ev_demo) {
-    const d = new Date(Date.now() + 40 * 864e5).toISOString().slice(0, 16);
+  if (!events().ev_demo || !events().ev_demo.data.setupDone) {
+    const d = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 16);
     const t = TEMPLATES[0];
     const e = events();
-    e.ev_demo = { data: { title: "ملكة ماجد", subtitle: t.subtitle, eventDate: d, templateId: t.id, ...instantiate(t), expiresAt: Date.now() + 90 * 864e5 }, pin: "123456" };
+    e.ev_demo = { data: { title: "مناسبة تجريبية", subtitle: t.subtitle, eventDate: d, venue: "", guests: 0, budgetTotal: 0, setupDone: false, templateId: t.id, ...instantiate(t), expiresAt: Date.now() + 90 * 864e5 }, pin: "123456" };
     set("tm_events", e);
   }
 
@@ -70,11 +70,11 @@ function localStore() {
     async listEvents() {
       return Object.entries(events()).map(([id, e]) => ({ id, ...e.data, pin: e.pin }));
     },
-    async createEvent({ title, eventDate, templateId, expiresAt, pin }) {
+    async createEvent({ title, templateId, expiresAt, pin }) {
       const tpl = TEMPLATES.find((t) => t.id === templateId);
       const id = "ev_" + rid(10);
       const all = events();
-      all[id] = { data: { title, subtitle: tpl.subtitle, eventDate, templateId, ...instantiate(tpl), expiresAt }, pin };
+      all[id] = { data: { title, subtitle: tpl.subtitle, eventDate: "", venue: "", guests: 0, budgetTotal: 0, setupDone: false, templateId, ...instantiate(tpl), expiresAt }, pin };
       set("tm_events", all);
       return { id, pin };
     },
@@ -162,13 +162,13 @@ async function firebaseStore() {
       }
       return out;
     },
-    async createEvent({ title, eventDate, templateId, expiresAt, pin }) {
+    async createEvent({ title, templateId, expiresAt, pin }) {
       const t = await getDoc(doc(db, "templates", templateId));
       const tpl = t.data();
       const id = "ev_" + rid(12);
       const b = writeBatch(db);
       b.set(doc(db, "events", id), {
-        title, subtitle: tpl.subtitle || "", eventDate, templateId, ...instantiate(tpl),
+        title, subtitle: tpl.subtitle || "", eventDate: "", venue: "", guests: 0, budgetTotal: 0, setupDone: false, templateId, ...instantiate(tpl),
         expiresAt: Timestamp.fromMillis(expiresAt), createdAt: Timestamp.now(),
       });
       b.set(doc(db, "events", id, "private", "secret"), { pin });

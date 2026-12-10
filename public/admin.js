@@ -30,10 +30,9 @@ async function dashboard() {
 
   <section class="panel"><h2 style="font-family:var(--display);margin:0;color:var(--mauve)">مناسبة جديدة</h2>
     <form id="nf"><div class="row2">
-      <label class="f">اسم المناسبة<input type="text" name="title" required placeholder="ملكة ماجد"></label>
+      <label class="f">اسم المناسبة<input type="text" name="title" required placeholder="مثال: زواج سارة وأحمد"></label>
       <label class="f">القالب<select name="tpl">${tpls.length ? tpls.map((t) => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("") : `<option value="">— ارفعي القوالب أولًا —</option>`}</select></label>
-      <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" required></label>
-      <label class="f">مدة بقاء الرابط بعد المناسبة (يوم)<input type="number" name="days" value="30" min="1" required></label>
+      <label class="f">مدة الاشتراك من اليوم (يوم)<input type="number" name="days" value="180" min="1" required></label>
     </div><div class="actions"><button class="btn" ${tpls.length ? "" : "disabled"}>إنشاء</button></div></form>
     <div id="made"></div></section>
 
@@ -41,7 +40,7 @@ async function dashboard() {
     <div style="overflow-x:auto"><table><thead><tr><th>الاسم</th><th>التاريخ</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
     ${events.map((e) => {
       const live = e.expiresAt > now;
-      return `<tr><td>${esc(e.title)}<br><span class="muted">${esc(e.id)}</span></td><td>${esc((e.eventDate || "").replace("T", " "))}</td>
+      return `<tr><td>${esc(e.title)}<br><span class="muted">${esc(e.id)}</span></td><td>${e.setupDone ? esc((e.eventDate || "").replace("T", " ")) : "<span class=muted>بانتظار تعبئة العميل</span>"}</td>
       <td class="${live ? "st-ok" : "st-end"}">${live ? "فعّال" : "منتهي"}<br><span class="muted">حتى ${new Date(e.expiresAt).toLocaleDateString("ar-SA-u-ca-gregory")}</span></td>
       <td><div class="acts"><button class="sbtn" data-a="copy" data-id="${e.id}" data-pin="${esc(e.pin)}">نسخ رسالة واتساب</button>
       <button class="sbtn" data-a="ext" data-id="${e.id}">+30 يوم</button><button class="sbtn" data-a="del" data-id="${e.id}">حذف</button></div></td></tr>`;
@@ -52,8 +51,8 @@ async function dashboard() {
 
   $("#nf").onsubmit = async (e) => {
     e.preventDefault(); const f = new FormData(e.target);
-    const expiresAt = new Date(f.get("date")).getTime() + Number(f.get("days")) * 864e5;
-    const r = await store.createEvent({ title: f.get("title").trim(), eventDate: f.get("date"), templateId: f.get("tpl"), expiresAt, pin: genPin() });
+    const expiresAt = Date.now() + Number(f.get("days")) * 864e5;
+    const r = await store.createEvent({ title: f.get("title").trim(), templateId: f.get("tpl"), expiresAt, pin: genPin() });
     const msg = whatsapp(f.get("title").trim(), r.id, r.pin);
     $("#made").innerHTML = `<p class="st-ok">تم الإنشاء ✓</p><textarea readonly rows="6" id="msg">${esc(msg)}</textarea><div class="actions"><button class="btn" id="cp">نسخ الرسالة</button></div>`;
     $("#cp").onclick = () => copy(msg);

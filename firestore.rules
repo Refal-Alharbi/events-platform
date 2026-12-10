@@ -27,7 +27,7 @@ service cloud.firestore {
         isEditor(id)
         && resource.data.expiresAt > request.time
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['title', 'subtitle', 'eventDate', 'cards', 'checklist'])
+             .hasOnly(['title', 'subtitle', 'eventDate', 'venue', 'guests', 'budgetTotal', 'setupDone', 'cards', 'checklist'])
       );
 
       // الرمز السري: لا يقرؤه أحد غيرك

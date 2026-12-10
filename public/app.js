@@ -30,7 +30,50 @@ async function boot() {
 }
 
 /* ───────── العرض ───────── */
+function setupScreen() {
+  const dt = ev.eventDate || "";
+  app.innerHTML = `${banner}<main class="center"><form id="s0" class="panel setup">
+    <h1 style="font-size:36px">أهلًا بكِ 🌸</h1>
+    <p class="muted">خطوة واحدة ونجهّز لكِ صفحة مناسبتك. تقدرين تعدّلين كل شيء لاحقًا.</p>
+    ${editor ? "" : `<label class="f">رمز التعديل (وصلكِ مع الرابط)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
+    <label class="f">اسم المناسبة<input type="text" name="title" value="${esc(ev.title)}" required></label>
+    <div class="row2">
+      <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(dt)}" required></label>
+      <label class="f">المدينة / المكان<input type="text" name="venue" value="${esc(ev.venue || "")}" placeholder="مثال: الرياض — قاعة …"></label>
+      <label class="f">عدد المدعوين تقريبًا<input type="number" name="guests" min="0" inputmode="numeric" value="${ev.guests || ""}"></label>
+      <label class="f">الميزانية الكلية (ر.س)<input type="number" name="budgetTotal" min="0" inputmode="numeric" value="${ev.budgetTotal || ""}"></label>
+    </div>
+    <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
+    <div class="actions"><button class="btn">ابدئي التجهيز ←</button></div></form></main>`;
+  $("#s0").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    if (!editor) {
+      const ok = await store.unlock(id, String(f.get("pin")).trim()).catch(() => false);
+      if (!ok) return ($("#err").textContent = "رمز التعديل غير صحيح");
+      editor = true;
+    }
+    Object.assign(ev, { title: f.get("title").trim(), eventDate: f.get("date"), venue: f.get("venue").trim(), guests: Number(f.get("guests")) || 0, budgetTotal: Number(f.get("budgetTotal")) || 0, setupDone: true });
+    try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
+    render();
+  });
+}
+const pickSaved = () => ({ title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0, setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist });
+
+function gridHtml(shown, all) {
+  if (!shown.length) return `<p class="muted">لا توجد بنود هنا.</p>`;
+  if (!all.some((c) => c.group)) return `<div class="grid">${shown.map(cardHtml).join("")}</div>`;
+  const groups = [];
+  shown.forEach((c) => { const g = c.group || "بنود إضافية"; let o = groups.find((x) => x.g === g); if (!o) groups.push((o = { g, list: [] })); o.list.push(c); });
+  return groups.map(({ g, list }) => {
+    const ofGroup = all.filter((c) => (c.group || "بنود إضافية") === g);
+    const d = ofGroup.filter((c) => c.status === "done").length;
+    return `<section class="group"><h2 class="gh">${esc(g)} <span class="muted">${d}/${ofGroup.length}</span></h2><div class="grid">${list.map(cardHtml).join("")}</div></section>`;
+  }).join("");
+}
+
 function render() {
+  if (!ev.setupDone) { if (!$("#s0")) setupScreen(); return; }
   const cards = ev.cards || [];
   const done = cards.filter((c) => c.status === "done").length;
   const pct = cards.length ? Math.round((done / cards.length) * 100) : 0;
@@ -47,7 +90,7 @@ function render() {
         : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}
     </div>
     <h1>${esc(ev.title)}</h1>
-    <div class="date">${esc(ev.subtitle || "")}${ev.subtitle && ev.eventDate ? " · " : ""}${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}</div>
+    <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}${ev.venue ? " · " + esc(ev.venue) : ""}${ev.guests ? " · " + Number(ev.guests).toLocaleString("ar-SA") + " مدعو" : ""}</div>
     <div class="count" id="count" aria-live="off"></div>
   </div></header>
   <main class="wrap">
@@ -55,7 +98,7 @@ function render() {
     <div class="tabs" role="group" aria-label="تصفية">
       ${[["all", "الكل"], ["done", "تم"], ["todo", "باقي"]].map(([k, l]) => `<button class="tab" data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}
     </div>
-    <div class="grid">${shown.map(cardHtml).join("") || `<p class="muted">لا توجد بنود هنا.</p>`}</div>
+    ${gridHtml(shown, cards)}
     ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}
 
     <section class="sec"><h2>قائمة المهام</h2>
@@ -65,7 +108,7 @@ function render() {
       ${editor ? `<form class="addrow" data-act="addchk"><input type="text" name="t" placeholder="مهمة جديدة…" required><button class="btn">إضافة</button></form>` : ""}
     </section>
 
-    ${total ? `<div class="budget"><span>الميزانية الإجمالية: <b>${total.toLocaleString("ar-SA")}</b> ر.س</span><span class="muted">المنجز منها: ${paid.toLocaleString("ar-SA")} ر.س</span></div>` : ""}
+    ${total || ev.budgetTotal ? `<div class="budget"><span>الميزانية: <b>${(ev.budgetTotal || 0).toLocaleString("ar-SA")}</b> ر.س</span><span>التكاليف المسجّلة: <b>${total.toLocaleString("ar-SA")}</b> ر.س</span>${ev.budgetTotal ? `<span class="${ev.budgetTotal - total < 0 ? "st-end" : "st-ok"}">المتبقي: <b>${(ev.budgetTotal - total).toLocaleString("ar-SA")}</b> ر.س</span>` : ""}<span class="muted">المنجز منها: ${paid.toLocaleString("ar-SA")} ر.س</span></div>` : ""}
   </main>
   <footer>${editor ? "أنتِ في وضع التعديل" : "عرض فقط"}</footer>`;
   updateCount();
@@ -80,6 +123,7 @@ function cardHtml(c) {
       <div class="head"><h3>${esc(c.title)}</h3>
         ${editor ? `<button class="tick ${isDone ? "" : "off"}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : (isDone ? `<span class="tick" aria-hidden="true">✓</span>` : "")}</div>
       <span class="badge ${c.status}">${isDone ? "تم" : "باقي"}</span>
+      ${c.when ? `<div class="meta">⏰ ${esc(c.when)}</div>` : ""}
       ${c.date ? `<div class="meta">📅 ${esc(c.date)}</div>` : ""}
       ${c.budget ? `<div class="meta">💰 ${Number(c.budget).toLocaleString("ar-SA")} ر.س</div>` : ""}
       ${subs}
@@ -101,8 +145,7 @@ function updateCount() {
 function persist() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
-    const { title, subtitle, eventDate, cards, checklist } = ev;
-    store.saveEvent(id, { title, subtitle: subtitle || "", eventDate, cards, checklist }).catch(() => toast("تعذر الحفظ — تحققي من الاتصال"));
+    store.saveEvent(id, pickSaved()).catch(() => toast("تعذر الحفظ — تحققي من الاتصال"));
   }, 350);
 }
 const card = (cid) => ev.cards.find((c) => c.id === cid);
@@ -116,7 +159,7 @@ app.addEventListener("click", (e) => {
   else if (a === "settings") settingsDialog();
   else if (a === "toggle") { const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done"; persist(); render(); }
   else if (a === "edit") cardDialog(card(b.dataset.c));
-  else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], isNew: true });
+  else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: "بنود إضافية", isNew: true });
   else if (a === "delcard") { if (confirm("حذف هذا البند؟")) { ev.cards = ev.cards.filter((c) => c.id !== b.dataset.c); persist(); render(); } }
   else if (a === "delchk") { ev.checklist = ev.checklist.filter((k) => k.id !== b.dataset.id); persist(); render(); }
 });
@@ -159,10 +202,14 @@ function settingsDialog() {
     <label class="f">اسم المناسبة<input type="text" name="title" value="${esc(ev.title)}" required></label>
     <label class="f">وصف قصير<input type="text" name="subtitle" value="${esc(ev.subtitle || "")}"></label>
     <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(ev.eventDate || "")}"></label>
+    <label class="f">المدينة / المكان<input type="text" name="venue" value="${esc(ev.venue || "")}"></label>
+    <div class="row2"><label class="f">عدد المدعوين<input type="number" name="guests" min="0" value="${ev.guests || ""}"></label>
+    <label class="f">الميزانية الكلية (ر.س)<input type="number" name="budgetTotal" min="0" value="${ev.budgetTotal || ""}"></label></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
   $("#sf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
     ev.title = f.get("title").trim(); ev.subtitle = f.get("subtitle").trim(); ev.eventDate = f.get("date");
+    ev.venue = f.get("venue").trim(); ev.guests = Number(f.get("guests")) || 0; ev.budgetTotal = Number(f.get("budgetTotal")) || 0;
     persist();
   });
 }
@@ -175,6 +222,7 @@ function cardDialog(c) {
     <label class="f">الحالة<select name="status"><option value="todo" ${c.status === "todo" ? "selected" : ""}>باقي</option><option value="done" ${c.status === "done" ? "selected" : ""}>تم</option></select></label>
     <div class="row2">
       <label class="f">الموعد<input type="text" name="date" value="${esc(c.date || "")}" placeholder="مثال: الخميس القادم"></label>
+      <label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>
       <label class="f">التكلفة (ر.س)<input type="number" name="budget" min="0" inputmode="numeric" value="${esc(c.budget || "")}"></label>
     </div>
     <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
@@ -198,7 +246,7 @@ function cardDialog(c) {
   $("#cf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
     c.title = f.get("title").trim(); c.status = f.get("status"); c.date = f.get("date").trim();
-    c.budget = Number(f.get("budget")) || 0; c.note = f.get("note").trim(); c.img = img;
+    c.group = f.get("group").trim() || "بنود إضافية"; c.budget = Number(f.get("budget")) || 0; c.note = f.get("note").trim(); c.img = img;
     c.subs = [...$("#subs").querySelectorAll("input")].filter((i) => i.value.trim()).map((i) => ({ id: i.dataset.sid, t: i.value.trim(), done: i.dataset.done === "1" }));
     if (c.subs.length && c.subs.every((s) => s.done)) c.status = "done";
     if (c.isNew) { delete c.isNew; ev.cards.push(c); }
