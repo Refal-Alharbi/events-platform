@@ -154,58 +154,39 @@ function taskRow(k) {
 
 function tasksView() {
   const list = ev.checklist || [];
-  const today = isoDay(new Date()), tomorrow = isoDay(new Date(Date.now() + 864e5)), weekEnd = isoDay(new Date(Date.now() + 7 * 864e5));
+  const today = isoDay(new Date());
   const T = TYPES.find((x) => x.id === ev.templateId);
   const evDay = ev.eventDate ? ev.eventDate.slice(0, 10) : "";
-  const byKey = (a, b) => (a.date || "9") .localeCompare(b.date || "9") || (a.time || "").localeCompare(b.time || "");
-
-  const seg = `<div class="seg2" style="grid-template-columns:1fr 1fr;margin-bottom:12px" role="group">
-    <button data-act="tmode" data-k="agenda" aria-pressed="${taskMode === "agenda"}">الأجندة</button>
-    <button data-act="tmode" data-k="month" aria-pressed="${taskMode === "month"}">التقويم</button></div>`;
-
-  let body = "";
-  if (taskMode === "month") {
-    const y = calMonth.getFullYear(), m = calMonth.getMonth();
-    const first = new Date(y, m, 1), lead = first.getDay(), days = new Date(y, m + 1, 0).getDate();
-    const counts = {}; list.forEach((k) => { if (k.date && !k.done) counts[k.date] = (counts[k.date] || 0) + 1; });
-    const cells = [];
-    for (let i = 0; i < lead; i++) cells.push(`<span></span>`);
-    for (let d = 1; d <= days; d++) {
-      const s = `${y}-${pad(m + 1)}-${pad(d)}`, n = counts[s] || 0;
-      cells.push(`<button class="day ${s === today ? "today" : ""} ${s === selDay ? "sel" : ""} ${s === evDay ? "evd" : ""}" data-act="calday" data-d="${s}" aria-label="${esc(fmtDay(s))}${n ? ` — ${n} مهام` : ""}">
-        <b>${d}</b>${s === evDay && T ? `<i>${T.icon}</i>` : n ? `<i class="dots">${"•".repeat(Math.min(n, 3))}</i>` : ""}</button>`);
-    }
-    body = `<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
+  if (!selDay) selDay = today;
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  const first = new Date(y, m, 1), lead = first.getDay(), days = new Date(y, m + 1, 0).getDate();
+  const byDay = {}; list.forEach((k) => { if (k.date) (byDay[k.date] ||= []).push(k); });
+  Object.values(byDay).forEach((a) => a.sort((p, q) => (p.time || "99").localeCompare(q.time || "99")));
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push(`<span class="day empty"></span>`);
+  for (let d = 1; d <= days; d++) {
+    const s = `${y}-${pad(m + 1)}-${pad(d)}`, a = byDay[s] || [];
+    const chips = a.slice(0, 2).map((k) => `<em class="chip ${k.kind === "appt" ? "appt" : ""} ${k.done ? "dn" : ""}">${esc(k.t)}</em>`).join("");
+    cells.push(`<button class="day ${s === today ? "today" : ""} ${s === selDay ? "sel" : ""} ${s === evDay ? "evd" : ""}" data-act="calday" data-d="${s}" aria-label="${esc(fmtDay(s))}${a.length ? ` — ${a.length} مهام` : ""}">
+      <b>${d}</b>${s === evDay && T ? `<i>${T.icon}</i>` : ""}${chips}${a.length > 2 ? `<small>+${a.length - 2}</small>` : ""}</button>`);
+  }
+  const dayItems = [...(byDay[selDay] || [])];
+  if (T && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
+  const undated = list.filter((k) => !k.date && !k.done);
+  const form = editor ? `<form class="taskform panel" data-act="addchk"><b>إضافة ليوم ${esc(fmtDay(selDay))}</b>
+      <input type="hidden" name="date" value="${esc(selDay)}">
+      <input type="text" name="t" placeholder="مثال: بروفا الفستان / أنزل أشتري الشرائط" required>
+      <div class="row2"><label class="f">النوع<select name="kind"><option value="task">مهمة / تذكير</option><option value="appt">موعد</option></select></label>
+      <label class="f">الوقت (اختياري)<input type="time" name="time"></label></div>
+      <div class="actions"><button class="btn">إضافة</button></div></form>` : "";
+  return `<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
       <b>${esc(first.toLocaleDateString("ar-SA-u-ca-gregory", { month: "long", year: "numeric" }))}</b>
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
-      <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div>`;
-  }
-
-  // الأجندة (وتظهر تحت التقويم لليوم المختار)
-  let items = list.filter((k) => !k.done);
-  if (T && evDay && evDay >= today && !selDay) items.push({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
-  if (selDay) items = items.filter((k) => k.date === selDay || (k.pseudo && k.date === selDay));
-  if (selDay && selDay === evDay && T) items.push({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
-  items.sort(byKey);
-  const buckets = selDay ? [[fmtDay(selDay), items]] : [
-    ["متأخرة", items.filter((k) => k.date && k.date < today)],
-    ["اليوم", items.filter((k) => k.date === today)],
-    ["غدًا", items.filter((k) => k.date === tomorrow)],
-    ["هذا الأسبوع", items.filter((k) => k.date > tomorrow && k.date <= weekEnd)],
-    ["لاحقًا", items.filter((k) => k.date > weekEnd)],
-    ["بدون تاريخ", items.filter((k) => !k.date)],
-  ];
-  const sections = buckets.filter(([, l]) => l.length).map(([n, l]) => `<h3 class="bk ${n === "متأخرة" ? "late" : ""}">${esc(n)} <span class="muted">${l.length}</span></h3><ul class="check">${l.map(taskRow).join("")}</ul>`).join("");
-  const done = list.filter((k) => k.done);
-  const form = editor ? `<form class="taskform panel" data-act="addchk"><b>مهمة أو موعد جديد</b>
-      <input type="text" name="t" placeholder="مثال: بروفا الفستان" required>
-      <div class="row2"><label class="f">التاريخ<input type="date" name="date" value="${esc(selDay || "")}"></label><label class="f">الوقت (اختياري)<input type="time" name="time"></label></div>
-      <div class="actions"><button class="btn">إضافة</button></div></form>` : "";
-  return `${seg}${body}
-    ${selDay ? `<p style="margin:10px 0 0"><button class="sbtn" data-act="calday" data-d="">عرض كل المهام ✕</button></p>` : ""}
-    ${sections || `<p class="muted" style="text-align:center;margin:24px 0">${selDay ? "لا توجد مهام في هذا اليوم." : "لا توجد مهام. أضيفي أول مهمة 👇"}</p>`}
+    <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div>
+    <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}</h3>
+    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : `<p class="muted" style="margin:6px 0">لا توجد مهام في هذا اليوم.</p>`}
     ${form}
-    ${!selDay && done.length ? `<details class="grp"><summary><span class="gname">منجزة</span><span class="gcount">${done.length}</span><span class="chev" aria-hidden="true">‹</span></summary><ul class="check" style="padding:8px">${done.map(taskRow).join("")}</ul></details>` : ""}`;
+    ${undated.length ? `<h3 class="bk">بدون تاريخ <span class="muted">${undated.length}</span></h3><ul class="check">${undated.map(taskRow).join("")}</ul>` : ""}`;
 }
 
 function taskDialog(k) {
@@ -290,7 +271,7 @@ app.addEventListener("click", (e) => {
   else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
   else if (a === "tmode") { taskMode = b.dataset.k; selDay = null; render(); }
   else if (a === "calnav") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(b.dataset.k), 1); render(); }
-  else if (a === "calday") { selDay = b.dataset.d && b.dataset.d !== selDay ? b.dataset.d : null; render(); }
+  else if (a === "calday") { selDay = b.dataset.d; render(); }
   else if (a === "edittask") taskDialog(ev.checklist.find((k) => k.id === b.dataset.id))
   else if (a === "unlock") unlockDialog();
   else if (a === "settings") settingsDialog();
@@ -314,7 +295,7 @@ app.addEventListener("submit", (e) => {
   if (e.target.dataset.act !== "addchk") return;
   e.preventDefault();
   const f = new FormData(e.target), t = f.get("t").trim(); if (!t) return;
-  (ev.checklist ||= []).push({ id: "k_" + uid(), t, done: false, date: f.get("date") || "", time: f.get("time") || "" }); persist(); render();
+  (ev.checklist ||= []).push({ id: "k_" + uid(), t, done: false, date: f.get("date") || "", time: f.get("time") || "", kind: f.get("kind") || "task" }); persist(); render();
 });
 
 /* ───────── النوافذ ───────── */

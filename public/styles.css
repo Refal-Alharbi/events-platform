@@ -252,3 +252,15 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .evrow{background:color-mix(in srgb,var(--accent) 12%,var(--surface))!important;border-style:dashed!important}
 .evi{font-size:20px}
 .taskform{margin-top:18px;display:grid;gap:8px}
+.cg{gap:3px}
+.day{min-height:64px;align-content:start;justify-items:stretch;text-align:center;padding:3px 2px;overflow:hidden;border:1px solid transparent}
+.day.empty{pointer-events:none}
+.day b{justify-self:center}
+.day.today b{justify-self:center}
+.chip{display:block;font-style:normal;font-size:9.5px;line-height:1.25;margin-top:2px;padding:1px 3px;border-radius:4px;background:var(--todo-soft);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.appt{background:var(--mauve);color:#fffdf9}
+.chip.dn{opacity:.45;text-decoration:line-through}
+.day small{font-size:9.5px;color:var(--muted)}
+.cw,.cg{grid-template-columns:repeat(7,minmax(0,1fr))}
+.day{min-width:0}
+.cal{overflow:hidden}
