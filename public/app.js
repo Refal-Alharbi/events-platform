@@ -116,7 +116,7 @@ function itemHtml(c) {
       ${rows.map(([i, v]) => `<div class="meta">${i} ${v}</div>`).join("")}
       ${c.svc && editor && !c.phone && !c.link && !c.supplier ? `<button class="sbtn contacthint" data-act="edit" data-c="${c.id}">📞 أضيفي اسم ورقم أو حساب المختصة ليسهل التواصل</button>` : ""}
       ${c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : ""}
-      ${editor ? `<div class="cardbtns"><button class="sbtn" data-act="edit" data-c="${c.id}">تعديل / صورة</button>${c.core ? "" : `<button class="sbtn" data-act="delcard" data-c="${c.id}">حذف</button>`}</div>` : ""}
+      ${editor && !c.core ? `<div class="cardbtns"><button class="sbtn" data-act="delcard" data-c="${c.id}">حذف البند</button></div>` : ""}
     </div></details>`;
 }
 
