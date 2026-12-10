@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // ⚠️ غيّري البريد إلى بريد حسابك في Firebase Auth (الإدارة)
+    function isAdmin() {
+      return request.auth != null
+        && 'email' in request.auth.token
+        && request.auth.token.email in ['ADMIN@EXAMPLE.COM'];
+    }
+    function isEditor(id) {
+      return request.auth != null
+        && exists(/databases/$(db)/documents/events/$(id)/editors/$(request.auth.uid));
+    }
+
+    // القوالب: لكِ وحدك (العميل يحصل على نسخة داخل مناسبته فقط)
+    match /templates/{t} {
+      allow read, write: if isAdmin();
+    }
+
+    match /events/{id} {
+      // يُقرأ بالمعرّف فقط (get) ولا يمكن سرد المناسبات (list) — وينغلق تلقائيًا عند expiresAt
+      allow get: if isAdmin() || resource.data.expiresAt > request.time;
+      allow list: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isEditor(id)
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['title', 'subtitle', 'eventDate', 'cards', 'checklist'])
+      );
+
+      // الرمز السري: لا يقرؤه أحد غيرك
+      match /private/{d} {
+        allow read, write: if isAdmin();
+      }
+
+      // إثبات صلاحية التعديل: يُنشأ فقط إذا طابق الرمز المُدخل الرمز السري.
+      // يقرؤه صاحبه فقط (uid الخاص بالجهاز).
+      match /editors/{uid} {
+        allow create: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['pin'])
+          && request.resource.data.pin == get(/databases/$(db)/documents/events/$(id)/private/secret).data.pin;
+        allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+        allow delete: if isAdmin();
+      }
+    }
+  }
+}
