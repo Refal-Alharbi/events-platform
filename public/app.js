@@ -81,7 +81,8 @@ const pickSaved = () => ({ templateId: ev.templateId || "",
 });
 
 let view = "items";
-const openGroups = new Set(), openItems = new Set(); let groupsInit = false, itemsBy = "time";
+const openGroups = new Set(), openItems = new Set(); let groupsInit = false, itemsBy = null, openSec = null;
+const SEC_ICON = { "الإطلالة والجمال": "👗", "المكان والتنظيم": "🏛️", "الضيافة والمدعوون": "☕", "التوثيق": "📸", "شنطة الملكة": "👜", "متابعة تجهيزات العريس": "🤵" };
 const secOf = (c) => c.sec || MELKA_SEC[c.id] || (c.id.startsWith("b_") ? "شنطة الملكة" : "") || c.cat || c.group || GROUP_DEFAULT;
 const keyOf = (c) => (itemsBy === "sec" ? secOf(c) : c.group || GROUP_DEFAULT);
 const nf = (n) => Number(n || 0).toLocaleString("ar-SA");
@@ -118,6 +119,7 @@ function itemHtml(c) {
 }
 
 function itemsView(cards) {
+  if (itemsBy === null) itemsBy = isMelka() ? "sec" : "time";
   const shown = cards.filter((c) => filter === "all" || c.status === filter);
   const groups = [];
   cards.forEach((c) => { const g = keyOf(c); if (!groups.find((x) => x.g === g)) groups.push({ g, all: [], list: [] }); });
@@ -127,6 +129,21 @@ function itemsView(cards) {
     const first = groups.find((x) => x.all.some((c) => c.status !== "done")) || groups[0];
     if (first) openGroups.add(first.g); groupsInit = true;
   }
+  const by0 = `<div class="seg2" style="grid-template-columns:1fr 1fr;margin-bottom:10px" role="group" aria-label="طريقة العرض"><button data-act="itemsby" data-k="sec" aria-pressed="${itemsBy === "sec"}">الأقسام</button><button data-act="itemsby" data-k="time" aria-pressed="${itemsBy === "time"}">حسب الموعد</button></div>`;
+  if (itemsBy === "sec" && isMelka()) {
+    const cur = groups.find((x) => x.g === openSec);
+    if (!cur) {
+      return `${by0}<div class="seccards">${groups.map(({ g, all }) => {
+        const d = all.filter((c) => c.status === "done").length, p = Math.round((d / all.length) * 100);
+        return `<button class="seccard" data-act="opensec" data-g="${esc(g)}"><span class="sico">${SEC_ICON[g] || "✨"}</span><b>${esc(g)}</b><span class="mini"><i style="width:${p}%"></i></span><small>${d} من ${all.length}</small></button>`;
+      }).join("")}</div>${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
+    }
+    const d = cur.all.filter((c) => c.status === "done").length;
+    return `<div class="sechead"><button class="sbtn" data-act="opensec" data-g="">‹ الأقسام</button><h2>${SEC_ICON[cur.g] || ""} ${esc(cur.g)}</h2><span class="gcount">${d}/${cur.all.length}</span></div>
+      <div class="seg2" role="group" aria-label="تصفية">${[["all", "الكل"], ["todo", "باقي"], ["done", "تم"]].map(([k, l]) => `<button data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
+      <div class="list" style="margin-top:10px">${cur.list.map(itemHtml).join("") || `<p class="muted" style="text-align:center;margin:24px 0">لا توجد بنود هنا.</p>`}</div>
+      ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
+  }
   const only = groups.length === 1;
   const body = groups.filter((x) => x.list.length).map(({ g, all, list }) => {
     const d = all.filter((c) => c.status === "done").length, p = Math.round((d / all.length) * 100);
@@ -134,7 +151,7 @@ function itemsView(cards) {
       <summary><span class="gname">${esc(g)}</span><span class="mini"><i style="width:${p}%"></i></span><span class="gcount">${d}/${all.length}</span><span class="chev" aria-hidden="true">‹</span></summary>
       <div class="list">${list.map(itemHtml).join("")}</div></details>`;
   }).join("");
-  const by = `<div class="seg2" style="grid-template-columns:1fr 1fr;margin-bottom:8px" role="group" aria-label="طريقة العرض"><button data-act="itemsby" data-k="time" aria-pressed="${itemsBy === "time"}">حسب الموعد</button><button data-act="itemsby" data-k="sec" aria-pressed="${itemsBy === "sec"}">حسب القسم</button></div>`;
+  const by = isMelka() ? by0 : "";
   return `${by}<div class="seg2" role="group" aria-label="تصفية">${[["all", "الكل"], ["todo", "باقي"], ["done", "تم"]].map(([k, l]) => `<button data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
     ${body || `<p class="muted" style="text-align:center;margin:30px 0">لا توجد بنود هنا.</p>`}
     ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
@@ -342,7 +359,8 @@ app.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b || b.tagName === "FORM") return;
   const a = b.dataset.act;
   if (a === "filter") { filter = b.dataset.k; render(); }
-  else if (a === "itemsby") { itemsBy = b.dataset.k; openGroups.clear(); groupsInit = false; render(); }
+  else if (a === "itemsby") { itemsBy = b.dataset.k; openSec = null; openGroups.clear(); groupsInit = false; render(); }
+  else if (a === "opensec") { openSec = b.dataset.g || null; filter = "all"; window.scrollTo(0, 0); render(); }
   else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
   else if (a === "catpick") { const l = b.closest(".catpick").querySelector(".catlist"); l.hidden = !l.hidden; }
   else if (a === "catopt") {
