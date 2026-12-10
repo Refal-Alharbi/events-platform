@@ -264,3 +264,13 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .cw,.cg{grid-template-columns:repeat(7,minmax(0,1fr))}
 .day{min-width:0}
 .cal{overflow:hidden}
+.cfilter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.cfilter button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 10px;font-size:13px;display:inline-flex;align-items:center;gap:5px}
+.cfilter button[aria-pressed=true]{background:var(--mauve);color:#fffdf9;border-color:var(--mauve)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;margin-inline-end:6px}
+.cfilter .dot{margin:0}
+.legend{margin:0 0 10px;font-size:13.5px}
+.legend summary{cursor:pointer;color:var(--mauve)}
+.legend p{margin:6px 0}
+.ctag{font-style:normal;color:#fff;border-radius:6px;padding:0 6px;margin-inline-end:6px;font-size:11.5px}
+.check li[style*=border-inline-start]{border-radius:10px}

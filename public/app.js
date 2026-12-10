@@ -144,57 +144,84 @@ const fmtTime = (t) => (t ? new Date("2000-01-01T" + t).toLocaleTimeString("ar-S
 let taskMode = "agenda", calMonth = new Date(), selDay = null;
 const DAYS = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 
+const CATS = [
+  { id: "care", n: "عناية وجمال", c: "#c0518a", ex: "ليزر، حمام مغربي، منكير وبدكير، تنظيف البشرة" },
+  { id: "fit", n: "بروفات وتعديل", c: "#d33f49", ex: "قياس الفستان، تجربة الكعب، بروفة الميك أب" },
+  { id: "pick", n: "استلام وتسليم", c: "#3a78c2", ex: "استلام الفستان، المسكة، التوزيعات" },
+  { id: "book", n: "حجوزات وتأكيدات", c: "#2f9461", ex: "حجز المصورة، الكوشة، الضيافة، تأكيد المواعيد" },
+  { id: "pay", n: "دفعات ومستحقات", c: "#e07b1f", ex: "عربون الفستان أو المصورة، تصفية الحساب" },
+  { id: "rem", n: "تذكيرات وتحضيرات", c: "#a8812f", ex: "شنطة يوم الملكة، عدد الضيوف، الأغاني" },
+  { id: "other", n: "أخرى", c: "#7a6f6b", ex: "اكتبي اسم النوع واختاري اللون اللي يناسبك" },
+];
+let calFilter = "all";
+const isMelka = () => ev.templateId === "melka";
+const catOf = (k) => { const c = CATS.find((x) => x.id === k.cat) || CATS[5]; return c.id === "other" ? { ...c, n: k.clabel || c.n, c: k.ccolor || c.c } : c; };
+const kcolor = (k) => (isMelka() ? catOf(k).c : k.kind === "appt" ? "var(--mauve)" : "var(--todo-soft)");
+
 function taskRow(k) {
   if (k.pseudo) return `<li class="evrow"><span class="evi">${k.icon}</span><span>${esc(k.t)}<small class="muted"> · ${esc(fmtDay(k.date))}${k.time ? " · " + esc(fmtTime(k.time)) : ""}</small></span></li>`;
-  const when = k.date ? `${fmtDay(k.date)}${k.time ? " · " + fmtTime(k.time) : ""}` : "";
-  return `<li class="${k.done ? "d" : ""}"><input type="checkbox" ${k.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="chk" data-id="${k.id}" aria-label="${esc(k.t)}">
-    <span class="tt" ${editor ? `data-act="edittask" data-id="${k.id}" role="button" tabindex="0"` : ""}>${esc(k.t)}${when ? `<small class="muted">${esc(when)}</small>` : ""}</span>
+  const when = k.time ? fmtTime(k.time) : "";
+  const tag = isMelka() ? `<i class="ctag" style="background:${kcolor(k)}">${esc(catOf(k).n)}</i>` : "";
+  return `<li class="${k.done ? "d" : ""}" style="border-inline-start:5px solid ${kcolor(k)}"><input type="checkbox" ${k.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="chk" data-id="${k.id}" aria-label="${esc(k.t)}">
+    <span class="tt" ${editor ? `data-act="edittask" data-id="${k.id}" role="button" tabindex="0"` : ""}>${esc(k.t)}<small class="muted">${tag}${esc(when)}</small></span>
     ${editor ? `<button class="x" data-act="delchk" data-id="${k.id}" aria-label="حذف">×</button>` : ""}</li>`;
 }
 
+function catFields(k = {}) {
+  if (!isMelka()) return `<label class="f">النوع<select name="kind"><option value="task" ${k.kind !== "appt" ? "selected" : ""}>مهمة / تذكير</option><option value="appt" ${k.kind === "appt" ? "selected" : ""}>موعد</option></select></label>`;
+  return `<label class="f">النوع<select name="cat" data-act="catsel">${CATS.map((c) => `<option value="${c.id}" ${(k.cat || "rem") === c.id ? "selected" : ""}>${c.n}</option>`).join("")}</select></label>
+    <div class="row2 othr" ${(k.cat) === "other" ? "" : "hidden"}><label class="f">اسم النوع<input type="text" name="clabel" value="${esc(k.clabel || "")}"></label><label class="f">اللون<input type="color" name="ccolor" value="${esc(k.ccolor || "#7a6f6b")}"></label></div>`;
+}
+function readCat(f, k) {
+  if (isMelka()) { k.cat = f.get("cat") || "rem"; k.clabel = (f.get("clabel") || "").trim(); k.ccolor = f.get("ccolor") || ""; } else k.kind = f.get("kind") || "task";
+}
+
 function tasksView() {
-  const list = ev.checklist || [];
+  const all = ev.checklist || [];
+  const list = all.filter((k) => k.date && (!isMelka() || calFilter === "all" || (k.cat || "rem") === calFilter));
   const today = isoDay(new Date());
   const T = TYPES.find((x) => x.id === ev.templateId);
   const evDay = ev.eventDate ? ev.eventDate.slice(0, 10) : "";
   if (!selDay) selDay = today;
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const first = new Date(y, m, 1), lead = first.getDay(), days = new Date(y, m + 1, 0).getDate();
-  const byDay = {}; list.forEach((k) => { if (k.date) (byDay[k.date] ||= []).push(k); });
+  const byDay = {}; list.forEach((k) => (byDay[k.date] ||= []).push(k));
   Object.values(byDay).forEach((a) => a.sort((p, q) => (p.time || "99").localeCompare(q.time || "99")));
   const cells = [];
   for (let i = 0; i < lead; i++) cells.push(`<span class="day empty"></span>`);
   for (let d = 1; d <= days; d++) {
     const s = `${y}-${pad(m + 1)}-${pad(d)}`, a = byDay[s] || [];
-    const chips = a.slice(0, 2).map((k) => `<em class="chip ${k.kind === "appt" ? "appt" : ""} ${k.done ? "dn" : ""}">${esc(k.t)}</em>`).join("");
+    const chips = a.slice(0, 2).map((k) => `<em class="chip ${k.done ? "dn" : ""}" style="background:${kcolor(k)};color:${!isMelka() && k.kind !== "appt" ? "var(--ink)" : "#fff"}">${esc(k.t)}</em>`).join("");
     cells.push(`<button class="day ${s === today ? "today" : ""} ${s === selDay ? "sel" : ""} ${s === evDay ? "evd" : ""}" data-act="calday" data-d="${s}" aria-label="${esc(fmtDay(s))}${a.length ? ` — ${a.length} مهام` : ""}">
       <b>${d}</b>${s === evDay && T ? `<i>${T.icon}</i>` : ""}${chips}${a.length > 2 ? `<small>+${a.length - 2}</small>` : ""}</button>`);
   }
   const dayItems = [...(byDay[selDay] || [])];
   if (T && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
-  const undated = list.filter((k) => !k.date && !k.done);
+  const filters = isMelka() ? `<div class="cfilter" role="group" aria-label="تصفية حسب النوع">
+      <button data-act="cfilter" data-k="all" aria-pressed="${calFilter === "all"}">الكل</button>
+      ${CATS.map((c) => `<button data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}"><span class="dot" style="background:${c.c}"></span>${c.n}</button>`).join("")}</div>
+    <details class="legend"><summary>ما معنى الألوان؟</summary>${CATS.map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${c.n}</b> — <span class="muted">${c.ex}</span></p>`).join("")}</details>` : "";
   const form = editor ? `<form class="taskform panel" data-act="addchk"><b>إضافة ليوم ${esc(fmtDay(selDay))}</b>
       <input type="hidden" name="date" value="${esc(selDay)}">
       <input type="text" name="t" placeholder="مثال: بروفا الفستان / أنزل أشتري الشرائط" required>
-      <div class="row2"><label class="f">النوع<select name="kind"><option value="task">مهمة / تذكير</option><option value="appt">موعد</option></select></label>
-      <label class="f">الوقت (اختياري)<input type="time" name="time"></label></div>
+      <div class="row2">${catFields()}<label class="f">الوقت (اختياري)<input type="time" name="time"></label></div>
       <div class="actions"><button class="btn">إضافة</button></div></form>` : "";
-  return `<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
+  return `${filters}<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
       <b>${esc(first.toLocaleDateString("ar-SA-u-ca-gregory", { month: "long", year: "numeric" }))}</b>
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
     <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div>
     <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}</h3>
-    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : `<p class="muted" style="margin:6px 0">لا توجد مهام في هذا اليوم.</p>`}
-    ${form}
-    ${undated.length ? `<h3 class="bk">بدون تاريخ <span class="muted">${undated.length}</span></h3><ul class="check">${undated.map(taskRow).join("")}</ul>` : ""}`;
+    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : `<p class="muted" style="margin:6px 0">لا توجد مهام في هذا اليوم. اكتبي ما تحتاجينه أدناه.</p>`}
+    ${form}`;
 }
 
 function taskDialog(k) {
   openDlg(`<form method="dialog" id="tf"><h3>تعديل المهمة</h3>
     <label class="f">المهمة<input type="text" name="t" value="${esc(k.t)}" required></label>
     <div class="row2"><label class="f">التاريخ<input type="date" name="date" value="${esc(k.date || "")}"></label><label class="f">الوقت<input type="time" name="time" value="${esc(k.time || "")}"></label></div>
+    <div class="row2">${catFields(k)}</div>
     <div class="actions"><button type="button" class="btn danger" id="deltask">حذف</button><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
-  $("#tf").addEventListener("submit", (e) => { const f = new FormData(e.target); k.t = f.get("t").trim() || k.t; k.date = f.get("date"); k.time = f.get("time"); persist(); });
+  $("#tf").addEventListener("submit", (e) => { const f = new FormData(e.target); k.t = f.get("t").trim() || k.t; k.date = f.get("date") || k.date; k.time = f.get("time"); readCat(f, k); persist(); });
   $("#deltask").onclick = () => { ev.checklist = ev.checklist.filter((x) => x.id !== k.id); persist(); dlg.close(); };
 }
 
@@ -269,7 +296,7 @@ app.addEventListener("click", (e) => {
   const a = b.dataset.act;
   if (a === "filter") { filter = b.dataset.k; render(); }
   else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
-  else if (a === "tmode") { taskMode = b.dataset.k; selDay = null; render(); }
+  else if (a === "cfilter") { calFilter = b.dataset.k; render(); }
   else if (a === "calnav") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(b.dataset.k), 1); render(); }
   else if (a === "calday") { selDay = b.dataset.d; render(); }
   else if (a === "edittask") taskDialog(ev.checklist.find((k) => k.id === b.dataset.id))
@@ -295,7 +322,7 @@ app.addEventListener("submit", (e) => {
   if (e.target.dataset.act !== "addchk") return;
   e.preventDefault();
   const f = new FormData(e.target), t = f.get("t").trim(); if (!t) return;
-  (ev.checklist ||= []).push({ id: "k_" + uid(), t, done: false, date: f.get("date") || "", time: f.get("time") || "", kind: f.get("kind") || "task" }); persist(); render();
+  (ev.checklist ||= []).push({ id: "k_" + uid(), t, done: false, date: f.get("date") || "", time: f.get("time") || "" }); readCat(f, ev.checklist[ev.checklist.length - 1]); persist(); render();
 });
 
 /* ───────── النوافذ ───────── */
@@ -383,3 +410,8 @@ app.addEventListener("toggle", (e) => {
   if (d.classList.contains("grp")) d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g);
   else if (d.classList.contains("item")) d.open ? openItems.add(d.dataset.i) : openItems.delete(d.dataset.i);
 }, true);
+
+document.addEventListener("change", (e) => {
+  if (e.target.name !== "cat") return;
+  const o = e.target.closest("form")?.querySelector(".othr"); if (o) o.hidden = e.target.value !== "other";
+});
