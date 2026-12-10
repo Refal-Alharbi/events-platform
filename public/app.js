@@ -152,7 +152,7 @@ const CATS = [
   { id: "pay", n: "دفعات ومستحقات", c: "#e07b1f", ex: "عربون الفستان أو المصورة، تصفية الحساب" },
   { id: "rem", n: "تذكيرات وتحضيرات", c: "#a8812f", ex: "شنطة يوم الملكة، عدد الضيوف، الأغاني" },
 ];
-let calFilter = "all", newCatOpen = false;
+let calFilter = "all";
 const isMelka = () => ev.templateId === "melka";
 const allCats = () => [...CATS, ...(ev.catsCustom || [])];
 const catOf = (k) => allCats().find((x) => x.id === k.cat) || CATS[5];
@@ -176,8 +176,9 @@ function readCat(f, k) {
 }
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const colorTaken = (h) => allCats().some((c) => { const a = rgb(c.c), b = rgb(h); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 70; });
-const SPARE = ["#6a4fb0", "#17a2b8", "#8b5a2b", "#d6336c", "#5c940d", "#1c7ed6", "#f08c00", "#364fc7", "#0b7285"];
-const freeColor = () => SPARE.find((h) => !colorTaken(h)) || "#444444";
+const hex = (h, sat, l) => { const a = sat * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
+const minDist = (h) => Math.min(...allCats().map((c) => { const a = rgb(c.c), b = rgb(h); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }));
+const freeColor = () => { let best = "#444444", bd = -1; for (const l of [0.42, 0.55]) for (let h = 0; h < 360; h += 10) { const c = hex(h, 0.65, l), d = minDist(c); if (d > bd) { bd = d; best = c; } } return best; };
 
 function tasksView() {
   const all = ev.checklist || [];
@@ -211,17 +212,28 @@ function tasksView() {
       <label class="f tm">الوقت (اختياري)<input type="time" name="time"></label>
       <div class="actions"><button class="btn">إضافة</button></div></div>
 </form>` : "";
-  const newPanel = newCatOpen ? `<div class="newcat panel" id="newcat"><b>تصنيف جديد</b>
-        <label class="f">اسم التصنيف<input type="text" id="ncname" placeholder="مثال: عائلة"></label>
-        <label class="f">لونه (لازم يختلف عن ألوان التصنيفات الأخرى)<input type="color" id="nccolor" value="${freeColor()}"></label>
-        <div class="actions"><button type="button" class="btn ghost" data-act="newcatcancel">إلغاء</button><button type="button" class="btn" data-act="newcatmake">إنشاء التصنيف</button></div></div>` : "";
-  return `${filters}${newPanel}<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
+  return `${filters}<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
       <b>${esc(first.toLocaleDateString("ar-SA-u-ca-gregory", { month: "long", year: "numeric" }))}</b>
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
     <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div>
     <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}</h3>
     ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : `<p class="muted" style="margin:6px 0">لا توجد مهام في هذا اليوم. اكتبي ما تحتاجينه أدناه.</p>`}
     ${form}`;
+}
+
+function newCatDialog() {
+  openDlg(`<form method="dialog" id="ncf"><h3>تصنيف جديد</h3>
+    <label class="f">اسم التصنيف<input type="text" id="ncname" required></label>
+    <label class="f">لونه (لازم يختلف عن ألوان التصنيفات الأخرى)<input type="color" id="nccolor" value="${freeColor()}"></label>
+    <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">إنشاء التصنيف</button></div></form>`);
+  $("#ncf").addEventListener("submit", (e) => {
+    const n = $("#ncname").value.trim(), c = $("#nccolor").value;
+    if (!n) { e.preventDefault(); return toast("اكتبي اسم التصنيف"); }
+    if (allCats().some((x) => x.n === n)) { e.preventDefault(); return toast("هذا الاسم موجود"); }
+    if (colorTaken(c)) { e.preventDefault(); return toast("هذا اللون قريب من لون تصنيف آخر، اختاري لونًا مختلفًا"); }
+    (ev.catsCustom ||= []).push({ id: "c_" + uid(), n, c }); persist(); toast("تم إنشاء التصنيف ✓");
+  });
+  setTimeout(() => $("#ncname")?.focus(), 50);
 }
 
 function taskDialog(k) {
@@ -305,15 +317,7 @@ app.addEventListener("click", (e) => {
   const a = b.dataset.act;
   if (a === "filter") { filter = b.dataset.k; render(); }
   else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
-  else if (a === "newcatopen") { newCatOpen = true; render(); $("#ncname")?.focus(); }
-  else if (a === "newcatcancel") { newCatOpen = false; render(); }
-  else if (a === "newcatmake") {
-    const n = $("#ncname").value.trim(), c = $("#nccolor").value;
-    if (!n) return toast("اكتبي اسم التصنيف");
-    if (allCats().some((x) => x.n === n)) return toast("هذا الاسم موجود");
-    if (colorTaken(c)) return toast("هذا اللون قريب من لون تصنيف آخر، اختاري لونًا مختلفًا");
-    (ev.catsCustom ||= []).push({ id: "c_" + uid(), n, c }); newCatOpen = false; persist(); toast("تم إنشاء التصنيف ✓"); render();
-  }
+  else if (a === "newcatopen") newCatDialog();
   else if (a === "cfilter") { calFilter = b.dataset.k; render(); }
   else if (a === "calnav") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(b.dataset.k), 1); render(); }
   else if (a === "calday") { selDay = b.dataset.d; render(); }
@@ -432,5 +436,5 @@ app.addEventListener("toggle", (e) => {
 document.addEventListener("change", (e) => {
   if (e.target.name !== "cat") return;
   if (e.target.value !== "__new") return;
-  newCatOpen = true; render(); window.scrollTo(0, 0); $("#ncname")?.focus();
+  e.target.value = ""; newCatDialog();
 });
