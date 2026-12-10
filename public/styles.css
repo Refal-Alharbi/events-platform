@@ -231,3 +231,24 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .hero[data-type="melka"]::after{content:"🌹 🌸";bottom:4px;inset-inline-end:12px}
 @media (prefers-color-scheme:dark){.hero[data-type]{background:var(--hero)}}
 .contacthint{border-style:dashed;color:var(--mauve);text-align:start;justify-self:start}
+
+/* التقويم والأجندة */
+.calhead{display:flex;justify-content:space-between;align-items:center;margin:4px 4px 6px;font-family:var(--display);font-size:20px;color:var(--mauve)}
+.calhead .x{font-size:28px;padding:0 12px}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px}
+.cw,.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cw span{font-size:12px;color:var(--muted);padding:4px 0}
+.day{border:0;background:none;border-radius:10px;min-height:46px;padding:2px;display:grid;align-content:center;justify-items:center;line-height:1.1}
+.day b{font-weight:500;font-size:15px}
+.day i{font-style:normal;font-size:12px;color:var(--mauve);min-height:14px}
+.day.today b{background:var(--mauve);color:#fffdf9;border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
+.day.sel{background:var(--todo-soft);outline:2px solid var(--mauve)}
+.day.evd{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.bk{margin:18px 0 6px;font-size:16px;color:var(--mauve)}
+.bk.late{color:var(--danger)}
+.tt{display:grid;flex:1;line-height:1.35}
+.tt small{font-size:12.5px}
+.tt[role=button]{cursor:pointer}
+.evrow{background:color-mix(in srgb,var(--accent) 12%,var(--surface))!important;border-style:dashed!important}
+.evi{font-size:20px}
+.taskform{margin-top:18px;display:grid;gap:8px}
