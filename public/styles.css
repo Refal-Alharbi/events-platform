@@ -81,7 +81,7 @@ h1{font-family:var(--display);font-size:clamp(34px,8vw,48px);line-height:1.2;mar
 footer{padding:36px 0 48px;text-align:center;color:var(--muted);font-size:14px}
 
 /* forms / dialogs */
-input[type=text],input[type=number],input[type=email],input[type=password],input[type=date],input[type=datetime-local],select,textarea{
+input[type=text],input[type=url],input[type=tel],input[type=number],input[type=email],input[type=password],input[type=date],input[type=datetime-local],select,textarea{
   width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 textarea{min-height:76px;resize:vertical}
 label.f{display:grid;gap:4px;margin-top:12px;font-size:14px;color:var(--muted)}

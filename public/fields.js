@@ -55,8 +55,8 @@ export const detailsHtml = (ev) => `
     <label class="f">رقم التواصل<input type="tel" name="contactPhone" value="${esc(ev.contactPhone || "")}" dir="ltr" inputmode="tel"></label>
   </div>
   <label class="f">الزي المطلوب<input type="text" name="dressCode" value="${esc(ev.dressCode || "")}" placeholder="مثال: ألوان فاتحة"></label>
-  <label class="f">برنامج اليوم (سطر لكل فقرة: الوقت | الفقرة)
-    <textarea name="schedule" rows="4" placeholder="7:00 م | وصول المدعوين&#10;8:30 م | دخول العروس">${esc((ev.schedule || []).map((s) => `${s.time} | ${s.t}`).join("\n"))}</textarea></label>
+  <label class="f">برنامج اليوم (اختياري — سطر لكل فقرة)
+    <textarea name="schedule" rows="4" placeholder="مثال (اكتبي على هذا الشكل):&#10;7:00 م | وصول المدعوين&#10;8:30 م | دخول العروس">${esc((ev.schedule || []).map((s) => `${s.time} | ${s.t}`).join("\n"))}</textarea></label>
   <label class="f">ملاحظات مهمة للضيوف<textarea name="notes" rows="3">${esc(ev.notes || "")}</textarea></label>`;
 
 export function readDetails(f) {
