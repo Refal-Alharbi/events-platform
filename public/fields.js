@@ -52,6 +52,7 @@ export const detailsHtml = (ev) => `
     <label class="f">اسم المسؤول عن التواصل<input type="text" name="contactName" value="${esc(ev.contactName || "")}"></label>
     <label class="f">رقم التواصل<input type="tel" name="contactPhone" value="${esc(ev.contactPhone || "")}" dir="ltr" inputmode="tel"></label>
   </div>
+  ${ev.templateId === "melka" ? `<div class="row2"><label class="f">المأذون (الاسم)<input type="text" name="officiant" value="${esc(ev.officiant || "")}"></label><label class="f">رقم المأذون<input type="tel" name="officiantPhone" value="${esc(ev.officiantPhone || "")}" dir="ltr" inputmode="tel"></label></div>` : ""}
   <label class="f">الزي المطلوب<input type="text" name="dressCode" value="${esc(ev.dressCode || "")}" placeholder="مثال: ألوان فاتحة"></label>
   <label class="f">برنامج اليوم (اختياري — سطر لكل فقرة)
     <textarea name="schedule" rows="4" placeholder="مثال (اكتبي على هذا الشكل):&#10;7:00 م | وصول المدعوين&#10;8:30 م | دخول العروس">${esc((ev.schedule || []).map((s) => `${s.time} | ${s.t}`).join("\n"))}</textarea></label>
@@ -63,7 +64,7 @@ export function readDetails(f) {
     guests: Number(f.get("guests")) || 0,
     budgetTotal: Number(f.get("budgetTotal")) || 0,
     address: g("address"), mapUrl: /^https?:\/\//i.test(g("mapUrl")) ? g("mapUrl") : "",
-    contactName: g("contactName"), contactPhone: g("contactPhone"), dressCode: g("dressCode"), notes: g("notes"),
+    contactName: g("contactName"), contactPhone: g("contactPhone"), officiant: g("officiant"), officiantPhone: g("officiantPhone"), dressCode: g("dressCode"), notes: g("notes"),
     schedule: g("schedule").split("\n").map((l) => l.trim()).filter(Boolean).map((l, i) => {
       const [time, ...rest] = l.split("|"); return rest.length ? { id: "p" + i, time: time.trim(), t: rest.join("|").trim() } : { id: "p" + i, time: "", t: l };
     }),
@@ -77,6 +78,7 @@ export function infoHtml(ev, fmtDate) {
   if (ev.eventDate) rows.push(["📅", "الموعد", `${esc(fmtDate(ev.eventDate))} — ${esc(new Date(ev.eventDate).toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" }))}`]);
   if (ev.venue || ev.address) rows.push(["📍", "المكان", `${esc([ev.venue, ev.address].filter(Boolean).join(" — "))}${ev.mapUrl ? ` <a class="btnlink" href="${esc(ev.mapUrl)}" target="_blank" rel="noopener">الخريطة</a>` : ""}`]);
   if (ev.contactName || ev.contactPhone) rows.push(["📞", "التواصل", `${esc(ev.contactName || "")} ${ev.contactPhone ? `<a class="btnlink" href="tel:${esc(ev.contactPhone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(ev.contactPhone)}</a>` : ""}`]);
+  if (ev.officiant || ev.officiantPhone) rows.push(["📜", "المأذون", `${esc(ev.officiant || "")} ${ev.officiantPhone ? `<a class="btnlink" href="tel:${esc(ev.officiantPhone.replace(/[^d+]/g, ""))}" dir="ltr">${esc(ev.officiantPhone)}</a>` : ""}`]);
   if (ev.dressCode) rows.push(["👗", "الزي", esc(ev.dressCode)]);
   if (ev.guests) rows.push(["👥", "المدعوون", `${Number(ev.guests).toLocaleString("ar-SA")} مدعو`]);
   const sched = ev.schedule?.length ? `<h2 class="vh">برنامج اليوم</h2><ol class="tl">${ev.schedule.map((s) => `<li><b>${esc(s.time)}</b><span>${esc(s.t)}</span></li>`).join("")}</ol>` : "";

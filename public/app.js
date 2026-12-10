@@ -76,7 +76,7 @@ function setupScreen() {
 const pickSaved = () => ({ templateId: ev.templateId || "",
   title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0,
   address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
-  notes: ev.notes || "", schedule: ev.schedule || [], theme: ev.theme || { accent: "#9a6b85", font: "serif" },
+  notes: ev.notes || "", officiant: ev.officiant || "", officiantPhone: ev.officiantPhone || "", schedule: ev.schedule || [], theme: ev.theme || { accent: "#9a6b85", font: "serif" },
   setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist,
 });
 
@@ -92,6 +92,7 @@ function itemHtml(c) {
   const rows = [
     c.date && ["📅", esc(c.date)],
     c.budget && ["💰", `${nf(c.budget)} ر.س${c.paid ? ` — مدفوع ${nf(c.paid)}` : ""}`],
+    c.link && ["🔗", `<a class="btnlink" href="${esc(c.link)}" target="_blank" rel="noopener">فتح الحساب / الرابط</a>`],
     (c.supplier || c.phone) && ["🏪", `${esc(c.supplier || "")} ${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(c.phone)}</a>` : ""}`],
     c.note && ["📝", esc(c.note)],
   ].filter(Boolean);
@@ -108,6 +109,7 @@ function itemHtml(c) {
       ${c.img ? `<img class="full" src="${esc(c.img)}" alt="${esc(c.title)}" loading="lazy">` : ""}
       ${subs}
       ${rows.map(([i, v]) => `<div class="meta">${i} ${v}</div>`).join("")}
+      ${c.svc && editor && !c.phone && !c.link && !c.supplier ? `<button class="sbtn contacthint" data-act="edit" data-c="${c.id}">📞 أضيفي اسم ورقم أو حساب المختصة ليسهل التواصل</button>` : ""}
       ${c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : ""}
       ${editor ? `<div class="cardbtns"><button class="sbtn" data-act="edit" data-c="${c.id}">تعديل / صورة</button>${c.core ? "" : `<button class="sbtn" data-act="delcard" data-c="${c.id}">حذف</button>`}</div>` : ""}
     </div></details>`;
@@ -282,8 +284,9 @@ function cardDialog(c) {
       <label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>
       <label class="f">التكلفة (ر.س)<input type="number" name="budget" min="0" inputmode="numeric" value="${esc(c.budget || "")}"></label>
       <label class="f">المدفوع (ر.س)<input type="number" name="paid" min="0" inputmode="numeric" value="${esc(c.paid || "")}"></label>
-      <label class="f">المورد / المحل<input type="text" name="supplier" value="${esc(c.supplier || "")}"></label>
-      <label class="f">رقم المورد<input type="tel" name="phone" value="${esc(c.phone || "")}" dir="ltr" inputmode="tel"></label>
+      <label class="f">الاسم (المختصة / المحل)<input type="text" name="supplier" value="${esc(c.supplier || "")}"></label>
+      <label class="f">رقم التواصل<input type="tel" name="phone" value="${esc(c.phone || "")}" dir="ltr" inputmode="tel"></label>
+      <label class="f">رابط الحساب (إنستغرام / واتساب / خريطة)<input type="url" name="link" value="${esc(c.link || "")}" dir="ltr" placeholder="https://"></label>
     </div>
     <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
     <div class="f">الخطوات<div id="subs">${(c.subs || []).map(subRow).join("")}</div><button type="button" class="sbtn" id="addsub" style="margin-top:6px;width:max-content">+ خطوة</button></div>
@@ -306,7 +309,7 @@ function cardDialog(c) {
   $("#cf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
     c.title = f.get("title").trim(); c.status = f.get("status"); c.date = f.get("date").trim();
-    c.group = f.get("group").trim() || "بنود إضافية"; c.budget = Number(f.get("budget")) || 0; c.paid = Number(f.get("paid")) || 0; c.supplier = f.get("supplier").trim(); c.phone = f.get("phone").trim(); c.note = f.get("note").trim(); c.img = img;
+    c.group = f.get("group").trim() || "بنود إضافية"; c.budget = Number(f.get("budget")) || 0; c.paid = Number(f.get("paid")) || 0; c.supplier = f.get("supplier").trim(); c.phone = f.get("phone").trim(); c.link = /^https?:\/\//i.test(f.get("link").trim()) ? f.get("link").trim() : ""; c.note = f.get("note").trim(); c.img = img;
     c.subs = [...$("#subs").querySelectorAll("input")].filter((i) => i.value.trim()).map((i) => ({ id: i.dataset.sid, t: i.value.trim(), done: i.dataset.done === "1" }));
     if (c.subs.length && c.subs.every((s) => s.done)) c.status = "done";
     if (c.isNew) { delete c.isNew; ev.cards.push(c); }

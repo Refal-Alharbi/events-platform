@@ -230,3 +230,4 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .hero[data-type="melka"]::before{content:"🌸 🌹";top:8px;inset-inline-start:12px}
 .hero[data-type="melka"]::after{content:"🌹 🌸";bottom:4px;inset-inline-end:12px}
 @media (prefers-color-scheme:dark){.hero[data-type]{background:var(--hero)}}
+.contacthint{border-style:dashed;color:var(--mauve);text-align:start;justify-self:start}
