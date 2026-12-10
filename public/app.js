@@ -45,7 +45,7 @@ function setupScreen() {
     <p class="muted" style="margin-top:4px">اختاري نوع المناسبة وموعدها ونجهّز لكِ كل شيء.</p>
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <div class="f">نوع المناسبة
-      <div class="types">${TYPES.map((t, i) => `<label class="type"><input type="radio" name="type" value="${t.id}" ${i === 0 ? "checked" : ""}><span><b>${t.icon} ${t.label}</b><small>${t.hint}</small></span></label>`).join("")}</div></div>
+      <div class="types">${TYPES.map((t, i) => `<label class="type"><input type="radio" name="type" value="${t.id}" ${i === 0 ? "checked" : ""}><span><b>${t.icon} ${t.label}</b></span></label>`).join("")}</div></div>
     <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(ev.eventDate || "")}" required></label>
     ${themeHtml(ev)}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
