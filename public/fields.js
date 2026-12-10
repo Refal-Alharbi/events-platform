@@ -25,22 +25,19 @@ export const themeHtml = (ev) => {
   return `<div class="f">لون المناسبة
     <div class="swatches" id="sw">${PALETTES.map((p) => `<button type="button" class="sw ${p.c === th.accent ? "on" : ""}" style="--c:${p.c}" data-c="${p.c}" aria-label="${p.n}" title="${p.n}"></button>`).join("")}
       <label class="sw custom" title="لون مخصص">🎨<input type="color" id="cc" value="${esc(th.accent)}"></label></div>
-    <input type="hidden" name="accent" value="${esc(th.accent)}"></div>
-  <div class="f">الخط
-    <div class="seg"><label><input type="radio" name="font" value="serif" ${th.font !== "sans" ? "checked" : ""}> كلاسيكي</label>
-    <label><input type="radio" name="font" value="sans" ${th.font === "sans" ? "checked" : ""}> عصري</label></div></div>`;
+    <input type="hidden" name="accent" value="${esc(th.accent)}"></div>`;
 };
 
 // يربط اختيار اللون بمعاينة مباشرة
 export function bindTheme(root) {
   const hid = root.querySelector('[name=accent]');
   const set = (c) => {
-    hid.value = c; applyTheme({ accent: c, font: root.querySelector('[name=font]:checked')?.value });
+    hid.value = c; applyTheme({ accent: c, font: "serif" });
     root.querySelectorAll(".sw[data-c]").forEach((b) => b.classList.toggle("on", b.dataset.c === c));
   };
   root.querySelector("#sw").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (b) set(b.dataset.c); });
   root.querySelector("#cc").addEventListener("input", (e) => set(e.target.value));
-  root.querySelectorAll("[name=font]").forEach((r) => r.addEventListener("change", () => set(hid.value)));
+  
 }
 
 export const detailsHtml = (ev) => `
@@ -72,7 +69,7 @@ export function readDetails(f) {
     }),
   };
 }
-export const readTheme = (f) => ({ accent: f.get("accent"), font: f.get("font") === "sans" ? "sans" : "serif" });
+export const readTheme = (f) => ({ accent: f.get("accent"), font: "serif" });
 
 // صفحة معلومات المناسبة
 export function infoHtml(ev, fmtDate) {

@@ -27,6 +27,7 @@ async function boot() {
   }
   try { editor = await store.isEditor(id); } catch { editor = false; }
   const key = new URLSearchParams(location.search).get("k");
+  if (demoMode && id === "ev_demo" && !editor) editor = await store.unlock(id, "123456"); // التجربة: بدون رمز
   if (key) { // رابط التعديل الخاص: يفتح التعديل تلقائيًا ثم يُخفي الرمز من العنوان
     if (!editor) editor = await store.unlock(id, key).catch(() => false);
     history.replaceState(null, "", location.pathname + "?id=" + id);
