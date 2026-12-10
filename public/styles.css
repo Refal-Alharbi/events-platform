@@ -277,3 +277,5 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .newcat{display:grid;gap:8px}
 [hidden]{display:none!important}
 .tfields{display:grid;gap:8px}
+.f.tm{justify-self:start}
+.f.tm input{width:auto;min-width:140px}
