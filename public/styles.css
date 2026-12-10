@@ -207,3 +207,5 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .tl li::before{content:"";position:absolute;inset-inline-start:-7px;top:14px;width:12px;height:12px;border-radius:50%;background:var(--mauve);border:2px solid var(--bg)}
 .tl b{min-width:80px;color:var(--mauve)}
 .notes{margin:0;padding:12px 14px;border-radius:12px;background:var(--todo-soft)}
+.more{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.more>summary{cursor:pointer;color:var(--mauve);font-weight:700}

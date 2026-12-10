@@ -48,6 +48,7 @@ export const detailsHtml = (ev) => `
     <label class="f">عدد المدعوين تقريبًا<input type="number" name="guests" min="0" inputmode="numeric" value="${ev.guests || ""}"></label>
     <label class="f">الميزانية الكلية (ر.س)<input type="number" name="budgetTotal" min="0" inputmode="numeric" value="${ev.budgetTotal || ""}"></label>
   </div>
+  <details class="more"><summary>معلومات للضيوف (اختياري)</summary>
   <label class="f">العنوان التفصيلي<input type="text" name="address" value="${esc(ev.address || "")}" placeholder="الحي، الشارع، علامة مميزة"></label>
   <label class="f">رابط الموقع على الخريطة<input type="url" name="mapUrl" value="${esc(ev.mapUrl || "")}" placeholder="https://maps.google.com/…" dir="ltr"></label>
   <div class="row2">
@@ -57,7 +58,7 @@ export const detailsHtml = (ev) => `
   <label class="f">الزي المطلوب<input type="text" name="dressCode" value="${esc(ev.dressCode || "")}" placeholder="مثال: ألوان فاتحة"></label>
   <label class="f">برنامج اليوم (اختياري — سطر لكل فقرة)
     <textarea name="schedule" rows="4" placeholder="مثال (اكتبي على هذا الشكل):&#10;7:00 م | وصول المدعوين&#10;8:30 م | دخول العروس">${esc((ev.schedule || []).map((s) => `${s.time} | ${s.t}`).join("\n"))}</textarea></label>
-  <label class="f">ملاحظات مهمة للضيوف<textarea name="notes" rows="3">${esc(ev.notes || "")}</textarea></label>`;
+  <label class="f">ملاحظات مهمة للضيوف<textarea name="notes" rows="3">${esc(ev.notes || "")}</textarea></label></details>`;
 
 export function readDetails(f) {
   const g = (k) => String(f.get(k) ?? "").trim();

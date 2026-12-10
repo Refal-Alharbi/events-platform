@@ -34,10 +34,10 @@ async function boot() {
 function setupScreen() {
   applyTheme(ev.theme);
   const dt = ev.eventDate || "";
-  const steps = ["الأساسيات", "التفاصيل المهمة", "الألوان والمظهر"];
+  const steps = ["الأساسيات", "الألوان والمظهر"];
   app.innerHTML = `${banner}<main class="center"><form id="s0" class="panel setup" novalidate>
     <h1 style="font-size:34px;margin:0">أهلًا بكِ 🌸</h1>
-    <p class="muted" style="margin-top:4px">نجهّز صفحة مناسبتك في ٣ خطوات، وتقدرين تعدّلين كل شيء لاحقًا.</p>
+    <p class="muted" style="margin-top:4px">نجهّز صفحة مناسبتك في خطوتين فقط، وتقدرين تعدّلين كل شيء لاحقًا.</p>
     <ol class="steps">${steps.map((s, i) => `<li data-dot="${i}">${i + 1}. ${s}</li>`).join("")}</ol>
     <fieldset data-step="0">
       ${editor ? "" : `<label class="f">رمز التعديل (وصلكِ مع الرابط)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
@@ -45,9 +45,9 @@ function setupScreen() {
       <div class="row2">
         <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(dt)}" required></label>
         <label class="f">المدينة / اسم المكان<input type="text" name="venue" value="${esc(ev.venue || "")}" placeholder="الرياض — قاعة …"></label>
-      </div></fieldset>
-    <fieldset data-step="1" hidden>${detailsHtml(ev)}</fieldset>
-    <fieldset data-step="2" hidden>${themeHtml(ev)}</fieldset>
+      </div>
+      <label class="f">الميزانية الكلية بالريال (اختياري)<input type="number" name="budgetTotal" min="0" inputmode="numeric" value="${ev.budgetTotal || ""}"></label></fieldset>
+    <fieldset data-step="1" hidden>${themeHtml(ev)}</fieldset>
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button type="button" class="btn ghost" id="back" hidden>رجوع</button><button type="button" class="btn" id="next">التالي ←</button><button class="btn" id="go" hidden>ابدئي التجهيز ✓</button></div></form></main>`;
 
@@ -56,7 +56,7 @@ function setupScreen() {
   const show = () => {
     form.querySelectorAll("fieldset").forEach((fs) => (fs.hidden = +fs.dataset.step !== step));
     form.querySelectorAll("[data-dot]").forEach((d) => d.classList.toggle("on", +d.dataset.dot === step));
-    $("#back").hidden = step === 0; $("#next").hidden = step === 2; $("#go").hidden = step !== 2;
+    $("#back").hidden = step === 0; $("#next").hidden = step === 1; $("#go").hidden = step !== 1;
   };
   show();
   $("#next").onclick = () => {
@@ -67,7 +67,7 @@ function setupScreen() {
   $("#back").onclick = () => { step--; show(); };
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (step !== 2) return $("#next").click();
+    if (step !== 1) return $("#next").click();
     const f = new FormData(form);
     if (!editor) {
       const ok = await store.unlock(id, String(f.get("pin")).trim()).catch(() => false);
