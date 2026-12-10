@@ -169,7 +169,13 @@ function taskRow(k) {
 
 function catFields(k = {}, withNew = false) {
   if (!isMelka()) return `<label class="f">اختيار التصنيف<select name="kind"><option value="task" ${k.kind !== "appt" ? "selected" : ""}>مهمة / تذكير</option><option value="appt" ${k.kind === "appt" ? "selected" : ""}>موعد</option></select></label>`;
-  return `<div class="catrow"><label class="f">اختيار التصنيف<select name="cat">${allCats().map((c) => `<option value="${c.id}" ${(k.cat || "rem") === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}${withNew ? `<option value="__new">➕ تصنيف جديد…</option>` : ""}</select></label>${withNew && editor ? `<button type="button" class="catx selx" data-act="delcat" data-id="" aria-label="حذف هذا التصنيف" hidden>✕</button>` : ""}</div>`;
+  const sel = `<label class="f">اختيار التصنيف<select name="cat">${allCats().map((c) => `<option value="${c.id}" ${(k.cat || "rem") === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label>`;
+  if (!withNew) return sel;
+  const cur = allCats().find((c) => c.id === (k.cat || "rem")) || CATS[5];
+  const row = (c) => `<li class="copt"><button type="button" class="cname" data-act="catopt" data-id="${c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</button>${editor && c.id.startsWith("c_") ? `<button type="button" class="catx" data-act="delcat" data-id="${c.id}" aria-label="حذف التصنيف ${esc(c.n)}">✕</button>` : ""}</li>`;
+  return `<div class="f catpick"><span>اختيار التصنيف</span><input type="hidden" name="cat" value="${cur.id}">
+    <button type="button" class="cpbtn" data-act="catpick"><span class="dot" style="background:${cur.c}"></span><span class="cpname">${esc(cur.n)}</span><span class="chev" aria-hidden="true">⌄</span></button>
+    <ul class="catlist" hidden>${allCats().map(row).join("")}<li class="copt"><button type="button" class="cname" data-act="newcatopen">➕ تصنيف جديد…</button></li></ul></div>`;
 }
 function readCat(f, k) {
   if (isMelka()) k.cat = f.get("cat") || "rem"; else k.kind = f.get("kind") || "task";
@@ -331,6 +337,11 @@ app.addEventListener("click", (e) => {
   const a = b.dataset.act;
   if (a === "filter") { filter = b.dataset.k; render(); }
   else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
+  else if (a === "catpick") { const l = b.closest(".catpick").querySelector(".catlist"); l.hidden = !l.hidden; }
+  else if (a === "catopt") {
+    const cp = b.closest(".catpick"), c = allCats().find((x) => x.id === b.dataset.id); if (!c) return;
+    cp.querySelector("[name=cat]").value = c.id; cp.querySelector(".cpname").textContent = c.n; cp.querySelector(".cpbtn .dot").style.background = c.c; cp.querySelector(".catlist").hidden = true;
+  }
   else if (a === "newcatopen") newCatDialog();
   else if (a === "delcat") delCatDialog(b.dataset.id);
   else if (a === "cfilter") { calFilter = b.dataset.k; render(); }
@@ -448,10 +459,4 @@ app.addEventListener("toggle", (e) => {
   else if (d.classList.contains("item")) d.open ? openItems.add(d.dataset.i) : openItems.delete(d.dataset.i);
 }, true);
 
-document.addEventListener("change", (e) => {
-  if (e.target.name !== "cat") return;
-  const sx = e.target.closest("form")?.querySelector(".selx");
-  if (sx) { const cu = e.target.value.startsWith("c_"); sx.hidden = !cu; sx.dataset.id = cu ? e.target.value : ""; }
-  if (e.target.value !== "__new") return;
-  e.target.value = ""; newCatDialog();
-});
+

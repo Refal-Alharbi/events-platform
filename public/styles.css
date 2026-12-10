@@ -279,7 +279,11 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .tfields{display:grid;gap:8px}
 .f.tm{justify-self:start}
 .f.tm input{width:auto;min-width:140px}
-.catx{border:1px solid var(--line);background:var(--surface);color:var(--danger);border-radius:999px;width:28px;height:28px;padding:0;margin-inline-start:-4px;font-size:12px;display:inline-grid;place-items:center}
-.catrow{display:flex;align-items:flex-end;gap:8px}
-.catrow .f{flex:1;min-width:0}
-.catrow .selx{flex:none;width:44px;height:44px;margin:0;font-size:15px}
+.catpick{position:relative;display:grid;gap:6px;font-size:14px}
+.cpbtn{display:flex;align-items:center;gap:8px;width:100%;text-align:start;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--todo-soft,#fdf1f1);font:inherit}
+.cpname{flex:1}
+.catlist{list-style:none;margin:0;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.12);display:grid;gap:2px}
+.copt{display:flex;align-items:center;gap:6px}
+.cname{flex:1;text-align:start;display:flex;align-items:center;border:0;background:none;padding:10px;border-radius:10px;font:inherit}
+.cname:hover{background:var(--todo-soft,#fdf1f1)}
+.catx{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--danger);border-radius:50%;width:30px;height:30px;padding:0;font-size:13px;display:grid;place-items:center}
