@@ -169,7 +169,7 @@ function taskRow(k) {
 
 function catFields(k = {}, withNew = false) {
   if (!isMelka()) return `<label class="f">اختيار التصنيف<select name="kind"><option value="task" ${k.kind !== "appt" ? "selected" : ""}>مهمة / تذكير</option><option value="appt" ${k.kind === "appt" ? "selected" : ""}>موعد</option></select></label>`;
-  return `<label class="f">اختيار التصنيف<select name="cat">${allCats().map((c) => `<option value="${c.id}" ${(k.cat || "rem") === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}${withNew ? `<option value="__new">➕ تصنيف جديد…</option>` : ""}</select></label>`;
+  return `<div class="catrow"><label class="f">اختيار التصنيف<select name="cat">${allCats().map((c) => `<option value="${c.id}" ${(k.cat || "rem") === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}${withNew ? `<option value="__new">➕ تصنيف جديد…</option>` : ""}</select></label>${withNew && editor ? `<button type="button" class="catx selx" data-act="delcat" data-id="" aria-label="حذف هذا التصنيف" hidden>✕</button>` : ""}</div>`;
 }
 function readCat(f, k) {
   if (isMelka()) k.cat = f.get("cat") || "rem"; else k.kind = f.get("kind") || "task";
@@ -203,7 +203,7 @@ function tasksView() {
   if (T && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
   const filters = isMelka() ? `<div class="cfilter" role="group" aria-label="تصفية حسب التصنيف">
       <button data-act="cfilter" data-k="all" aria-pressed="${calFilter === "all"}">الكل</button>
-      ${allCats().map((c) => `<button data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</button>${editor && c.id.startsWith("c_") ? `<button class="catx" data-act="delcat" data-id="${c.id}" aria-label="حذف التصنيف ${esc(c.n)}">✕</button>` : ""}`).join("")}<button data-act="newcatopen" class="addcat">➕ تصنيف جديد</button></div>
+      ${allCats().map((c) => `<button data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</button>`).join("")}<button data-act="newcatopen" class="addcat">➕ تصنيف جديد</button></div>
     <details class="legend"><summary>ما معنى الألوان؟</summary>${CATS.map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${esc(c.n)}</b>${c.ex ? ` — <span class="muted">${c.ex}</span>` : ""}</p>`).join("")}<p class="muted">لإنشاء تصنيف جديد بلون خاص: اختاري «➕ تصنيف جديد» من قائمة التصنيف عند إضافة مهمة.</p></details>` : "";
   const form = editor ? `<form class="taskform panel" data-act="addchk"><b>${esc(fmtDay(selDay))}</b>
       <input type="hidden" name="date" value="${esc(selDay)}">
@@ -450,6 +450,8 @@ app.addEventListener("toggle", (e) => {
 
 document.addEventListener("change", (e) => {
   if (e.target.name !== "cat") return;
+  const sx = e.target.closest("form")?.querySelector(".selx");
+  if (sx) { const cu = e.target.value.startsWith("c_"); sx.hidden = !cu; sx.dataset.id = cu ? e.target.value : ""; }
   if (e.target.value !== "__new") return;
   e.target.value = ""; newCatDialog();
 });

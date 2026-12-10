@@ -280,3 +280,6 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .f.tm{justify-self:start}
 .f.tm input{width:auto;min-width:140px}
 .catx{border:1px solid var(--line);background:var(--surface);color:var(--danger);border-radius:999px;width:28px;height:28px;padding:0;margin-inline-start:-4px;font-size:12px;display:inline-grid;place-items:center}
+.catrow{display:flex;align-items:flex-end;gap:8px}
+.catrow .f{flex:1;min-width:0}
+.catrow .selx{flex:none;width:44px;height:44px;margin:0;font-size:15px}
