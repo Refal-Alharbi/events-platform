@@ -1,6 +1,5 @@
 // طبقة البيانات: Firebase عند ضبط الإعدادات، وإلا وضع تجربة محلي (localStorage).
 import { firebaseConfig, isConfigured } from "./firebase-config.js";
-import { TEMPLATES } from "./templates.js";
 
 export const demoMode = !isConfigured;
 const V = "10.12.2";
@@ -9,15 +8,9 @@ const rid = (n = 10) => {
   const r = crypto.getRandomValues(new Uint8Array(n));
   return [...r].map((x) => a[x % a.length]).join("");
 };
+// بيانات مناسبة جديدة قبل أن يعبّئها العميل
+const BLANK = { title: "", subtitle: "", eventDate: "", venue: "", guests: 0, budgetTotal: 0, setupDone: false, templateId: "", cards: [], checklist: [] };
 export const genPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
-
-// يحوّل قالبًا إلى نسخة بيانات مناسبة لمناسبة عميل
-function instantiate(tpl) {
-  return {
-    cards: (tpl.cards || []).map((c) => ({ ...c, subs: (c.subs || []).map((s) => ({ ...s })) })),
-    checklist: (tpl.checklist || []).map((t, i) => (typeof t === "string" ? { id: "k" + i, t, done: false } : t)),
-  };
-}
 
 /* ───────────────────────── وضع التجربة المحلي ───────────────────────── */
 function localStore() {
@@ -28,12 +21,10 @@ function localStore() {
   const subs = new Map();
   const emit = (id) => (subs.get(id) || []).forEach((f) => f(events()[id]?.data || null));
 
-  // مناسبة تجريبية جاهزة
+  // مناسبة تجريبية فارغة (يبدأ منها العميل بالفورم)
   if (!events().ev_demo || !events().ev_demo.data.setupDone) {
-    const d = new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 16);
-    const t = TEMPLATES[0];
     const e = events();
-    e.ev_demo = { data: { title: "مناسبة تجريبية", subtitle: t.subtitle, eventDate: d, venue: "", guests: 0, budgetTotal: 0, setupDone: false, templateId: t.id, ...instantiate(t), expiresAt: Date.now() + 90 * 864e5 }, pin: "123456" };
+    e.ev_demo = { data: { ...BLANK, label: "تجريبي", expiresAt: Date.now() + 90 * 864e5 }, pin: "123456" };
     set("tm_events", e);
   }
 
@@ -66,16 +57,13 @@ function localStore() {
     onAdmin(cb) { cb(get("tm_admin", false) ? { email: "demo@local" } : null); this._cb = cb; },
     async adminLogin() { set("tm_admin", true); this._cb?.({ email: "demo@local" }); },
     async adminLogout() { set("tm_admin", false); this._cb?.(null); },
-    async listTemplates() { return TEMPLATES; },
-    async seedTemplates() { return TEMPLATES.length; },
     async listEvents() {
       return Object.entries(events()).map(([id, e]) => ({ id, ...e.data, pin: e.pin }));
     },
-    async createEvent({ title, templateId, expiresAt, pin }) {
-      const tpl = TEMPLATES.find((t) => t.id === templateId);
+    async createEvent({ label, expiresAt, pin }) {
       const id = "ev_" + rid(10);
       const all = events();
-      all[id] = { data: { title, subtitle: tpl.subtitle, eventDate: "", venue: "", guests: 0, budgetTotal: 0, setupDone: false, templateId, ...instantiate(tpl), expiresAt }, pin };
+      all[id] = { data: { ...BLANK, label, expiresAt }, pin };
       set("tm_events", all);
       return { id, pin };
     },
@@ -144,16 +132,6 @@ async function firebaseStore() {
     onAdmin(cb) { au.onAuthStateChanged(auth, (u) => cb(u && !u.isAnonymous ? u : null)); },
     async adminLogin(email, pass) { await au.signInWithEmailAndPassword(auth, email, pass); },
     async adminLogout() { await au.signOut(auth); },
-    async listTemplates() {
-      const s = await getDocs(collection(db, "templates"));
-      return s.docs.map((d) => ({ id: d.id, ...d.data() }));
-    },
-    async seedTemplates() {
-      const b = writeBatch(db);
-      TEMPLATES.forEach((t) => b.set(doc(db, "templates", t.id), t));
-      await b.commit();
-      return TEMPLATES.length;
-    },
     async listEvents() {
       const s = await getDocs(query(collection(db, "events"), orderBy("createdAt", "desc")));
       const out = [];
@@ -163,15 +141,10 @@ async function firebaseStore() {
       }
       return out;
     },
-    async createEvent({ title, templateId, expiresAt, pin }) {
-      const t = await getDoc(doc(db, "templates", templateId));
-      const tpl = t.data();
+    async createEvent({ label, expiresAt, pin }) {
       const id = "ev_" + rid(12);
       const b = writeBatch(db);
-      b.set(doc(db, "events", id), {
-        title, subtitle: tpl.subtitle || "", eventDate: "", venue: "", guests: 0, budgetTotal: 0, setupDone: false, templateId, ...instantiate(tpl),
-        expiresAt: Timestamp.fromMillis(expiresAt), createdAt: Timestamp.now(),
-      });
+      b.set(doc(db, "events", id), { ...BLANK, label, expiresAt: Timestamp.fromMillis(expiresAt), createdAt: Timestamp.now() });
       b.set(doc(db, "events", id, "private", "secret"), { pin });
       await b.commit();
       return { id, pin };

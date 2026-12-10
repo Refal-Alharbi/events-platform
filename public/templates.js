@@ -148,3 +148,17 @@ const dabash = {
 };
 
 export const TEMPLATES = [bride, melka, dabash];
+
+// الأنواع التي يختارها العميل عند البداية
+export const TYPES = [
+  { id: "wedding_bride", label: "زواج", icon: "💍", hint: "تجهيزات العروسة من الفستان إلى ليلة الزفاف" },
+  { id: "melka_groom", label: "ملكة", icon: "🌹", hint: "ترتيبات الملكة وطلّة العريس" },
+];
+
+// ينسخ القالب إلى بيانات مناسبة العميل
+export function instantiate(tpl) {
+  return {
+    cards: (tpl.cards || []).map((c) => ({ ...c, subs: (c.subs || []).map((s) => ({ ...s })) })),
+    checklist: (tpl.checklist || []).map((t, i) => (typeof t === "string" ? { id: "k" + i, t, done: false } : t)),
+  };
+}

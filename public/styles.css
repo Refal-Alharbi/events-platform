@@ -209,3 +209,10 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .notes{margin:0;padding:12px 14px;border-radius:12px;background:var(--todo-soft)}
 .more{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .more>summary{cursor:pointer;color:var(--mauve);font-weight:700}
+.types{display:grid;gap:8px;margin-top:6px}
+.type{display:block;cursor:pointer}
+.type input{position:absolute;opacity:0}
+.type span{display:grid;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.type small{color:var(--muted);font-size:13px}
+.type input:checked+span{border-color:var(--mauve);background:var(--todo-soft)}
+.type input:focus-visible+span{outline:3px solid var(--sage)}

@@ -13,11 +13,6 @@ service cloud.firestore {
         && exists(/databases/$(db)/documents/events/$(id)/editors/$(request.auth.uid));
     }
 
-    // القوالب: لكِ وحدك (العميل يحصل على نسخة داخل مناسبته فقط)
-    match /templates/{t} {
-      allow read, write: if isAdmin();
-    }
-
     match /events/{id} {
       // يُقرأ بالمعرّف فقط (get) ولا يمكن سرد المناسبات (list) — وينغلق تلقائيًا عند expiresAt
       allow get: if isAdmin() || resource.data.expiresAt > request.time;
@@ -27,7 +22,7 @@ service cloud.firestore {
         isEditor(id)
         && resource.data.expiresAt > request.time
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['title', 'subtitle', 'eventDate', 'venue', 'guests', 'budgetTotal', 'address', 'mapUrl', 'contactName', 'contactPhone', 'dressCode', 'notes', 'schedule', 'theme', 'setupDone', 'cards', 'checklist'])
+             .hasOnly(['title', 'subtitle', 'eventDate', 'venue', 'guests', 'budgetTotal', 'address', 'mapUrl', 'contactName', 'contactPhone', 'dressCode', 'notes', 'schedule', 'theme', 'templateId', 'setupDone', 'cards', 'checklist'])
       );
 
       // الرمز السري: لا يقرؤه أحد غيرك

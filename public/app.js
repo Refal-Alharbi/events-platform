@@ -1,5 +1,6 @@
 import { store, demoMode } from "./store.js";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
+import { TYPES, TEMPLATES, instantiate } from "./templates.js";
 import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme, infoHtml } from "./fields.js";
 
 const app = $("#app");
@@ -25,6 +26,11 @@ async function boot() {
     return screen("تعذر التحميل", "تحققي من الاتصال وأعيدي المحاولة.");
   }
   try { editor = await store.isEditor(id); } catch { editor = false; }
+  const key = new URLSearchParams(location.search).get("k");
+  if (key) { // رابط التعديل الخاص: يفتح التعديل تلقائيًا ثم يُخفي الرمز من العنوان
+    if (!editor) editor = await store.unlock(id, key).catch(() => false);
+    history.replaceState(null, "", location.pathname + "?id=" + id);
+  }
   store.subscribe(id, (d) => { ev = d; if (!dlg.open) render(); });
   render();
   timer = setInterval(updateCount, 1000);
@@ -33,53 +39,34 @@ async function boot() {
 /* ───────── العرض ───────── */
 function setupScreen() {
   applyTheme(ev.theme);
-  const dt = ev.eventDate || "";
-  const steps = ["الأساسيات", "الألوان والمظهر"];
   app.innerHTML = `${banner}<main class="center"><form id="s0" class="panel setup" novalidate>
     <h1 style="font-size:34px;margin:0">أهلًا بكِ 🌸</h1>
-    <p class="muted" style="margin-top:4px">نجهّز صفحة مناسبتك في خطوتين فقط، وتقدرين تعدّلين كل شيء لاحقًا.</p>
-    <ol class="steps">${steps.map((s, i) => `<li data-dot="${i}">${i + 1}. ${s}</li>`).join("")}</ol>
-    <fieldset data-step="0">
-      ${editor ? "" : `<label class="f">رمز التعديل (وصلكِ مع الرابط)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
-      <label class="f">اسم المناسبة<input type="text" name="title" value="${esc(ev.title)}" required></label>
-      <div class="row2">
-        <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(dt)}" required></label>
-        <label class="f">المدينة / اسم المكان<input type="text" name="venue" value="${esc(ev.venue || "")}" placeholder="الرياض — قاعة …"></label>
-      </div>
-      <label class="f">الميزانية الكلية بالريال (اختياري)<input type="number" name="budgetTotal" min="0" inputmode="numeric" value="${ev.budgetTotal || ""}"></label></fieldset>
-    <fieldset data-step="1" hidden>${themeHtml(ev)}</fieldset>
+    <p class="muted" style="margin-top:4px">اختاري نوع المناسبة وموعدها ونجهّز لكِ كل شيء.</p>
+    ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
+    <div class="f">نوع المناسبة
+      <div class="types">${TYPES.map((t, i) => `<label class="type"><input type="radio" name="type" value="${t.id}" ${i === 0 ? "checked" : ""}><span><b>${t.icon} ${t.label}</b><small>${t.hint}</small></span></label>`).join("")}</div></div>
+    <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(ev.eventDate || "")}" required></label>
+    ${themeHtml(ev)}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
-    <div class="actions"><button type="button" class="btn ghost" id="back" hidden>رجوع</button><button type="button" class="btn" id="next">التالي ←</button><button class="btn" id="go" hidden>ابدئي التجهيز ✓</button></div></form></main>`;
-
-  const form = $("#s0"); let step = 0;
+    <div class="actions"><button class="btn">ابدئي ✓</button></div></form></main>`;
+  const form = $("#s0");
   bindTheme(form);
-  const show = () => {
-    form.querySelectorAll("fieldset").forEach((fs) => (fs.hidden = +fs.dataset.step !== step));
-    form.querySelectorAll("[data-dot]").forEach((d) => d.classList.toggle("on", +d.dataset.dot === step));
-    $("#back").hidden = step === 0; $("#next").hidden = step === 1; $("#go").hidden = step !== 1;
-  };
-  show();
-  $("#next").onclick = () => {
-    const bad = [...form.querySelector(`[data-step="${step}"]`).querySelectorAll("[required]")].find((i) => !i.value.trim());
-    if (bad) { bad.focus(); return ($("#err").textContent = "أكملي الحقول المطلوبة"); }
-    $("#err").textContent = ""; step++; show();
-  };
-  $("#back").onclick = () => { step--; show(); };
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (step !== 1) return $("#next").click();
     const f = new FormData(form);
+    if (!f.get("date")) return ($("#err").textContent = "اختاري تاريخ المناسبة");
     if (!editor) {
-      const ok = await store.unlock(id, String(f.get("pin")).trim()).catch(() => false);
-      if (!ok) { step = 0; show(); return ($("#err").textContent = "رمز التعديل غير صحيح"); }
+      const ok = await store.unlock(id, String(f.get("pin") || "").trim()).catch(() => false);
+      if (!ok) return ($("#err").textContent = "رمز التعديل غير صحيح");
       editor = true;
     }
-    Object.assign(ev, { title: f.get("title").trim(), eventDate: f.get("date"), venue: f.get("venue").trim(), ...readDetails(f), theme: readTheme(f), setupDone: true });
+    const t = TYPES.find((x) => x.id === f.get("type")), tpl = TEMPLATES.find((x) => x.id === t.id);
+    Object.assign(ev, { title: t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date"), theme: readTheme(f), setupDone: true, ...instantiate(tpl) });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
     render();
   });
 }
-const pickSaved = () => ({
+const pickSaved = () => ({ templateId: ev.templateId || "",
   title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0,
   address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
   notes: ev.notes || "", schedule: ev.schedule || [], theme: ev.theme || { accent: "#9a6b85", font: "serif" },
@@ -161,6 +148,7 @@ function budgetView(cards) {
       <div class="stat"><span>المدفوع فعليًا</span><b>${nf(paid)}</b></div>
     </div>
     ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة التكاليف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div><p class="muted" style="margin:4px 0 0;font-size:14px">${pct}٪ من الميزانية مسجّلة</p>` : ""}
+    ${editor ? `<label class="f" style="margin-top:14px">الميزانية الكلية بالريال (اختياري)<input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap" placeholder="اتركيها فارغة إن لم تحدديها"></label>` : ""}
     <h2 class="vh">تفصيل التكاليف</h2>
     ${costed.length ? `<ul class="check">${costed.map((c) => `<li><span>${esc(c.title)}<small class="muted"> · ${esc(c.group || "")}</small></span><b>${nf(c.budget)}</b></li>`).join("")}</ul>` : `<p class="muted">سجّلي التكلفة داخل كل بند ليظهر هنا.</p>`}`;
 }
@@ -226,6 +214,7 @@ app.addEventListener("click", (e) => {
 });
 app.addEventListener("change", (e) => {
   const b = e.target.closest("[data-act]"); if (!b || !editor) return;
+  if (b.dataset.act === "budgetcap") { ev.budgetTotal = Number(b.value) || 0; persist(); render(); }
   if (b.dataset.act === "chk") { const k = ev.checklist.find((k) => k.id === b.dataset.id); k.done = b.checked; persist(); render(); }
   if (b.dataset.act === "sub") {
     const c = card(b.dataset.c); c.subs.find((s) => s.id === b.dataset.s).done = b.checked;
