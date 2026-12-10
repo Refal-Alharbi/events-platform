@@ -1,6 +1,6 @@
 import { store, demoMode } from "./store.js";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
-import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC } from "./templates.js";
+import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS } from "./templates.js";
 import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme, infoHtml } from "./fields.js";
 
 const app = $("#app");
@@ -85,6 +85,7 @@ const openGroups = new Set(), openItems = new Set(); let groupsInit = false, ite
 const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC = { dress: "M12 6a2 2 0 1 0-2-2M12 6v2l8 6a1.5 1.5 0 0 1-.9 2.7H4.9A1.5 1.5 0 0 1 4 14l8-6", venue: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01", cup: "M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zM17 9h1.5a2.5 2.5 0 0 1 0 5H17M7 3v2M11 3v2M15 3v2", camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7", bag: "M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2", user: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1", pen: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", back: "M9 6l6 6-6 6" };
 const SEC_ICON = { "الإطلالة والجمال": svg(IC.dress), "المكان والتنظيم": svg(IC.venue), "الضيافة والمدعوون": svg(IC.cup), "التوثيق": svg(IC.camera), "شنطة الملكة": svg(IC.bag), "متابعة تجهيزات العريس": svg(IC.user) };
+const picOf = (c) => !!c.img || !isMelka() || !c.core || PIC_IDS.has(c.id);
 const secOf = (c) => c.sec || MELKA_SEC[c.id] || (c.id.startsWith("b_") ? "شنطة الملكة" : "") || c.cat || c.group || GROUP_DEFAULT;
 const keyOf = (c) => (itemsBy === "sec" ? secOf(c) : c.group || GROUP_DEFAULT);
 const nf = (n) => Number(n || 0).toLocaleString("ar-SA");
@@ -106,7 +107,7 @@ function itemHtml(c) {
       ${editor ? `<button class="tick ${isDone ? "" : "off"}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
       <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${c.cost || c.budget ? `<em class="bdg money">${nf(c.cost || c.budget)} ر.س</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
-      ${c.img ? `<img class="thumb" src="${esc(c.img)}" alt="" loading="lazy">` : editor ? `<button class="camb" data-act="edit" data-c="${c.id}" aria-label="إضافة صورة">${svg(IC.camera)}</button>` : ""}
+      ${c.img ? `<img class="thumb" src="${esc(c.img)}" alt="" loading="lazy">` : editor && picOf(c) ? `<button class="camb" data-act="edit" data-c="${c.id}" aria-label="إضافة صورة">${svg(IC.camera)}</button>` : ""}
       ${editor ? `<button class="penb" data-act="edit" data-c="${c.id}" aria-label="تعديل">${svg(IC.pen)}</button>` : ""}
       <span class="chev" aria-hidden="true">‹</span>
     </summary>
@@ -293,22 +294,22 @@ function taskDialog(k) {
 }
 
 function budgetView(cards) {
-  const spent = cards.reduce((t, c) => t + (Number(c.cost) || 0), 0);
-  const planned = cards.reduce((t, c) => t + (Number(c.budget) || 0), 0);
+  const cost = (c) => Number(c.cost || c.budget) || 0;
+  const spent = cards.reduce((t, c) => t + cost(c), 0);
   const paid = cards.reduce((t, c) => t + (Number(c.paid) || 0), 0);
   const cap = Number(ev.budgetTotal) || 0, left = cap - spent;
   const pct = Math.min(100, Math.round((spent / (cap || spent || 1)) * 100));
-  const rows = cards.filter((c) => c.cost || c.budget).sort((a, b) => (b.cost || b.budget) - (a.cost || a.budget));
+  const rows = cards.filter((c) => cost(c)).sort((a, b) => cost(b) - cost(a));
   return `<div class="stats three">
       <div class="stat"><span>الميزانية الكلية</span><b>${cap ? nf(cap) : "—"}</b></div>
       <div class="stat"><span>الإجمالي المصروف</span><b>${nf(spent)}</b></div>
       <div class="stat ${cap ? (left < 0 ? "bad" : "good") : ""}"><span>المتبقي</span><b>${cap ? nf(left) : "—"}</b></div>
     </div>
     ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة المصروف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div>${left < 0 ? `<p class="muted" style="margin:6px 0 0;color:var(--danger)">تجاوزتِ الميزانية بمقدار ${nf(-left)} ر.س</p>` : ""}` : ""}
-    <p class="muted" style="margin:10px 0 0">المخطط له: ${nf(planned)} · المدفوع فعليًا: ${nf(paid)} ر.س</p>
+    <p class="muted" style="margin:10px 0 0">المدفوع فعليًا (عربون ودفعات): ${nf(paid)} ر.س · المتبقي دفعه: ${nf(Math.max(0, spent - paid))} ر.س</p>
     ${editor ? `<label class="f" style="margin-top:14px">الميزانية الكلية بالريال (اختياري)<input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"></label>` : ""}
     <h2 class="vh">أين تذهب الميزانية</h2>
-    ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}<small class="muted">${c.cost ? `مقترح ${nf(c.budget || 0)}` : "مقترح فقط"}${c.paid ? ` · مدفوع ${nf(c.paid)}` : ""}</small></span><b>${nf(c.cost || c.budget)}</b></li>`).join("")}</ul>` : `<p class="muted">سجّلي الميزانية المقترحة والتكلفة الفعلية داخل كل بند وستظهر هنا مباشرة.</p>`}
+    ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)}</small>` : ""}</span><b>${nf(cost(c))}</b></li>`).join("")}</ul>` : `<p class="muted">سجّلي تكلفة كل بند من نافذة تعديله وستظهر هنا مباشرة.</p>`}
   `;
 }
 
@@ -383,7 +384,7 @@ app.addEventListener("click", (e) => {
   else if (a === "toggle") { e.preventDefault(); const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done"; persist(); render(); }
   else if (a === "edit") { e.preventDefault(); cardDialog(card(b.dataset.c)); }
   else if (a === "subdel") { const c = card(b.dataset.c); c.subs = c.subs.filter((x) => x.id !== b.dataset.s); persist(); render(); }
-  else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: "بنود إضافية", isNew: true });
+  else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: "بنود إضافية", sec: openSec || MELKA_SECTIONS[1], isNew: true });
   else if (a === "delcard") {
     const c = card(b.dataset.c);
     openDlg(`<form method="dialog" id="dcd"><h3>حذف البند</h3><p>سيتم حذف «${esc(c.title)}» نهائيًا.</p><div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn danger">حذف</button></div></form>`);
@@ -462,16 +463,15 @@ function cardDialog(c) {
       </div>
       <label class="f">رابط الحساب (إنستغرام / واتساب / خريطة)<input type="url" name="link" value="${esc(c.link || "")}" dir="ltr" placeholder="https://"></label>
       <div class="row2">
-        <label class="f">الميزانية المقترحة (ر.س)<input type="number" name="budget" min="0" inputmode="numeric" value="${esc(c.budget || "")}"></label>
-        <label class="f">التكلفة الفعلية (ر.س)<input type="number" name="cost" min="0" inputmode="numeric" value="${esc(c.cost || "")}"></label>
+        <label class="f">التكلفة (ر.س)<input type="number" name="cost" min="0" inputmode="numeric" value="${esc(c.cost || c.budget || "")}"></label>
+        <label class="f">المدفوع / العربون (ر.س)<input type="number" name="paid" min="0" inputmode="numeric" value="${esc(c.paid || "")}"></label>
       </div>
-      <label class="f">المدفوع / العربون (ر.س)<input type="number" name="paid" min="0" inputmode="numeric" value="${esc(c.paid || "")}"></label>
       <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
       <input type="hidden" name="date" value="${esc(c.date || "")}">
-      <label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>
+      ${isMelka() ? `<label class="f">القسم<select name="sec">${MELKA_SECTIONS.map((x) => `<option ${secOf(c) === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><input type="hidden" name="group" value="${esc(c.group || "")}">` : `<label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>`}
     </details>
-    <div class="f">صورة للبند (اختياري)<label class="photobtn">📷 اختيار صورة<input type="file" accept="image/*" id="file" hidden></label></div>
-    <div id="pv">${img ? `<img class="prev" src="${esc(img)}" alt="">` : ""}</div>
+    ${picOf(c) ? `<div class="f">صورة للبند (اختياري)<label class="photobtn">${svg(IC.camera)} اختيار صورة<input type="file" accept="image/*" id="file" hidden></label></div>
+    <div id="pv">${img ? `<img class="prev" src="${esc(img)}" alt="">` : ""}</div>` : ""}
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn" id="savebtn">حفظ</button></div></form>`);
 
   $("#addsub").onclick = () => $("#subs").insertAdjacentHTML("beforeend", subRow({ id: "s_" + uid(), t: "", done: false }));
@@ -482,7 +482,7 @@ function cardDialog(c) {
     if (mv.dataset.mv === "-1" && row.previousElementSibling) row.parentElement.insertBefore(row, row.previousElementSibling);
     if (mv.dataset.mv === "1" && row.nextElementSibling) row.parentElement.insertBefore(row.nextElementSibling, row);
   };
-  $("#file").onchange = async (e) => {
+  if ($("#file")) $("#file").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     $("#savebtn").disabled = true; toast("جاري ضغط الصورة ورفعها…");
     try {
@@ -495,7 +495,7 @@ function cardDialog(c) {
   $("#cf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
     c.title = f.get("title").trim(); c.status = f.get("status"); c.date = f.get("date").trim();
-    c.group = f.get("group").trim() || "بنود إضافية"; c.budget = Number(f.get("budget")) || 0; c.cost = Number(f.get("cost")) || 0; c.when = f.get("when").trim(); c.paid = Number(f.get("paid")) || 0; c.supplier = f.get("supplier").trim(); c.phone = f.get("phone").trim(); c.link = /^https?:\/\//i.test(f.get("link").trim()) ? f.get("link").trim() : ""; c.note = f.get("note").trim(); c.img = img;
+    c.group = f.get("group").trim() || "بنود إضافية"; if (f.get("sec")) c.sec = f.get("sec"); c.cost = Number(f.get("cost")) || 0; c.budget = 0; c.when = f.get("when").trim(); c.paid = Number(f.get("paid")) || 0; c.supplier = f.get("supplier").trim(); c.phone = f.get("phone").trim(); c.link = /^https?:\/\//i.test(f.get("link").trim()) ? f.get("link").trim() : ""; c.note = f.get("note").trim(); c.img = img;
     c.subs = [...$("#subs").querySelectorAll("input")].filter((i) => i.value.trim()).map((i) => ({ id: i.dataset.sid, t: i.value.trim(), done: i.dataset.done === "1" }));
     if (c.subs.length && c.subs.every((s) => s.done)) c.status = "done";
     if (c.isNew) { delete c.isNew; ev.cards.push(c); }
