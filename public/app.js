@@ -204,7 +204,7 @@ function tasksView() {
   const filters = isMelka() ? `<div class="cfilter" role="group" aria-label="تصفية حسب التصنيف">
       <button data-act="cfilter" data-k="all" aria-pressed="${calFilter === "all"}">الكل</button>
       ${allCats().map((c) => `<button data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}"><span class="dot" style="background:${c.c}"></span>${esc(c.n)}</button>`).join("")}<button data-act="newcatopen" class="addcat">➕ تصنيف جديد</button></div>
-    <details class="legend"><summary>ما معنى الألوان؟</summary>${allCats().map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${esc(c.n)}</b>${c.ex ? ` — <span class="muted">${c.ex}</span>` : ""}</p>`).join("")}<p class="muted">لإنشاء تصنيف جديد بلون خاص: اختاري «➕ تصنيف جديد» من قائمة التصنيف عند إضافة مهمة.</p></details>` : "";
+    <details class="legend"><summary>ما معنى الألوان؟</summary>${allCats().map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${esc(c.n)}</b>${c.ex ? ` — <span class="muted">${c.ex}</span>` : ""}${editor && c.id.startsWith("c_") ? ` <button class="sbtn delcat" data-act="delcat" data-id="${c.id}">حذف</button>` : ""}</p>`).join("")}<p class="muted">لإنشاء تصنيف جديد بلون خاص: اختاري «➕ تصنيف جديد» من قائمة التصنيف عند إضافة مهمة.</p></details>` : "";
   const form = editor ? `<form class="taskform panel" data-act="addchk"><b>${esc(fmtDay(selDay))}</b>
       <input type="hidden" name="date" value="${esc(selDay)}">
       <div class="tfields">${catFields({}, true)}
@@ -219,6 +219,20 @@ function tasksView() {
     <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}</h3>
     ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : `<p class="muted" style="margin:6px 0">لا توجد مهام في هذا اليوم. اكتبي ما تحتاجينه أدناه.</p>`}
     ${form}`;
+}
+
+function delCatDialog(cid) {
+  const c = (ev.catsCustom || []).find((x) => x.id === cid); if (!c) return;
+  const n = (ev.checklist || []).filter((k) => k.cat === cid).length;
+  openDlg(`<form method="dialog" id="dcf"><h3>حذف التصنيف</h3>
+    <p>سيتم حذف تصنيف «${esc(c.n)}».${n ? ` ${n} مهمة فيه ستنتقل إلى «تذكيرات وتحضيرات» ولن تُحذف.` : ""}</p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn danger">حذف التصنيف</button></div></form>`);
+  $("#dcf").addEventListener("submit", () => {
+    (ev.checklist || []).forEach((k) => { if (k.cat === cid) k.cat = "rem"; });
+    ev.catsCustom = ev.catsCustom.filter((x) => x.id !== cid);
+    if (calFilter === cid) calFilter = "all";
+    persist(); toast("تم حذف التصنيف");
+  });
 }
 
 function newCatDialog() {
@@ -318,6 +332,7 @@ app.addEventListener("click", (e) => {
   if (a === "filter") { filter = b.dataset.k; render(); }
   else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
   else if (a === "newcatopen") newCatDialog();
+  else if (a === "delcat") delCatDialog(b.dataset.id);
   else if (a === "cfilter") { calFilter = b.dataset.k; render(); }
   else if (a === "calnav") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(b.dataset.k), 1); render(); }
   else if (a === "calday") { selDay = b.dataset.d; render(); }
