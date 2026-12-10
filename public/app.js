@@ -1,6 +1,6 @@
 import { store, demoMode } from "./store.js";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
-import { TYPES, TEMPLATES, instantiate } from "./templates.js";
+import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC } from "./templates.js";
 import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme, infoHtml } from "./fields.js";
 
 const app = $("#app");
@@ -81,7 +81,9 @@ const pickSaved = () => ({ templateId: ev.templateId || "",
 });
 
 let view = "items";
-const openGroups = new Set(), openItems = new Set(); let groupsInit = false;
+const openGroups = new Set(), openItems = new Set(); let groupsInit = false, itemsBy = "time";
+const secOf = (c) => c.sec || MELKA_SEC[c.id] || (c.id.startsWith("b_") ? "شنطة الملكة" : "") || c.cat || c.group || GROUP_DEFAULT;
+const keyOf = (c) => (itemsBy === "sec" ? secOf(c) : c.group || GROUP_DEFAULT);
 const nf = (n) => Number(n || 0).toLocaleString("ar-SA");
 const GROUP_DEFAULT = "بنود إضافية";
 
@@ -118,8 +120,9 @@ function itemHtml(c) {
 function itemsView(cards) {
   const shown = cards.filter((c) => filter === "all" || c.status === filter);
   const groups = [];
-  cards.forEach((c) => { const g = c.group || GROUP_DEFAULT; if (!groups.find((x) => x.g === g)) groups.push({ g, all: [], list: [] }); });
-  cards.forEach((c) => { const o = groups.find((x) => x.g === (c.group || GROUP_DEFAULT)); o.all.push(c); if (shown.includes(c)) o.list.push(c); });
+  cards.forEach((c) => { const g = keyOf(c); if (!groups.find((x) => x.g === g)) groups.push({ g, all: [], list: [] }); });
+  if (itemsBy === "sec" && isMelka()) groups.sort((a, b) => { const i = MELKA_SECTIONS.indexOf(a.g), j = MELKA_SECTIONS.indexOf(b.g); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+  cards.forEach((c) => { const o = groups.find((x) => x.g === keyOf(c)); o.all.push(c); if (shown.includes(c)) o.list.push(c); });
   if (!groupsInit) { // أول مرة: نفتح أول قسم فيه بنود باقية
     const first = groups.find((x) => x.all.some((c) => c.status !== "done")) || groups[0];
     if (first) openGroups.add(first.g); groupsInit = true;
@@ -131,7 +134,8 @@ function itemsView(cards) {
       <summary><span class="gname">${esc(g)}</span><span class="mini"><i style="width:${p}%"></i></span><span class="gcount">${d}/${all.length}</span><span class="chev" aria-hidden="true">‹</span></summary>
       <div class="list">${list.map(itemHtml).join("")}</div></details>`;
   }).join("");
-  return `<div class="seg2" role="group" aria-label="تصفية">${[["all", "الكل"], ["todo", "باقي"], ["done", "تم"]].map(([k, l]) => `<button data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
+  const by = `<div class="seg2" style="grid-template-columns:1fr 1fr;margin-bottom:8px" role="group" aria-label="طريقة العرض"><button data-act="itemsby" data-k="time" aria-pressed="${itemsBy === "time"}">حسب الموعد</button><button data-act="itemsby" data-k="sec" aria-pressed="${itemsBy === "sec"}">حسب القسم</button></div>`;
+  return `${by}<div class="seg2" role="group" aria-label="تصفية">${[["all", "الكل"], ["todo", "باقي"], ["done", "تم"]].map(([k, l]) => `<button data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
     ${body || `<p class="muted" style="text-align:center;margin:30px 0">لا توجد بنود هنا.</p>`}
     ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
 }
@@ -338,6 +342,7 @@ app.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b || b.tagName === "FORM") return;
   const a = b.dataset.act;
   if (a === "filter") { filter = b.dataset.k; render(); }
+  else if (a === "itemsby") { itemsBy = b.dataset.k; openGroups.clear(); groupsInit = false; render(); }
   else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
   else if (a === "catpick") { const l = b.closest(".catpick").querySelector(".catlist"); l.hidden = !l.hidden; }
   else if (a === "catopt") {
@@ -410,7 +415,7 @@ function settingsDialog() {
 
 function cardDialog(c) {
   let img = c.img || "";
-  const subRow = (s) => `<div class="subedit"><input type="text" value="${esc(s.t)}" data-sid="${s.id}" data-done="${s.done ? 1 : 0}" placeholder="خطوة"><button type="button" class="x" data-rm aria-label="حذف الخطوة">×</button></div>`;
+  const subRow = (s) => `<div class="subedit"><input type="text" value="${esc(s.t)}" data-sid="${s.id}" data-done="${s.done ? 1 : 0}" placeholder="خطوة"><button type="button" class="mv" data-mv="-1" aria-label="رفع الخطوة">▲</button><button type="button" class="mv" data-mv="1" aria-label="إنزال الخطوة">▼</button><button type="button" class="x" data-rm aria-label="حذف الخطوة">×</button></div>`;
   openDlg(`<form method="dialog" id="cf"><h3>${c.isNew ? "بند جديد" : "تعديل البند"}</h3>
     <label class="f">العنوان<input type="text" name="title" value="${esc(c.title)}" required></label>
     <div class="row2">
@@ -433,12 +438,18 @@ function cardDialog(c) {
       <input type="hidden" name="date" value="${esc(c.date || "")}">
       <label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>
     </details>
-    <label class="f">صورة<input type="file" accept="image/*" id="file"></label>
+    <div class="f">صورة للبند (اختياري)<label class="photobtn">📷 اختيار صورة<input type="file" accept="image/*" id="file" hidden></label></div>
     <div id="pv">${img ? `<img class="prev" src="${esc(img)}" alt="">` : ""}</div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn" id="savebtn">حفظ</button></div></form>`);
 
   $("#addsub").onclick = () => $("#subs").insertAdjacentHTML("beforeend", subRow({ id: "s_" + uid(), t: "", done: false }));
-  $("#subs").onclick = (e) => e.target.closest("[data-rm]")?.parentElement.remove();
+  $("#subs").onclick = (e) => {
+    const row = e.target.closest(".subedit"); if (!row) return;
+    if (e.target.closest("[data-rm]")) row.remove();
+    const mv = e.target.closest("[data-mv]"); if (!mv) return;
+    if (mv.dataset.mv === "-1" && row.previousElementSibling) row.parentElement.insertBefore(row, row.previousElementSibling);
+    if (mv.dataset.mv === "1" && row.nextElementSibling) row.parentElement.insertBefore(row.nextElementSibling, row);
+  };
   $("#file").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
     $("#savebtn").disabled = true; toast("جاري ضغط الصورة ورفعها…");

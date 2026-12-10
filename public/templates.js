@@ -224,6 +224,19 @@ phased(melka,
   { k_place: "قبل شهرين", k_maazoun: "قبل شهرين", k_papers: "قبل شهر", k_hosp: "قبل شهر", k_dj: "قبل شهر", k_gold: "قبل شهر", k_rings: "قبل شهر", k_mahr: "قبل شهر", k_kosha: "قبل أسبوعين" },
   ["k_place", "k_medical", "k_maazoun", "k_dress"]);
 
+/* ───────── أقسام الملكة (عرض «حسب القسم») ───────── */
+export const MELKA_SECTIONS = ["الإطلالة والجمال", "المكان والتنظيم", "الضيافة والمدعوون", "التوثيق", "شنطة الملكة", "متابعة تجهيزات العريس"];
+const MS = {
+  "الإطلالة والجمال": ["k_dress", "k_heels", "k_bouquet", "k_acc", "k_perfume", "k_hair", "k_makeup", "k_laser", "k_teeth", "k_hammam", "k_nails"],
+  "المكان والتنظيم": ["k_place", "k_entry", "k_kosha", "k_guest_area", "k_cake_table", "k_maid", "k_print", "k_stand", "k_ribbon", "k_qabla"],
+  "الضيافة والمدعوون": ["k_invites", "k_cards", "k_hosp", "k_dinner", "k_cake", "k_favors", "k_dj", "k_song", "k_cups"],
+  "التوثيق": ["k_photog", "k_photo_list"],
+  "متابعة تجهيزات العريس": ["k_maazoun", "k_papers", "k_sign", "k_medical", "k_gold", "k_rings", "k_mahr", "k_groomgift"],
+};
+export const MELKA_SEC = {};
+Object.entries(MS).forEach(([n, ids]) => ids.forEach((i) => (MELKA_SEC[i] = n)));
+melka.cards.forEach((c) => { c.sec = MELKA_SEC[c.id] || (c.id.startsWith("b_") ? "شنطة الملكة" : "المكان والتنظيم"); });
+
 export const TEMPLATES = [bride, melka, dabash];
 
 // الأنواع التي يختارها العميل عند البداية

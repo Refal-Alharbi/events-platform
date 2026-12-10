@@ -289,3 +289,5 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .catx{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--danger);border-radius:50%;width:30px;height:30px;padding:0;font-size:13px;display:grid;place-items:center}
 .stats.three{grid-template-columns:repeat(3,1fr)}
 .stats.three .stat b{font-size:20px}
+.subedit .mv{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:30px;height:34px;padding:0;font-size:11px;color:var(--mauve)}
+.photobtn{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--mauve);color:var(--mauve);border-radius:12px;padding:10px 14px;cursor:pointer;width:max-content}
