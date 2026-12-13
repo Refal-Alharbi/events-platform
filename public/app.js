@@ -1,11 +1,11 @@
-import { store, demoMode } from "./store.js?v=20261213f";
+import { store, demoMode } from "./store.js?v=20261213g";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
 import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS, LIGHT_IDS } from "./templates.js";
 import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme } from "./fields.js";
 
 const app = $("#app");
 const dlg = $("#dlg");
-const id = new URLSearchParams(location.search).get("id") || location.hash.slice(1) || null;
+const id = new URLSearchParams(location.search).get("id") || location.hash.slice(1) || (demoMode ? "ev_demo" : null);
 let ev = null, editor = false, filter = "all", timer = null, saveT = null;
 
 /* ───────── شاشات الحالة ───────── */

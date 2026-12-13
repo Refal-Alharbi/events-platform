@@ -22,8 +22,8 @@ function localStore() {
   const emit = (id) => (subs.get(id) || []).forEach((f) => f(events()[id]?.data || null));
 
   // مناسبة تجريبية فارغة (يبدأ منها العميل بالفورم)
-  const wantReset = new URLSearchParams(location.search).has("reset");
-  if (wantReset) { const u = new URL(location.href); u.searchParams.delete("reset"); history.replaceState(null, "", u.pathname + u.search + u.hash); }
+  const sp = new URLSearchParams(location.search), wantReset = sp.has("reset") || (!sp.get("id") && !location.hash.slice(1));
+  if (wantReset) { const u = new URL(location.href); u.searchParams.delete("reset"); history.replaceState(null, "", u.pathname + u.search + (u.hash || "#ev_demo")); }
   if (wantReset || !events().ev_demo || !events().ev_demo.data.setupDone) {
     const e = events();
     e.ev_demo = { data: { ...BLANK, label: "تجريبي", expiresAt: Date.now() + 90 * 864e5 }, pin: "123456" };
