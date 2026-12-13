@@ -40,7 +40,7 @@ async function dashboard() {
     ${events.map((e) => {
       const live = e.expiresAt > now;
       return `<tr><td>${esc(e.label || e.title)}${e.title ? ` — ${esc(e.title)}` : ""}<br><span class="muted">${esc(e.id)}</span></td><td>${e.setupDone ? esc((e.eventDate || "").replace("T", " ")) : "<span class=muted>لم يبدأ العميل بعد</span>"}</td>
-      <td class="${live ? "st-ok" : "st-end"}">${live ? "فعّال" : "منتهي"}<br><span class="muted">حتى ${new Date(e.expiresAt).toLocaleDateString("ar-SA-u-ca-gregory")}</span></td>
+      <td class="${live ? "st-ok" : "st-end"}">${live ? "فعّال" : "منتهي"}<br><span class="muted">حتى ${new Date(e.expiresAt).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn")}</span></td>
       <td><div class="acts"><button class="sbtn" data-a="copy" data-id="${e.id}" data-pin="${esc(e.pin)}">نسخ رسالة واتساب</button>
       <button class="sbtn" data-a="ext" data-id="${e.id}">+30 يوم</button><button class="sbtn" data-a="del" data-id="${e.id}">حذف</button></div></td></tr>`;
     }).join("") || `<tr><td colspan="4" class="muted">لا توجد مناسبات بعد.</td></tr>`}</tbody></table></div></section>`;

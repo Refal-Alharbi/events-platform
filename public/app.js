@@ -1,7 +1,7 @@
 import { store, demoMode } from "./store.js";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
-import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS } from "./templates.js";
-import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme, infoHtml } from "./fields.js";
+import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS, LIGHT_IDS } from "./templates.js";
+import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme } from "./fields.js";
 
 const app = $("#app");
 const dlg = $("#dlg");
@@ -77,7 +77,7 @@ const pickSaved = () => ({ templateId: ev.templateId || "",
   title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0,
   address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
   notes: ev.notes || "", officiant: ev.officiant || "", officiantPhone: ev.officiantPhone || "", schedule: ev.schedule || [], theme: ev.theme || { accent: "#9a6b85", font: "serif" },
-  setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist, catsCustom: ev.catsCustom || [],
+  setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist, catsCustom: ev.catsCustom || [], secCustom: ev.secCustom || [], vendors: ev.vendors || [],
 });
 
 let view = "items";
@@ -85,15 +85,31 @@ const openGroups = new Set(), openItems = new Set(); let groupsInit = false, ite
 const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC = { dress: "M12 6a2 2 0 1 0-2-2M12 6v2l8 6a1.5 1.5 0 0 1-.9 2.7H4.9A1.5 1.5 0 0 1 4 14l8-6", venue: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01", cup: "M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zM17 9h1.5a2.5 2.5 0 0 1 0 5H17M7 3v2M11 3v2M15 3v2", camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7", bag: "M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2", user: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1", pen: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", back: "M9 6l6 6-6 6" };
 const SEC_ICON = { "الإطلالة والجمال": svg(IC.dress), "المكان والتنظيم": svg(IC.venue), "الضيافة والمدعوون": svg(IC.cup), "التوثيق": svg(IC.camera), "شنطة الملكة": svg(IC.bag), "متابعة تجهيزات العريس": svg(IC.user) };
-const picOf = (c) => !!c.img || !isMelka() || !c.core || PIC_IDS.has(c.id);
+const LIB = { dress: IC.dress, venue: IC.venue, cup: IC.cup, camera: IC.camera, bag: IC.bag, user: IC.user,
+  heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+  gift: "M4 11h16v9H4zM3 8h18v3H3zM12 8v12M12 8c-2 0-4-1-4-3a2 2 0 0 1 4 1 2 2 0 0 1 4-1c0 2-2 3-4 3",
+  music: "M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3M19 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3",
+  home: "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6",
+  cake: "M4 20h16v-7H4zM6 13V9h12v4M12 9V6M12 4v.01",
+  car: "M3 15l2-6h14l2 6v4h-3v-2H6v2H3zM7 15h.01M17 15h.01",
+  sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 17v4M17 19h4",
+  ring: "M12 20a6 6 0 1 0 0-12 6 6 0 0 0 0 12M9 5l3 3 3-3-1.5-2h-3z",
+  mic: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3M6 11a6 6 0 0 0 12 0M12 17v4",
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" };
+const secIcon = (g) => SEC_ICON[g] || (() => { const s = (ev.secCustom || []).find((x) => x.n === g); return svg(LIB[s?.ic] || LIB.list); })();
+const allSecs = () => [...MELKA_SECTIONS, ...(ev.secCustom || []).map((x) => x.n)];
+const picOf = () => true;
 const secOf = (c) => c.sec || MELKA_SEC[c.id] || (c.id.startsWith("b_") ? "شنطة الملكة" : "") || c.cat || c.group || GROUP_DEFAULT;
 const keyOf = (c) => (itemsBy === "sec" ? secOf(c) : c.group || GROUP_DEFAULT);
-const nf = (n) => Number(n || 0).toLocaleString("ar-SA");
-const GROUP_DEFAULT = "بنود إضافية";
+const nf = (n) => Number(n || 0).toLocaleString("ar-SA-u-nu-latn");
+const GROUP_DEFAULT = "عناصر إضافية";
 
+const MAXIMG = 3;
+const imgsOf = (c) => (c.imgs?.length ? c.imgs : c.img ? [c.img] : []);
 function itemHtml(c) {
   const isDone = c.status === "done";
-  const subs = (c.subs?.length ? `<ul class="subs">${c.subs.map((x) => `<li><label><input type="checkbox" ${x.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="sub" data-c="${c.id}" data-s="${x.id}">${esc(x.t)}</label>${editor ? `<button class="x" data-act="subdel" data-c="${c.id}" data-s="${x.id}" aria-label="حذف الخطوة">×</button>` : ""}</li>`).join("")}</ul>` : "") + (editor ? `<form class="subadd" data-act="subadd" data-c="${c.id}"><input type="text" name="t" placeholder="+ إضافة خطوة" aria-label="إضافة خطوة"><button class="sbtn">إضافة</button></form>` : "");
+  const subs = (c.subs?.length ? `<ul class="subs">${c.subs.map((x) => `<li data-s="${x.id}">${editor ? `<button type="button" class="grip" aria-label="اسحبي لإعادة الترتيب" title="اسحبي لإعادة الترتيب">⠿</button>` : ""}<label><input type="checkbox" ${x.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="sub" data-c="${c.id}" data-s="${x.id}">${esc(x.t)}</label>${editor ? `<button class="x" data-act="subdel" data-c="${c.id}" data-s="${x.id}" aria-label="حذف الخطوة">×</button>` : ""}</li>`).join("")}</ul>` : "") + (editor ? `<form class="subadd" data-act="subadd" data-c="${c.id}"><input type="text" name="t" placeholder="إضافة خطوة" aria-label="إضافة خطوة" enterkeyhint="done"></form>` : "");
   const subDone = c.subs?.length ? `${c.subs.filter((s) => s.done).length}/${c.subs.length}` : "";
   const rows = [
     c.date && ["📅", esc(c.date)],
@@ -107,48 +123,47 @@ function itemHtml(c) {
       ${editor ? `<button class="tick ${isDone ? "" : "off"}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
       <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${c.cost || c.budget ? `<em class="bdg money">${nf(c.cost || c.budget)} ر.س</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
-      ${c.img ? `<img class="thumb" src="${esc(c.img)}" alt="" loading="lazy">` : editor && picOf(c) ? `<button class="camb" data-act="edit" data-c="${c.id}" aria-label="إضافة صورة">${svg(IC.camera)}</button>` : ""}
-      ${editor ? `<button class="penb" data-act="edit" data-c="${c.id}" aria-label="تعديل">${svg(IC.pen)}</button>` : ""}
+      ${imgsOf(c)[0] ? `<button class="thumbb" data-act="viewimg" data-c="${c.id}" aria-label="عرض الصور" title="عرض الصور"><img class="thumb" src="${esc(imgsOf(c)[0])}" alt="" loading="lazy">${imgsOf(c).length > 1 ? `<i class="imgn">${imgsOf(c).length}</i>` : ""}</button>` : ""}
       <span class="chev" aria-hidden="true">‹</span>
+      ${editor ? `<button class="penb" data-act="edit" data-c="${c.id}" aria-label="تعديل">${svg(IC.pen)}</button>` : ""}
+      ${editor ? `<button class="penb delb" data-act="delcard" data-c="${c.id}" aria-label="حذف العنصر" title="حذف العنصر">×</button>` : ""}
     </summary>
     <div class="idet">
-      ${c.img ? `<img class="full" src="${esc(c.img)}" alt="${esc(c.title)}" loading="lazy">` : ""}
       ${subs}
       ${rows.map(([i, v]) => `<div class="meta">${i} ${v}</div>`).join("")}
-      ${c.svc && editor && !c.phone && !c.link && !c.supplier ? `<button class="sbtn contacthint" data-act="edit" data-c="${c.id}">📞 أضيفي اسم ورقم أو حساب المختصة ليسهل التواصل</button>` : ""}
       ${c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : ""}
-      ${editor && !c.core ? `<div class="cardbtns"><button class="sbtn" data-act="delcard" data-c="${c.id}">حذف البند</button></div>` : ""}
     </div></details>`;
 }
 
 function itemsView(cards) {
-  if (itemsBy === null) itemsBy = isMelka() ? "sec" : "time";
-  const shown = cards.filter((c) => filter === "all" || c.status === filter);
+  itemsBy = isMelka() ? "sec" : "time";
+  const shown = cards;
   const groups = [];
   cards.forEach((c) => { const g = keyOf(c); if (!groups.find((x) => x.g === g)) groups.push({ g, all: [], list: [] }); });
-  if (itemsBy === "sec" && isMelka()) groups.sort((a, b) => { const i = MELKA_SECTIONS.indexOf(a.g), j = MELKA_SECTIONS.indexOf(b.g); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+  if (itemsBy === "sec" && isMelka()) (ev.secCustom || []).forEach((s) => { if (!groups.find((x) => x.g === s.n)) groups.push({ g: s.n, all: [], list: [] }); });
+  if (itemsBy === "sec" && isMelka()) groups.sort((a, b) => { const i = allSecs().indexOf(a.g), j = allSecs().indexOf(b.g); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   cards.forEach((c) => { const o = groups.find((x) => x.g === keyOf(c)); o.all.push(c); if (shown.includes(c)) o.list.push(c); });
-  if (!groupsInit) { // أول مرة: نفتح أول قسم فيه بنود باقية
+  if (!groupsInit) { // أول مرة: نفتح أول قسم فيه عناصر باقية
     const first = groups.find((x) => x.all.some((c) => c.status !== "done")) || groups[0];
     if (first) openGroups.add(first.g); groupsInit = true;
   }
-  const by0 = `<div class="seg2" style="grid-template-columns:1fr 1fr;margin-bottom:10px" role="group" aria-label="طريقة العرض"><button data-act="itemsby" data-k="sec" aria-pressed="${itemsBy === "sec"}">الأقسام</button><button data-act="itemsby" data-k="time" aria-pressed="${itemsBy === "time"}">حسب الموعد</button></div>`;
+  const by0 = "";
   if (itemsBy === "sec" && isMelka()) {
     const cur = groups.find((x) => x.g === openSec);
     if (!cur) {
       return `${by0}<div class="seccards">${groups.map(({ g, all }) => {
-        const d = all.filter((c) => c.status === "done").length, p = Math.round((d / all.length) * 100);
-        return `<button class="seccard" data-act="opensec" data-g="${esc(g)}"><span class="sico">${SEC_ICON[g] || svg(IC.dress)}</span><b>${esc(g)}</b><span class="mini"><i style="width:${p}%"></i></span><small>${d} من ${all.length}</small></button>`;
-      }).join("")}</div>${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
+        const d = all.filter((c) => c.status === "done").length, p = all.length ? Math.round((d / all.length) * 100) : 0;
+        return `<button class="seccard" data-act="opensec" data-g="${esc(g)}"><span class="sico">${secIcon(g)}</span><b>${esc(g)}</b><span class="mini"><i style="width:${p}%"></i></span><small>${d} من ${all.length}</small></button>`;
+      }).join("")}</div>${editor ? `<div class="addrow"><button class="btn" data-act="addsec">+ إضافة قسم</button></div>` : ""}`;
     }
     const d = cur.all.filter((c) => c.status === "done").length;
     const pc = cur.all.length ? Math.round((d / cur.all.length) * 100) : 0;
-    return `<div class="sechead"><button class="sbtn" data-act="opensec" data-g="">→ رجوع للأقسام</button></div>
-      <div class="sechead2"><h2>${SEC_ICON[cur.g] || ""}${esc(cur.g)}</h2><span class="gcount">${d} من ${cur.all.length} منجز</span></div>
+    return `<div class="sechead"><button class="sbtn" data-act="opensec" data-g="">→ رجوع للأقسام</button>${editor && (ev.secCustom || []).some((x) => x.n === cur.g) ? `<button class="sbtn" data-act="editsec" data-g="${esc(cur.g)}">✎ تعديل القسم</button>` : ""}</div>
+      <div class="sechead2"><h2>${secIcon(cur.g)}${esc(cur.g)}</h2><span class="gcount">${d} من ${cur.all.length} منجز</span></div>
       <div class="bar" aria-label="تقدم القسم"><i style="width:${pc}%"></i></div>
-      <div class="seg2" role="group" aria-label="تصفية">${[["all", "الكل"], ["todo", "باقي"], ["done", "تم"]].map(([k, l]) => `<button data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
-      <div class="list" style="margin-top:10px">${cur.list.map(itemHtml).join("") || `<p class="muted" style="text-align:center;margin:24px 0">لا توجد بنود هنا.</p>`}</div>
-      ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
+      
+      <div class="list" style="margin-top:10px">${cur.list.map(itemHtml).join("") || `<p class="muted" style="text-align:center;margin:24px 0">لا توجد عناصر هنا.</p>`}</div>
+      ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة عنصر</button></div>` : ""}`;
   }
   const only = groups.length === 1;
   const body = groups.filter((x) => x.list.length).map(({ g, all, list }) => {
@@ -158,16 +173,16 @@ function itemsView(cards) {
       <div class="list">${list.map(itemHtml).join("")}</div></details>`;
   }).join("");
   const by = isMelka() ? by0 : "";
-  return `${by}<div class="seg2" role="group" aria-label="تصفية">${[["all", "الكل"], ["todo", "باقي"], ["done", "تم"]].map(([k, l]) => `<button data-act="filter" data-k="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>
-    ${body || `<p class="muted" style="text-align:center;margin:30px 0">لا توجد بنود هنا.</p>`}
-    ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة بند</button></div>` : ""}`;
+  return `${by}
+    ${body || `<p class="muted" style="text-align:center;margin:30px 0">لا توجد عناصر هنا.</p>`}
+    ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ إضافة عنصر</button></div>` : ""}`;
 }
 
 /* ───────── المهام: أجندة وتقويم ───────── */
 const pad = (n) => String(n).padStart(2, "0");
 const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const fmtDay = (s) => new Date(s + "T00:00").toLocaleDateString("ar-SA-u-ca-gregory", { weekday: "long", day: "numeric", month: "long" });
-const fmtTime = (t) => (t ? new Date("2000-01-01T" + t).toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" }) : "");
+const fmtDay = (s) => new Date(s + "T00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long" });
+const fmtTime = (t) => (t ? new Date("2000-01-01T" + t).toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" }) : "");
 let taskMode = "agenda", calMonth = new Date(), selDay = null;
 const DAYS = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 
@@ -246,12 +261,18 @@ function tasksView() {
       <div class="actions"><button class="btn">إضافة</button></div></div>
 </form>` : "";
   return `${filters}<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
-      <b>${esc(first.toLocaleDateString("ar-SA-u-ca-gregory", { month: "long", year: "numeric" }))}</b>
+      <b>${esc(first.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric" }))}</b>
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
     <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div>
     <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}</h3>
     ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : `<p class="muted" style="margin:6px 0">لا توجد مهام في هذا اليوم. اكتبي ما تحتاجينه أدناه.</p>`}
     ${form}`;
+}
+
+function confirmDlg(title, text, okLabel, onOk) {
+  openDlg(`<form method="dialog" id="cfm"><h3>${esc(title)}</h3><p>${esc(text)}</p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn danger">${esc(okLabel)}</button></div></form>`);
+  $("#cfm").addEventListener("submit", () => { onOk(); });
 }
 
 function delCatDialog(cid) {
@@ -266,6 +287,38 @@ function delCatDialog(cid) {
     if (calFilter === cid) calFilter = "all";
     persist(); toast("تم حذف التصنيف");
   });
+}
+
+function newSecDialog(editName) {
+  const cur = editName ? (ev.secCustom || []).find((x) => x.n === editName) : null;
+  if (editName && !cur) return;
+  let ic = cur ? cur.ic : "star";
+  openDlg(`<form method="dialog" id="nsf"><h3>${cur ? "تعديل القسم" : "إضافة قسم"}</h3>
+    <label class="f">اسم القسم<input type="text" id="nsname" value="${esc(cur ? cur.n : "")}" required></label>
+    <div class="f">الأيقونة<div class="iconpick" role="radiogroup" aria-label="الأيقونة">${Object.entries(LIB).map(([k, d]) => `<button type="button" class="ipk" role="radio" data-ic="${k}" aria-checked="${k === ic}">${svg(d)}</button>`).join("")}</div></div>
+    <div class="actions">${cur ? `<button type="button" class="btn danger" id="delsec">حذف</button>` : ""}<button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">${cur ? "حفظ" : "إضافة"}</button></div></form>`);
+  $("#nsf").querySelector(".iconpick").onclick = (e) => { const b = e.target.closest(".ipk"); if (!b) return; ic = b.dataset.ic; $("#nsf").querySelectorAll(".ipk").forEach((x) => x.setAttribute("aria-checked", String(x === b))); };
+  $("#nsf").addEventListener("submit", (e) => {
+    const n = $("#nsname").value.trim();
+    if (!n) { e.preventDefault(); return toast("اكتبي اسم القسم"); }
+    if (allSecs().includes(n) && (!cur || n !== cur.n)) { e.preventDefault(); return toast("هذا القسم موجود"); }
+    if (cur) {
+      if (n !== cur.n) { ev.cards.forEach((c) => { if (secOf(c) === cur.n) c.sec = n; }); if (openSec === cur.n) openSec = n; cur.n = n; }
+      cur.ic = ic; persist(); toast("تم حفظ القسم ✓");
+    } else { (ev.secCustom ||= []).push({ id: "s_" + uid(), n, ic }); persist(); toast("تمت إضافة القسم ✓"); }
+  });
+  if (cur) $("#delsec").onclick = () => {
+    const k = ev.cards.filter((c) => secOf(c) === cur.n).length, to = MELKA_SECTIONS[1];
+    openDlg(`<form method="dialog" id="dsf"><h3>حذف القسم</h3>
+      <p>سيتم حذف قسم «${esc(cur.n)}».${k ? ` ${k} عنصر فيه سينتقل إلى «${to}» ولن يُحذف.` : ""}</p>
+      <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn danger">حذف القسم</button></div></form>`);
+    $("#dsf").addEventListener("submit", () => {
+      ev.cards.forEach((c) => { if (secOf(c) === cur.n) c.sec = to; });
+      ev.secCustom = ev.secCustom.filter((x) => x !== cur); openSec = null;
+      persist(); toast("تم حذف القسم");
+    });
+  };
+  setTimeout(() => $("#nsname")?.focus(), 50);
 }
 
 function newCatDialog() {
@@ -290,7 +343,70 @@ function taskDialog(k) {
     <div class="row2">${catFields(k)}</div>
     <div class="actions"><button type="button" class="btn danger" id="deltask">حذف</button><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
   $("#tf").addEventListener("submit", (e) => { const f = new FormData(e.target); k.t = f.get("t").trim() || k.t; k.date = f.get("date") || k.date; k.time = f.get("time"); readCat(f, k); persist(); });
-  $("#deltask").onclick = () => { ev.checklist = ev.checklist.filter((x) => x.id !== k.id); persist(); dlg.close(); };
+  $("#deltask").onclick = () => confirmDlg("حذف المهمة", `سيتم حذف المهمة «${k.t}».`, "حذف المهمة", () => { ev.checklist = ev.checklist.filter((x) => x.id !== k.id); persist(); });
+}
+
+const LEN = { 966: [9, 9], 971: [9, 9], 965: [8, 8], 973: [8, 8], 974: [8, 8], 968: [8, 8], 20: [10, 10], 962: [9, 9], 961: [7, 8], 964: [10, 10], 963: [9, 9], 967: [9, 9], 249: [9, 9], 212: [9, 9], 216: [8, 8], 213: [9, 9], 218: [9, 9], 90: [10, 10], 44: [10, 10], 1: [10, 10] };
+const SVCS = ["قاعة", "فستان", "مصورة", "هير ستايلست", "ميك أب", "كوشة", "ضيافة", "توزيعات", "DJ", "ورد ومسكة", "ذهب"];
+const CCS = [["966", "السعودية"], ["971", "الإمارات"], ["965", "الكويت"], ["973", "البحرين"], ["974", "قطر"], ["968", "عُمان"], ["20", "مصر"], ["962", "الأردن"], ["961", "لبنان"], ["964", "العراق"], ["963", "سوريا"], ["967", "اليمن"], ["249", "السودان"], ["212", "المغرب"], ["216", "تونس"], ["213", "الجزائر"], ["218", "ليبيا"], ["90", "تركيا"], ["44", "بريطانيا"], ["1", "أمريكا وكندا"]];
+const vLoc = (v) => String(v.p || "").replace(/\D/g, "").replace(/^0+/, "");
+const vFull = (v) => (vLoc(v) ? (v.cc || "966") + vLoc(v) : "");
+const vShow = (v) => (vLoc(v) ? `+${v.cc || "966"} ${vLoc(v)}` : "");
+const ICO_WA = "M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3L3 21zM9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2L9 9.5";
+const ICO_TEL = "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2";
+function vendorsView() {
+  const list = ev.vendors || [];
+  return `${list.length ? `<input type="search" id="vq" class="vq" placeholder="ابحثي بالاسم أو الخدمة" aria-label="بحث في الموردين" autocomplete="off">` : ""}
+    <div class="vlist">${list.map((v) => `<div class="vcard" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}">
+      <div class="vtop"><div class="vinfo"><b>${esc(v.n)}</b>${v.s ? `<em class="bdg">${esc(v.s)}</em>` : ""}${vLoc(v) ? `<span class="vnum" dir="ltr">${esc(vShow(v))}</span>` : ""}</div>
+      ${editor ? `<div class="vbtns"><button class="penb" data-act="vedit" data-id="${v.id}" aria-label="تعديل">${svg(IC.pen)}</button><button class="penb delb" data-act="vdel" data-id="${v.id}" aria-label="حذف">×</button></div>` : ""}</div>
+      ${vLoc(v) ? `<div class="vact"><a class="vbtn wa" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener">${svg(ICO_WA)} واتساب</a><a class="vbtn" href="tel:+${esc(vFull(v))}">${svg(ICO_TEL)} اتصال</a></div>` : ""}</div>`).join("") || `<p class="muted" style="text-align:center;margin:30px 0">لا يوجد موردون بعد.</p>`}</div>
+    <p id="vnone" class="muted" style="text-align:center;margin:20px 0" hidden>لا توجد نتيجة.</p>
+    ${editor ? `<div class="addrow"><button class="btn" data-act="vadd">+ إضافة مورد</button></div>` : ""}`;
+}
+
+function vendorDialog(v) {
+  const isNew = !v;
+  v = v || { id: "v_" + uid(), n: "", s: "", p: "", cc: "966" };
+  const cc = v.cc || "966";
+  openDlg(`<form method="dialog" id="vf"><h3>${isNew ? "إضافة مورد" : "تعديل المورد"}</h3>
+    <label class="f">اسم المورد<input type="text" name="n" value="${esc(v.n)}" autocomplete="off"><small class="phint bad" id="nerr" hidden>اكتبي اسم المورد</small></label>
+    <div class="f">نوع الخدمة<input type="text" name="s" value="${esc(v.s)}" autocomplete="off"><small class="phint bad" id="serr" hidden>اكتبي نوع الخدمة أو اختاري من الخيارات</small><div class="svcchips" role="group" aria-label="اقتراحات">${SVCS.map((s) => `<button type="button" class="chipb" data-svc="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
+    <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="الرقم" aria-describedby="phint">
+      <select name="cc" aria-label="مفتاح الدولة" dir="ltr">${CCS.map(([c]) => `<option value="${c}" ${c === cc ? "selected" : ""}>+${c}</option>`).join("")}</select></div><small id="phint" class="phint" role="alert"></small></div>
+    <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">${isNew ? "إضافة" : "حفظ"}</button></div></form>`);
+  const f = $("#vf"), ph = $("#phint");
+  f.querySelector(".svcchips").onclick = (e) => { const b = e.target.closest("[data-svc]"); if (!b) return; f.s.value = b.dataset.svc; f.querySelectorAll(".chipb").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); };
+  f.s.addEventListener("input", () => f.querySelectorAll(".chipb").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.svc === f.s.value.trim()))));
+  const loc = () => f.p.value.replace(/\D/g, "").replace(/^0+/, "");
+  const check = (final) => {
+    const p = loc(), cc = f.cc.value, [mn, mx] = LEN[cc] || [6, 12];
+    const len = mn === mx ? `${mn}` : `${mn}–${mx}`;
+    let msg = "", ok = true;
+    if (!p) { if (final) { ph.textContent = "رقم الجوال مطلوب"; ph.className = "phint bad"; f.p.setAttribute("aria-invalid", "true"); return false; } msg = cc === "966" ? "9 أرقام تبدأ بـ 5، مثال: 5xxxxxxxx" : `${len} أرقام`; }
+    else if (p.length < mn) { msg = `كمّلي الرقم: ${p.length} من ${len} أرقام`; ok = false; }
+    else if (p.length > mx) { msg = `الرقم أكثر من ${len} أرقام، تأكدي منه`; ok = false; }
+    else if (cc === "966" && !p.startsWith("5")) { msg = "رقم الجوال السعودي يبدأ بـ 5"; ok = false; }
+    else msg = "✓ الرقم صحيح";
+    ph.textContent = msg; ph.className = "phint " + (!ok ? "bad" : p ? "good" : "");
+    f.p.setAttribute("aria-invalid", String(!ok && (final || p.length > 0)));
+    return ok;
+  };
+  check(); f.cc.onchange = () => check();
+  f.n.addEventListener("input", () => { $("#nerr").hidden = !!f.n.value.trim(); });
+  f.s.addEventListener("input", () => { $("#serr").hidden = !!f.s.value.trim(); });
+  f.querySelector(".svcchips").addEventListener("click", () => { $("#serr").hidden = true; });
+  f.p.addEventListener("input", () => { f.p.value = f.p.value.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, ""); check(); });
+  f.addEventListener("submit", (e) => {
+    const n = f.n.value.trim(), s = f.s.value.trim();
+    $("#nerr").hidden = !!n; $("#serr").hidden = !!s;
+    const pOk = check(true);
+    if (!n || !s || !pOk) { e.preventDefault(); (!n ? f.n : !s ? f.s : f.p).focus(); return; }
+    v.n = n; v.s = s; v.cc = f.cc.value; v.p = loc();
+    if (isNew) (ev.vendors ||= []).push(v);
+    persist();
+  });
+  setTimeout(() => f.n.focus(), 50);
 }
 
 function budgetView(cards) {
@@ -309,31 +425,51 @@ function budgetView(cards) {
     <p class="muted" style="margin:10px 0 0">المدفوع فعليًا (عربون ودفعات): ${nf(paid)} ر.س · المتبقي دفعه: ${nf(Math.max(0, spent - paid))} ر.س</p>
     ${editor ? `<label class="f" style="margin-top:14px">الميزانية الكلية بالريال (اختياري)<input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"></label>` : ""}
     <h2 class="vh">أين تذهب الميزانية</h2>
-    ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)}</small>` : ""}</span><b>${nf(cost(c))}</b></li>`).join("")}</ul>` : `<p class="muted">سجّلي تكلفة كل بند من نافذة تعديله وستظهر هنا مباشرة.</p>`}
+    ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)}</small>` : ""}</span><b>${nf(cost(c))}</b></li>`).join("")}</ul>` : `<p class="muted">سجّلي تكلفة كل عنصر من نافذة تعديله وستظهر هنا مباشرة.</p>`}
   `;
 }
 
-const VIEWS = [["items", "البنود"], ["tasks", "المهام"], ["info", "المعلومات"], ["budget", "الميزانية"]];
+const VIEWS = [["items", "قائمة التجهيزات"], ["tasks", "التقويم"], ["budget", "الميزانية"], ["vendors", "الموردون"]];
+
+/* ترقية بيانات قديمة: الاحتياطي ينتقل من الإطلالة إلى شنطة الملكة */
+let migrated = false;
+function migrateOld() {
+  if (migrated || !ev.cards) return; migrated = true;
+  const sub = (t) => ({ id: "s_" + uid(), t, done: false });
+  const fix = { k_heels: [["كعب أساسي", "كعب احتياطي"], ["اختيار الكعب", "تجربة الكعب بالفستان"]], k_acc: [["أساسي", "احتياطي"], ["إكسسوار الفستان", "إكسسوار الشعر"]] };
+  const old = { b_heels: ["كعب أساسي وكعب احتياطي", "كعب احتياطي"], b_acc: ["إكسسوار أساسي وإكسسوار احتياطي", "إكسسوار احتياطي"] };
+  let changed = false;
+  const lat = (s) => String(s || "").replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660).replace(/\u066A/g, "%");
+  ev.cards.forEach((c) => { const g = lat(c.group), w = lat(c.when); if (g !== c.group || w !== c.when) { c.group = g; c.when = w; changed = true; } });
+  if (!ev.whenCleared) { ev.whenCleared = true; ev.cards.forEach((c) => { if (c.core && c.when && !c.when.startsWith("قبل المناسبة")) c.when = ""; }); changed = true; }
+  ev.cards.forEach((c) => {
+    const f = fix[c.id];
+    if (f && c.subs?.length === 2 && c.subs[0].t === f[0][0] && c.subs[1].t === f[0][1]) { c.subs = f[1].map(sub); changed = true; }
+    if (c.id === "k_heels" && c.title === "الكعب") { c.title = "كعب"; changed = true; }
+    const o = old[c.id];
+    if (o && c.title === o[0]) { c.title = o[1]; changed = true; }
+  });
+  if (changed && editor) persist();
+}
 
 function render() {
+  migrateOld();
   if (!ev.setupDone) { if (!$("#s0")) setupScreen(); return; }
   applyTheme(ev.theme);
   const cards = ev.cards || [];
   const done = cards.filter((c) => c.status === "done").length;
   const pct = cards.length ? Math.round((done / cards.length) * 100) : 0;
-  const content = view === "items" ? itemsView(cards) : view === "tasks" ? tasksView() : view === "budget" ? budgetView(cards) : (infoHtml(ev, fmtDate) || `<p class="muted">لم تُضف معلومات بعد.</p>`);
+  const content = view === "items" ? itemsView(cards) : view === "tasks" ? tasksView() : view === "budget" ? budgetView(cards) : vendorsView();
   const scroll = window.scrollY;
 
   app.innerHTML = `${banner}
   <header class="hero" data-type="${esc(ev.templateId || "")}"><div class="wrap">
     <div class="topbar"><span class="muted">${esc(ev.venue || "")}</span>
       ${editor ? `<button class="pill on" data-act="settings">⚙ الإعدادات</button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}</div>
-    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return t ? `<div class="tbadge">${t.icon} ${t.label}</div>` : ""; })()}
-    <h1>${esc(ev.title)}</h1>
-    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""; })()}
+    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return ev.templateId === "melka" && t ? `<h1 class="htitle">${esc(t.tagline)}</h1>` : `<h1>${esc(ev.title)}</h1>${t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""}`; })()}
     <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}</div>
     <div class="count" id="count" aria-live="off"></div>
-    <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span>${pct}٪ منجز · ${done} من ${cards.length}</span></div>
+    <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span>${pct}% منجز · ${done} من ${cards.length}</span></div>
   </div></header>
   <nav class="vnav" aria-label="الأقسام"><div class="wrap">${VIEWS.map(([k, l]) => `<button data-act="view" data-k="${k}" aria-current="${view === k}">${l}</button>`).join("")}</div></nav>
   <main class="wrap vmain">${content}</main>
@@ -367,7 +503,7 @@ app.addEventListener("click", (e) => {
   if (a === "filter") { filter = b.dataset.k; render(); }
   else if (a === "itemsby") { itemsBy = b.dataset.k; openSec = null; openGroups.clear(); groupsInit = false; render(); }
   else if (a === "opensec") { openSec = b.dataset.g || null; filter = "all"; window.scrollTo(0, 0); render(); }
-  else if (a === "view") { view = b.dataset.k; window.scrollTo(0, 0); render(); }
+  else if (a === "view") { if (b.dataset.k === "items" && view === "items") openSec = null; view = b.dataset.k; window.scrollTo(0, 0); render(); }
   else if (a === "catpick") { const l = b.closest(".catpick").querySelector(".catlist"); l.hidden = !l.hidden; }
   else if (a === "catopt") {
     const cp = b.closest(".catpick"), c = allCats().find((x) => x.id === b.dataset.id); if (!c) return;
@@ -383,14 +519,20 @@ app.addEventListener("click", (e) => {
   else if (a === "settings") settingsDialog();
   else if (a === "toggle") { e.preventDefault(); const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done"; persist(); render(); }
   else if (a === "edit") { e.preventDefault(); cardDialog(card(b.dataset.c)); }
-  else if (a === "subdel") { const c = card(b.dataset.c); c.subs = c.subs.filter((x) => x.id !== b.dataset.s); persist(); render(); }
-  else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: "بنود إضافية", sec: openSec || MELKA_SECTIONS[1], isNew: true });
+  else if (a === "subdel") { const c = card(b.dataset.c), s = c.subs.find((x) => x.id === b.dataset.s); confirmDlg("حذف الخطوة", `سيتم حذف الخطوة «${s?.t || ""}».`, "حذف الخطوة", () => { c.subs = c.subs.filter((x) => x.id !== b.dataset.s); persist(); }); }
+  else if (a === "viewimg") { e.preventDefault(); const c = card(b.dataset.c); openDlg(`<div class="imgview">${imgsOf(c).map((u) => `<img src="${esc(u)}" alt="${esc(c.title)}">`).join("")}<div class="actions" style="margin-top:12px"><button type="button" class="btn ghost" data-close>إغلاق</button></div></div>`); }
+  else if (a === "vadd") vendorDialog();
+  else if (a === "vedit") vendorDialog((ev.vendors || []).find((x) => x.id === b.dataset.id));
+  else if (a === "vdel") { const v = (ev.vendors || []).find((x) => x.id === b.dataset.id); confirmDlg("حذف المورد", `سيتم حذف «${v?.n || ""}» من الموردين.`, "حذف المورد", () => { ev.vendors = ev.vendors.filter((x) => x.id !== b.dataset.id); persist(); }); }
+  else if (a === "addsec") newSecDialog();
+  else if (a === "editsec") newSecDialog(b.dataset.g);
+  else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: "عناصر إضافية", sec: openSec || allSecs()[1], isNew: true });
   else if (a === "delcard") {
-    const c = card(b.dataset.c);
-    openDlg(`<form method="dialog" id="dcd"><h3>حذف البند</h3><p>سيتم حذف «${esc(c.title)}» نهائيًا.</p><div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn danger">حذف</button></div></form>`);
+    e.preventDefault(); const c = card(b.dataset.c);
+    openDlg(`<form method="dialog" id="dcd"><h3>حذف العنصر</h3><p>سيتم حذف «${esc(c.title)}» نهائيًا.</p><div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn danger">حذف</button></div></form>`);
     $("#dcd").addEventListener("submit", () => { ev.cards = ev.cards.filter((x) => x.id !== c.id); persist(); });
   }
-  else if (a === "delchk") { ev.checklist = ev.checklist.filter((k) => k.id !== b.dataset.id); persist(); render(); }
+  else if (a === "delchk") { const k = ev.checklist.find((x) => x.id === b.dataset.id); confirmDlg("حذف المهمة", `سيتم حذف المهمة «${k?.t || ""}».`, "حذف المهمة", () => { ev.checklist = ev.checklist.filter((x) => x.id !== b.dataset.id); persist(); }); }
 });
 app.addEventListener("change", (e) => {
   const b = e.target.closest("[data-act]"); if (!b || !editor) return;
@@ -447,65 +589,80 @@ function settingsDialog() {
 }
 
 function cardDialog(c) {
-  let img = c.img || "";
-  const subRow = (s) => `<div class="subedit"><input type="text" value="${esc(s.t)}" data-sid="${s.id}" data-done="${s.done ? 1 : 0}" placeholder="خطوة"><button type="button" class="mv" data-mv="-1" aria-label="رفع الخطوة">▲</button><button type="button" class="mv" data-mv="1" aria-label="إنزال الخطوة">▼</button><button type="button" class="x" data-rm aria-label="حذف الخطوة">×</button></div>`;
-  openDlg(`<form method="dialog" id="cf"><h3>${c.isNew ? "بند جديد" : "تعديل البند"}</h3>
+  let imgs = imgsOf(c).slice(0, MAXIMG), delIdx = -1;
+  const subRow = (s) => `<div class="subedit"><input type="text" value="${esc(s.t)}" data-sid="${s.id}" data-done="${s.done ? 1 : 0}" placeholder="خطوة"><button type="button" class="grip" aria-label="اسحبي لإعادة الترتيب" title="اسحبي لإعادة الترتيب">⠿</button><button type="button" class="x" data-rm aria-label="حذف الخطوة">×</button></div>`;
+  openDlg(`<form method="dialog" id="cf"><h3>${c.isNew ? "عنصر جديد" : "تعديل التفاصيل"}</h3>
     <label class="f">العنوان<input type="text" name="title" value="${esc(c.title)}" required></label>
-    <div class="row2">
-      <label class="f">الحالة<select name="status"><option value="todo" ${c.status === "todo" ? "selected" : ""}>باقي</option><option value="done" ${c.status === "done" ? "selected" : ""}>تم</option></select></label>
-      <label class="f">الموعد المقترح (عدّليه أو احذفيه)<input type="text" name="when" value="${esc(c.when || "")}" placeholder="مثال: قبل شهرين"></label>
-    </div>
-    <div class="f">خطوات العمل<div id="subs">${(c.subs || []).map(subRow).join("")}</div><button type="button" class="sbtn" id="addsub" style="margin-top:6px;width:max-content">+ إضافة خطوة جديدة</button></div>
-    <details class="more" open><summary>المختصة والتكلفة والملاحظات</summary>
-      <div class="row2">
-        <label class="f">الاسم (المختصة / المحل)<input type="text" name="supplier" value="${esc(c.supplier || "")}"></label>
-        <label class="f">رقم التواصل<input type="tel" name="phone" value="${esc(c.phone || "")}" dir="ltr" inputmode="tel"></label>
-      </div>
-      <label class="f">رابط الحساب (إنستغرام / واتساب / خريطة)<input type="url" name="link" value="${esc(c.link || "")}" dir="ltr" placeholder="https://"></label>
-      <div class="row2">
-        <label class="f">التكلفة (ر.س)<input type="number" name="cost" min="0" inputmode="numeric" value="${esc(c.cost || c.budget || "")}"></label>
-        <label class="f">المدفوع / العربون (ر.س)<input type="number" name="paid" min="0" inputmode="numeric" value="${esc(c.paid || "")}"></label>
-      </div>
-      <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
-      <input type="hidden" name="date" value="${esc(c.date || "")}">
-      ${isMelka() ? `<label class="f">القسم<select name="sec">${MELKA_SECTIONS.map((x) => `<option ${secOf(c) === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><input type="hidden" name="group" value="${esc(c.group || "")}">` : `<label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>`}
-    </details>
-    ${picOf(c) ? `<div class="f">صورة للبند (اختياري)<label class="photobtn">${svg(IC.camera)} اختيار صورة<input type="file" accept="image/*" id="file" hidden></label></div>
-    <div id="pv">${img ? `<img class="prev" src="${esc(img)}" alt="">` : ""}</div>` : ""}
+    <input type="hidden" name="status" value="${c.status === 'done' ? 'done' : 'todo'}"><input type="hidden" name="date" value="${esc(c.date || "")}">
+    ${isMelka() ? `<label class="f">القسم<select name="sec">${allSecs().map((x) => `<option ${secOf(c) === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><input type="hidden" name="group" value="${esc(c.group || "")}">` : `<label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>`}
+    <label class="f">تاريخ الإنجاز المطلوب<span class="whenrow"><span class="pre">قبل المناسبة بـ</span><input type="text" name="when" value="${esc(String(c.when || "").replace(/^قبل المناسبة بـ\s*/, ""))}"></span></label>
+    <label class="f">التكلفة (ر.س)<input type="text" name="cost" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" value="${esc(c.cost || c.budget || "")}"></label>
+    <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
+    <div class="f pvf">صورة للعنصر<div id="pv"></div></div><input type="file" accept="image/*" id="file" hidden>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn" id="savebtn">حفظ</button></div></form>`);
 
-  $("#addsub").onclick = () => $("#subs").insertAdjacentHTML("beforeend", subRow({ id: "s_" + uid(), t: "", done: false }));
-  $("#subs").onclick = (e) => {
-    const row = e.target.closest(".subedit"); if (!row) return;
-    if (e.target.closest("[data-rm]")) row.remove();
-    const mv = e.target.closest("[data-mv]"); if (!mv) return;
-    if (mv.dataset.mv === "-1" && row.previousElementSibling) row.parentElement.insertBefore(row, row.previousElementSibling);
-    if (mv.dataset.mv === "1" && row.nextElementSibling) row.parentElement.insertBefore(row.nextElementSibling, row);
+  $("#cf [name=cost]").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, ""); });
+  const showPv = () => {
+    if (delIdx >= 0) { $("#pv").innerHTML = `<div class="pvrow"><img class="prev" src="${esc(imgs[delIdx])}" alt=""><span>حذف الصورة؟</span><div class="pvbtns"><button type="button" class="sbtn danger" data-pv="yes">نعم، احذف</button><button type="button" class="sbtn" data-pv="no">إلغاء</button></div></div>`; return; }
+    $("#pv").innerHTML = `<div class="pvgrid">${imgs.map((u, k) => `<div class="pvi"><img class="prev" src="${esc(u)}" alt=""><button type="button" class="pvx" data-pv="del" data-k="${k}" aria-label="حذف الصورة">×</button></div>`).join("")}${imgs.length < MAXIMG ? `<button type="button" class="sbtn camonly" data-pv="add" aria-label="إضافة صورة" title="إضافة صورة">${svg(IC.camera)}</button>` : ""}</div><small class="muted">${imgs.length} من ${MAXIMG} صور</small>`;
   };
-  if ($("#file")) $("#file").onchange = async (e) => {
-    const f = e.target.files[0]; if (!f) return;
+  showPv();
+  $("#pv").onclick = (e) => {
+    const b = e.target.closest("[data-pv]"); if (!b) return; const k = b.dataset.pv;
+    if (k === "del") { delIdx = Number(b.dataset.k); showPv(); }
+    else if (k === "yes") { imgs.splice(delIdx, 1); delIdx = -1; showPv(); }
+    else if (k === "no") { delIdx = -1; showPv(); }
+    else if (k === "add") $("#file").click();
+  };
+  $("#file").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f || imgs.length >= MAXIMG) return;
     $("#savebtn").disabled = true; toast("جاري ضغط الصورة ورفعها…");
     try {
       const blob = await compressImage(f);
-      img = await store.uploadImage(id, c.id, blob);
-      $("#pv").innerHTML = `<img class="prev" src="${esc(img)}" alt="">`;
+      imgs.push(await store.uploadImage(id, c.id + "_" + uid(), blob)); showPv();
     } catch { toast("تعذر رفع الصورة"); }
-    $("#savebtn").disabled = false;
+    $("#savebtn").disabled = false; e.target.value = "";
   };
   $("#cf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
     c.title = f.get("title").trim(); c.status = f.get("status"); c.date = f.get("date").trim();
-    c.group = f.get("group").trim() || "بنود إضافية"; if (f.get("sec")) c.sec = f.get("sec"); c.cost = Number(f.get("cost")) || 0; c.budget = 0; c.when = f.get("when").trim(); c.paid = Number(f.get("paid")) || 0; c.supplier = f.get("supplier").trim(); c.phone = f.get("phone").trim(); c.link = /^https?:\/\//i.test(f.get("link").trim()) ? f.get("link").trim() : ""; c.note = f.get("note").trim(); c.img = img;
-    c.subs = [...$("#subs").querySelectorAll("input")].filter((i) => i.value.trim()).map((i) => ({ id: i.dataset.sid, t: i.value.trim(), done: i.dataset.done === "1" }));
-    if (c.subs.length && c.subs.every((s) => s.done)) c.status = "done";
+    c.group = f.get("group").trim() || "عناصر إضافية"; if (f.get("sec")) c.sec = f.get("sec"); c.cost = Number(f.get("cost")) || 0; c.budget = 0; c.when = f.get("when").trim() ? "قبل المناسبة بـ " + f.get("when").trim() : "";  c.note = f.get("note").trim(); c.imgs = imgs; c.img = imgs[0] || "";
+    if (c.subs?.length && c.subs.every((s) => s.done)) c.status = "done";
     if (c.isNew) { delete c.isNew; ev.cards.push(c); }
     persist();
   });
 }
 
+app.addEventListener("input", (e) => {
+  if (e.target.id !== "vq") return;
+  const q = e.target.value.trim().toLowerCase(); let n = 0;
+  app.querySelectorAll(".vcard").forEach((c) => { const ok = !q || c.dataset.q.includes(q); c.hidden = !ok; if (ok) n++; });
+  const none = $("#vnone"); if (none) none.hidden = n > 0;
+});
+
+// سحب الخطوات لإعادة ترتيبها من داخل بطاقة العنصر
+app.addEventListener("pointerdown", (e) => {
+  const g = e.target.closest(".subs .grip"); if (!g) return;
+  e.preventDefault();
+  const li = g.closest("li"), ul = li.parentElement, cid = li.closest(".item")?.querySelector("[data-act=subadd]")?.dataset.c;
+  li.classList.add("drag"); g.setPointerCapture(e.pointerId);
+  const mv = (e2) => {
+    const next = [...ul.children].filter((r) => r !== li).find((r) => { const b = r.getBoundingClientRect(); return e2.clientY < b.top + b.height / 2; });
+    if (next) { if (li.nextElementSibling !== next) ul.insertBefore(li, next); } else if (ul.lastElementChild !== li) ul.appendChild(li);
+  };
+  const up = () => {
+    g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.removeEventListener("pointercancel", up);
+    li.classList.remove("drag");
+    const c = card(cid); if (!c) return;
+    const order = [...ul.children].map((r) => r.dataset.s);
+    c.subs = order.map((id) => c.subs.find((x) => x.id === id)).filter(Boolean); persist();
+  };
+  g.addEventListener("pointermove", mv); g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up);
+});
+
 boot();
 
-// تذكّر الأقسام والبنود المفتوحة عبر إعادة الرسم
+// تذكّر الأقسام والعناصر المفتوحة عبر إعادة الرسم
 app.addEventListener("toggle", (e) => {
   const d = e.target;
   if (d.classList.contains("grp")) d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g);

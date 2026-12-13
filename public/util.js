@@ -24,4 +24,4 @@ export async function compressImage(file, maxSide = 1280, targetKB = 300) {
   return blob;
 }
 
-export const fmtDate = (d) => new Date(d).toLocaleDateString("ar-SA-u-ca-gregory", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+export const fmtDate = (d) => new Date(d).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
