@@ -1,4 +1,4 @@
-import { store, demoMode } from "./store.js";
+import { store, demoMode } from "./store.js?v=20261213f";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
 import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS, LIGHT_IDS } from "./templates.js";
 import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme } from "./fields.js";
