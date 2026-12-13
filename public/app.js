@@ -46,7 +46,7 @@ function setupScreen() {
     <p class="muted" style="margin-top:4px">أدخلي موعد ملكتكِ واختاري لونكِ المفضل لنجهّز لكِ مساحتكِ.</p>
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <input type="hidden" name="type" value="${esc(startType)}">
-    <label class="f">اسمكِ (اختياري)<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
+    <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
     <label class="f">تاريخ المناسبة<input type="date" name="date" value="${esc((ev.eventDate || "").slice(0, 10))}" required></label>
     ${themeHtml(ev)}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
@@ -61,6 +61,7 @@ function setupScreen() {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(form);
+    if (!String(f.get("bride") || "").trim()) { form.bride.focus(); return ($("#err").textContent = "اكتبي اسمكِ"); }
     if (!f.get("date")) return ($("#err").textContent = "اختاري تاريخ المناسبة");
     if (!editor) {
       const ok = await store.unlock(id, String(f.get("pin") || "").trim()).catch(() => false);
@@ -578,13 +579,14 @@ function settingsDialog() {
   const t = TYPES.find((x) => x.id === ev.templateId), pre = "تجهيزات ملكة ", pre2 = "زواج ";
   const nm0 = ev.title === (t && t.label) ? "" : String(ev.title || "").startsWith(pre) ? ev.title.slice(pre.length) : String(ev.title || "").startsWith(pre2) ? ev.title.slice(pre2.length) : "";
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
-    <label class="f">اسمكِ (اختياري)<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"></label>
+    <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمكِ</small></label>
     <label class="f">تاريخ المناسبة<input type="date" name="date" value="${esc((ev.eventDate || "").slice(0, 10))}" required></label>
     ${themeHtml(ev)}
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
   bindTheme($("#sf"));
   $("#sf").addEventListener("submit", (e) => {
     const f = new FormData(e.target), bride = String(f.get("bride") || "").trim();
+    if (!bride) { e.preventDefault(); $("#berr").hidden = false; e.target.bride.focus(); return; }
     const label = t ? t.label : "";
     Object.assign(ev, { title: bride ? (ev.templateId === "melka" ? pre + bride : pre2 + bride) : label || ev.title, eventDate: f.get("date") ? f.get("date") + "T" + ((ev.eventDate || "").slice(11, 16) || "00:00") : ev.eventDate, theme: readTheme(f) });
     persist();
