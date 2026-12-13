@@ -47,7 +47,7 @@ function setupScreen() {
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمكِ (اختياري)<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
-    <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(ev.eventDate || "")}" required></label>
+    <label class="f">تاريخ المناسبة<input type="date" name="date" value="${esc((ev.eventDate || "").slice(0, 10))}" required></label>
     ${themeHtml(ev)}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">ابدئي ✓</button></div></form></main>`;
@@ -69,7 +69,7 @@ function setupScreen() {
     }
     const t = TYPES.find((x) => x.id === f.get("type")), tpl = TEMPLATES.find((x) => x.id === t.id);
     const bride = String(f.get("bride") || "").trim();
-    Object.assign(ev, { title: bride ? (t.id === "melka" ? `تجهيزات ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date"), theme: readTheme(f), setupDone: true, ...instantiate(tpl) });
+    Object.assign(ev, { title: bride ? (t.id === "melka" ? `تجهيزات ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date") + "T00:00", theme: readTheme(f), setupDone: true, ...instantiate(tpl) });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
     render();
   });
@@ -577,14 +577,14 @@ function unlockDialog() {
 function settingsDialog() {
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>إعدادات المناسبة</h3>
     <label class="f">اسم المناسبة<input type="text" name="title" value="${esc(ev.title)}" required></label>
-    <div class="row2"><label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(ev.eventDate || "")}"></label>
+    <div class="row2"><label class="f">تاريخ المناسبة<input type="date" name="date" value="${esc((ev.eventDate || "").slice(0, 10))}"></label>
     <label class="f">المدينة / اسم المكان<input type="text" name="venue" value="${esc(ev.venue || "")}"></label></div>
     ${detailsHtml(ev)}${themeHtml(ev)}
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
   bindTheme($("#sf"));
   $("#sf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
-    Object.assign(ev, { title: f.get("title").trim(), eventDate: f.get("date"), venue: f.get("venue").trim(), ...readDetails(f), theme: readTheme(f) });
+    Object.assign(ev, { title: f.get("title").trim(), eventDate: f.get("date") ? f.get("date") + "T" + ((ev.eventDate || "").slice(11, 16) || "00:00") : "", venue: f.get("venue").trim(), ...readDetails(f), theme: readTheme(f) });
     persist();
   });
 }
