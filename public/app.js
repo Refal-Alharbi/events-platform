@@ -575,16 +575,18 @@ function unlockDialog() {
 }
 
 function settingsDialog() {
-  openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>إعدادات المناسبة</h3>
-    <label class="f">اسم المناسبة<input type="text" name="title" value="${esc(ev.title)}" required></label>
-    <div class="row2"><label class="f">تاريخ المناسبة<input type="date" name="date" value="${esc((ev.eventDate || "").slice(0, 10))}"></label>
-    <label class="f">المدينة / اسم المكان<input type="text" name="venue" value="${esc(ev.venue || "")}"></label></div>
-    ${detailsHtml(ev)}${themeHtml(ev)}
+  const t = TYPES.find((x) => x.id === ev.templateId), pre = "تجهيزات ملكة ", pre2 = "زواج ";
+  const nm0 = ev.title === (t && t.label) ? "" : String(ev.title || "").startsWith(pre) ? ev.title.slice(pre.length) : String(ev.title || "").startsWith(pre2) ? ev.title.slice(pre2.length) : "";
+  openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
+    <label class="f">اسمكِ (اختياري)<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"></label>
+    <label class="f">تاريخ المناسبة<input type="date" name="date" value="${esc((ev.eventDate || "").slice(0, 10))}" required></label>
+    ${themeHtml(ev)}
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
   bindTheme($("#sf"));
   $("#sf").addEventListener("submit", (e) => {
-    const f = new FormData(e.target);
-    Object.assign(ev, { title: f.get("title").trim(), eventDate: f.get("date") ? f.get("date") + "T" + ((ev.eventDate || "").slice(11, 16) || "00:00") : "", venue: f.get("venue").trim(), ...readDetails(f), theme: readTheme(f) });
+    const f = new FormData(e.target), bride = String(f.get("bride") || "").trim();
+    const label = t ? t.label : "";
+    Object.assign(ev, { title: bride ? (ev.templateId === "melka" ? pre + bride : pre2 + bride) : label || ev.title, eventDate: f.get("date") ? f.get("date") + "T" + ((ev.eventDate || "").slice(11, 16) || "00:00") : ev.eventDate, theme: readTheme(f) });
     persist();
   });
 }
