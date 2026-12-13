@@ -428,3 +428,5 @@ input[type=time],input[type=date]{min-height:42px;font:inherit;color:inherit;tex
 }
 .hero[data-type]::before,.hero[data-type]::after{content:none!important;display:none!important}
 .hero h1.htitle{font-family:inherit;font-weight:600;font-size:clamp(20px,3.4vw,30px);line-height:1.4;color:var(--mauve);margin:4px auto 10px;max-width:100%;text-wrap:balance}
+.setup .actions{display:block}
+.setup .actions .btn{width:100%;padding:14px;font-size:17px}

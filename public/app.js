@@ -39,13 +39,14 @@ async function boot() {
 
 /* ───────── العرض ───────── */
 function setupScreen() {
+  const q = new URLSearchParams(location.search).get("t"), startType = TYPES.some((x) => x.id === q) ? q : "melka";
   applyTheme(ev.theme);
   app.innerHTML = `${banner}<main class="center"><form id="s0" class="panel setup" novalidate>
     <h1 style="font-size:34px;margin:0">أهلًا بكِ 🌸</h1>
-    <p class="muted" style="margin-top:4px">اختاري نوع المناسبة وموعدها ونجهّز لكِ كل شيء.</p>
+    <p class="muted" style="margin-top:4px">أدخلي موعد ملكتكِ واختاري لونكِ المفضل لنجهّز لكِ مساحتكِ.</p>
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
-    <div class="f">نوع المناسبة
-      <div class="types">${TYPES.map((t, i) => `<label class="type"><input type="radio" name="type" value="${t.id}" ${i === 0 ? "checked" : ""}><span><b>${t.icon} ${t.label}</b></span></label>`).join("")}</div></div>
+    <input type="hidden" name="type" value="${esc(startType)}">
+    <label class="f">اسمكِ (اختياري)<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
     <label class="f">تاريخ ووقت المناسبة<input type="datetime-local" name="date" value="${esc(ev.eventDate || "")}" required></label>
     ${themeHtml(ev)}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
@@ -55,8 +56,7 @@ function setupScreen() {
   form.querySelector("#sw").addEventListener("click", (e) => { if (e.isTrusted) touched = true; });
   form.querySelector("#cc").addEventListener("input", () => (touched = true));
   const byId = (v) => TYPES.find((t) => t.id === v);
-  const pickDefault = () => { if (touched) return; const c = byId(form.querySelector("[name=type]:checked").value).accent; const sw = form.querySelector(`.sw[data-c="${c}"]`); if (sw) sw.click(); };
-  form.querySelectorAll("[name=type]").forEach((r) => r.addEventListener("change", pickDefault));
+  const pickDefault = () => { if (touched) return; const c = byId(form.querySelector("[name=type]").value).accent; const sw = form.querySelector(`.sw[data-c="${c}"]`); if (sw) sw.click(); };
   pickDefault();
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -68,7 +68,8 @@ function setupScreen() {
       editor = true;
     }
     const t = TYPES.find((x) => x.id === f.get("type")), tpl = TEMPLATES.find((x) => x.id === t.id);
-    Object.assign(ev, { title: t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date"), theme: readTheme(f), setupDone: true, ...instantiate(tpl) });
+    const bride = String(f.get("bride") || "").trim();
+    Object.assign(ev, { title: bride ? (t.id === "melka" ? `تجهيزات ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date"), theme: readTheme(f), setupDone: true, ...instantiate(tpl) });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
     render();
   });
@@ -466,7 +467,7 @@ function render() {
   <header class="hero" data-type="${esc(ev.templateId || "")}"><div class="wrap">
     <div class="topbar"><span class="muted">${esc(ev.venue || "")}</span>
       ${editor ? `<button class="pill on" data-act="settings">⚙ الإعدادات</button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}</div>
-    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return ev.templateId === "melka" && t ? `<h1 class="htitle">${esc(t.tagline)}</h1>` : `<h1>${esc(ev.title)}</h1>${t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""}`; })()}
+    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return ev.templateId === "melka" && t ? `<h1 class="htitle">${esc(ev.title && ev.title !== t.label ? ev.title : t.tagline)}</h1>` : `<h1>${esc(ev.title)}</h1>${t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""}`; })()}
     <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}</div>
     <div class="count" id="count" aria-live="off"></div>
     <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span>${pct}% منجز · ${done} من ${cards.length}</span></div>
