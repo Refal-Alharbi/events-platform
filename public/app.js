@@ -102,7 +102,7 @@ function setupScreen() {
     }
     const t = TYPES.find((x) => x.id === f.get("type")), tpl = TEMPLATES.find((x) => x.id === t.id);
     const bride = String(f.get("bride") || "").trim();
-    Object.assign(ev, { title: bride ? (t.id === "melka" ? `تجهيزات ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date") + "T00:00", theme: readTheme(f), setupDone: true, ...instantiate(tpl) });
+    Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date") + "T00:00", theme: readTheme(f), setupDone: true, ...instantiate(tpl) });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
     render();
   });
@@ -501,7 +501,7 @@ function render() {
   <header class="hero" data-type="${esc(ev.templateId || "")}"><div class="wrap">
     <div class="topbar"><span class="muted">${esc(ev.venue || "")}</span>
       ${editor ? `<button class="pill on" data-act="settings">⚙ الإعدادات</button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}</div>
-    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return ev.templateId === "melka" && t ? `<h1 class="htitle">${esc(ev.title && ev.title !== t.label ? ev.title : t.tagline)}</h1>` : `<h1>${esc(ev.title)}</h1>${t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""}`; })()}
+    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return ev.templateId === "melka" && t ? (ev.title && ev.title !== t.label ? `<h1 class="htitle"><span class="t1">${esc(String(ev.title).replace(/^تجهيزات /, ""))}</span><span class="t2">بكل تفاصيلها</span></h1>` : `<h1 class="htitle">${esc(t.tagline)}</h1>`) : `<h1>${esc(ev.title)}</h1>${t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""}`; })()}
     <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}</div>
     <div class="count" id="count" aria-live="off"></div>
     <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span>${pct}% منجز · ${done} من ${cards.length}</span></div>
@@ -609,8 +609,9 @@ function unlockDialog() {
 }
 
 function settingsDialog() {
-  const t = TYPES.find((x) => x.id === ev.templateId), pre = "تجهيزات ملكة ", pre2 = "زواج ";
-  const nm0 = ev.title === (t && t.label) ? "" : String(ev.title || "").startsWith(pre) ? ev.title.slice(pre.length) : String(ev.title || "").startsWith(pre2) ? ev.title.slice(pre2.length) : "";
+  const t = TYPES.find((x) => x.id === ev.templateId), pre = "ملكة ", pre2 = "زواج ";
+  const ttl = String(ev.title || "").replace(/^تجهيزات /, "");
+  const nm0 = ev.title === (t && t.label) ? "" : ttl.startsWith(pre) ? ttl.slice(pre.length) : ttl.startsWith(pre2) ? ttl.slice(pre2.length) : "";
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمكِ</small></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
