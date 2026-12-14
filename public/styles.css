@@ -463,3 +463,5 @@ input[type=time],input[type=date]{min-height:42px;font:inherit;color:inherit;tex
 @font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E007F;src:url("https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2") format("woff2");font-display:swap}
 .costrow select{font-family:"Twemoji Country Flags",var(--body);direction:ltr;text-align:start}
 #sf select[name=curr]{font-family:"Twemoji Country Flags",var(--body);height:50px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;color:inherit}
+#sf select[name=curr],.costrow select[name=cur],.costrow select[name=cur] option,#sf select[name=curr] option{direction:ltr;text-align:left}
+div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:var(--muted)}
