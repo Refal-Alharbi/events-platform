@@ -48,7 +48,7 @@ const cname = (c) => { try { return (dn && dn.of(c)) || c; } catch { return c; }
 const CURS = [...POP, ...CODES.filter((c) => !POP.includes(c)).sort((x, y) => cname(x).localeCompare(cname(y), "ar"))].map((c) => [c, cname(c), STATIC[c]]);
 const FLAGX = { EUR: "EU", ANG: "CW", XAF: "", XOF: "", XPF: "", XCD: "" };
 const cflag = (c) => { const k = c in FLAGX ? FLAGX[c] : c.slice(0, 2); return k ? String.fromCodePoint(...[...k].map((ch) => 127397 + ch.charCodeAt(0))) : ""; };
-const curLabel = (k) => `${cflag(k)} ${k}`.trim();
+const curLabel = (k) => `\u200E${cflag(k)} ${k}`.trim();
 async function loadRates() {
   const fb = { ...STATIC };
   try {
@@ -640,7 +640,6 @@ function unlockDialog() {
   });
 }
 
-const shareLink = () => (demoMode ? location.origin + location.pathname + "#" + id : location.origin + location.pathname + "?id=" + encodeURIComponent(id));
 function settingsDialog() {
   const t = TYPES.find((x) => x.id === ev.templateId), pre = "ملكة ", pre2 = "زواج ";
   const ttl = String(ev.title || "").replace(/^تجهيزات /, "");
@@ -650,11 +649,9 @@ function settingsDialog() {
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${curLabel(k)}</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
     ${themeHtml(ev)}
-    <div class="f">رابط المشاركة (للعرض فقط)<div class="costrow"><input type="text" id="shl" readonly dir="ltr" value="${esc(shareLink())}"><button type="button" class="btn ghost" id="shc">نسخ</button></div><small class="phint">أي شخص معه الرابط يشوف القائمة بدون ما يقدر يعدّل.</small></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
   bindTheme($("#sf")); bindDate($("#sf"));
   let sRates = null; loadRates().then((r) => (sRates = r));
-  $("#shc").onclick = async () => { const i = $("#shl"); try { await navigator.clipboard.writeText(i.value); } catch { i.select(); document.execCommand("copy"); } toast("تم نسخ الرابط"); };
   $("#sf").addEventListener("submit", (e) => {
     const f = new FormData(e.target), bride = String(f.get("bride") || "").trim();
     if (!bride) { e.preventDefault(); $("#berr").hidden = false; e.target.bride.focus(); return; }
