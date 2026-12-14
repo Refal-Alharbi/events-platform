@@ -479,3 +479,15 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .unit,.unit.days{width:var(--u);min-width:0;height:var(--u);aspect-ratio:1/1;padding:0;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
 .unit b,.unit.days b{font-size:clamp(22px,6.6vw,32px);line-height:1}
 .unit span,.unit.days span{font-size:clamp(11px,3.2vw,14px);line-height:1.2}
+/* شريط التبويبات: أربعة أعمدة متساوية بكل الشاشات */
+.vnav .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-content:stretch;gap:0;padding-inline:6px}
+.vnav button{text-align:center;padding:14px 4px;font-size:clamp(13px,3.7vw,16px);white-space:nowrap;border-radius:0}
+.vnav button[aria-current="true"]{border-radius:10px 10px 0 0}
+/* تصنيفات التقويم: سطرين */
+.cfilter{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cfilter::-webkit-scrollbar{display:none}
+.cfilter button{white-space:nowrap;padding:7px 12px;font-size:13px}
+.vnav .wrap{display:flex;grid-template-columns:none;gap:0;padding-inline:4px}
+.vnav button{flex:1 1 auto;padding:14px 6px;text-align:center}
+.cfilter{direction:rtl}
+.cfilter{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
