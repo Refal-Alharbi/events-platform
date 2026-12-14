@@ -649,8 +649,10 @@ function settingsDialog() {
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${curLabel(k)}</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
     ${themeHtml(ev)}
+    <label class="f swrow"><span>الوضع الداكن</span><input type="checkbox" id="dk" ${document.documentElement.dataset.theme === "dark" ? "checked" : ""}></label>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
   bindTheme($("#sf")); bindDate($("#sf"));
+  $("#dk").addEventListener("change", (e) => { document.documentElement.dataset.theme = e.target.checked ? "dark" : "light"; try { localStorage.setItem("tm_dark", e.target.checked ? "1" : "0"); } catch {} });
   let sRates = null; loadRates().then((r) => (sRates = r));
   $("#sf").addEventListener("submit", (e) => {
     const f = new FormData(e.target), bride = String(f.get("bride") || "").trim();

@@ -6,9 +6,9 @@
   --display:'Amiri','Traditional Arabic',Georgia,serif;
   --body:'Twemoji Country Flags','Tajawal','Segoe UI',Tahoma,sans-serif;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+:root[data-theme="dark"]{
   --bg:#1d1520;--surface:#2a1f2d;--ink:#f1e7ec;--muted:#bba5b3;--line:#44344a;--hero:#2a1f2d;
-  --bg:#1d1520;--line:#44344a;--mauve:color-mix(in srgb,var(--accent) 50%,#fff);--done:#a9c9a0;--done-soft:#2b3a2a;--todo:color-mix(in srgb,var(--accent) 50%,#fff);--todo-soft:color-mix(in srgb,var(--accent) 30%,#2a1f2d);--ph:#35283a;--danger:#ef8a82;color-scheme:dark}}
+  --bg:#1d1520;--line:#44344a;--mauve:color-mix(in srgb,var(--accent) 50%,#fff);--done:#a9c9a0;--done-soft:#2b3a2a;--todo:color-mix(in srgb,var(--accent) 50%,#fff);--todo-soft:color-mix(in srgb,var(--accent) 30%,#2a1f2d);--ph:#35283a;--danger:#ef8a82;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65}
 .wrap{max-width:1040px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
@@ -229,7 +229,7 @@ details[open]>summary>.chev{transform:rotate(-90deg)}
 .hero[data-type="melka"]{background:radial-gradient(circle at 15% 0%,color-mix(in srgb,var(--accent) 26%,#fffdf9),var(--hero) 60%)}
 .hero[data-type="melka"]::before{content:"🌸 🌹";top:8px;inset-inline-start:12px}
 .hero[data-type="melka"]::after{content:"🌹 🌸";bottom:4px;inset-inline-end:12px}
-@media (prefers-color-scheme:dark){.hero[data-type]{background:var(--hero)}}
+:root[data-theme="dark"] .hero[data-type]{background:var(--hero)}
 .contacthint{border-style:dashed;color:var(--mauve);text-align:start;justify-self:start}
 
 /* التقويم والأجندة */
@@ -469,3 +469,8 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 #sf select[name=curr] option,.costrow select[name=cur] option{direction:ltr;text-align:left}
 .pill.setb{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:6px 14px}
 .pill.setb svg{flex:none}
+.f.swrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:15px;color:var(--ink)}
+.swrow input[type=checkbox]{appearance:none;-webkit-appearance:none;width:46px;height:26px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.swrow input[type=checkbox]::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.swrow input[type=checkbox]:checked{background:var(--accent)}
+.swrow input[type=checkbox]:checked::after{inset-inline-start:23px}
