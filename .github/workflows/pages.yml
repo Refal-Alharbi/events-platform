@@ -24,7 +24,7 @@ jobs:
           sed -i -E "s#(from \"\./[a-z0-9-]+\.js)(\?v=[0-9a-zA-Z]*)?\"#\1?v=$V\"#g" public/*.js
           sed -i -E "s#(src=\"app\.js)(\?v=[0-9a-zA-Z]*)?\"#\1?v=$V\"#; s#(href=\"styles\.css)(\?v=[0-9a-zA-Z]*)?\"#\1?v=$V\"#" public/index.html
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: public
       - id: d
