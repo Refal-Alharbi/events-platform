@@ -648,7 +648,7 @@ function settingsDialog() {
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمكِ</small></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
-    <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${curLabel(k)} — ${n}</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
+    <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${curLabel(k)}</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
     ${themeHtml(ev)}
     <div class="f">رابط المشاركة (للعرض فقط)<div class="costrow"><input type="text" id="shl" readonly dir="ltr" value="${esc(shareLink())}"><button type="button" class="btn ghost" id="shc">نسخ</button></div><small class="phint">أي شخص معه الرابط يشوف القائمة بدون ما يقدر يعدّل.</small></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
