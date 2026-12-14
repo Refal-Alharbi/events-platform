@@ -22,7 +22,7 @@ export function applyTheme(t) {
 
 export const themeHtml = (ev) => {
   const th = { ...DEFAULT, ...(ev.theme || {}) };
-  return `<div class="f">لون الموقع
+  return `<div class="f">لون مساحتكِ
     <div class="swatches" id="sw">${PALETTES.map((p) => `<button type="button" class="sw ${p.c === th.accent ? "on" : ""}" style="--c:${p.c}" data-c="${p.c}" aria-label="${p.n}" title="${p.n}"></button>`).join("")}
       <label class="sw custom" title="لون مخصص">🎨<input type="color" id="cc" value="${esc(th.accent)}"></label></div>
     <input type="hidden" name="accent" value="${esc(th.accent)}"></div>`;

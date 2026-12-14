@@ -1,4 +1,4 @@
-import { store, demoMode } from "./store.js?v=20261213g";
+import { store, demoMode } from "./store.js?v=20261213j";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
 import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS, LIGHT_IDS } from "./templates.js";
 import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme } from "./fields.js";
@@ -37,22 +37,54 @@ async function boot() {
   timer = setInterval(updateCount, 1000);
 }
 
+
+/* ───────── منتقي التاريخ ───────── */
+const DP_DAYS = ["ح", "ن", "ث", "ر", "خ", "ج", "س"];
+function dateField(name, val, label = "تاريخ المناسبة") {
+  return `<div class="f dpf">${label}<button type="button" class="dpbtn" data-dp aria-haspopup="dialog"><span class="${val ? "" : "ph"}">${val ? esc(fmtDate(val + "T00:00")) : "اختاري التاريخ"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type="hidden" name="${name}" value="${esc(val || "")}"><div class="dppop" hidden></div></div>`;
+}
+function bindDate(root) {
+  const wrap = root.querySelector(".dpf"), btn = wrap.querySelector(".dpbtn"), inp = wrap.querySelector("input"), pop = wrap.querySelector(".dppop");
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let cur = inp.value ? new Date(inp.value + "T00:00") : new Date(today);
+  cur = new Date(cur.getFullYear(), cur.getMonth(), 1);
+  const draw = () => {
+    const first = cur.getDay(), days = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
+    const title = cur.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric" });
+    let cells = "";
+    for (let i = 0; i < first; i++) cells += "<span></span>";
+    for (let d = 1; d <= days; d++) {
+      const dt = new Date(cur.getFullYear(), cur.getMonth(), d), v = iso(dt);
+      cells += `<button type="button" class="dpd${v === inp.value ? " sel" : ""}${dt.getTime() === today.getTime() ? " now" : ""}" data-d="${v}" ${dt < today ? "disabled" : ""}>${d}</button>`;
+    }
+    pop.innerHTML = `<div class="dph"><button type="button" class="dpn" data-n="-1" aria-label="الشهر السابق">›</button><b>${title}</b><button type="button" class="dpn" data-n="1" aria-label="الشهر التالي">‹</button></div><div class="dpg dpw">${DP_DAYS.map((x) => `<span>${x}</span>`).join("")}</div><div class="dpg">${cells}</div>`;
+  };
+  btn.addEventListener("click", () => { pop.hidden = !pop.hidden; if (!pop.hidden) draw(); });
+  pop.addEventListener("click", (e) => {
+    const n = e.target.closest("[data-n]"), d = e.target.closest("[data-d]");
+    if (n) { cur = new Date(cur.getFullYear(), cur.getMonth() + Number(n.dataset.n), 1); draw(); }
+    if (d && !d.disabled) { inp.value = d.dataset.d; const s = btn.querySelector("span"); s.textContent = fmtDate(inp.value + "T00:00"); s.className = ""; pop.hidden = true; }
+  });
+  document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) pop.hidden = true; });
+}
+
 /* ───────── العرض ───────── */
 function setupScreen() {
   const q = new URLSearchParams(location.search).get("t"), startType = TYPES.some((x) => x.id === q) ? q : "melka";
   applyTheme(ev.theme);
   app.innerHTML = `${banner}<main class="center"><form id="s0" class="panel setup" novalidate>
-    <h1 style="font-size:34px;margin:0">أهلًا بكِ 🌸</h1>
+    <h1 style="font-size:34px;margin:0">أهلًا بكِ</h1>
     <p class="muted" style="margin-top:4px">أدخلي موعد ملكتكِ واختاري لونكِ المفضل لنجهّز لكِ مساحتكِ.</p>
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
-    <label class="f">تاريخ المناسبة<input type="date" name="date" value="${esc((ev.eventDate || "").slice(0, 10))}" required></label>
+    ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     ${themeHtml(ev)}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
-    <div class="actions"><button class="btn">ابدئي ✓</button></div></form></main>`;
+    <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
   const form = $("#s0"); let touched = false;
-  bindTheme(form);
+  bindTheme(form); bindDate(form);
   form.querySelector("#sw").addEventListener("click", (e) => { if (e.isTrusted) touched = true; });
   form.querySelector("#cc").addEventListener("input", () => (touched = true));
   const byId = (v) => TYPES.find((t) => t.id === v);
@@ -580,10 +612,10 @@ function settingsDialog() {
   const nm0 = ev.title === (t && t.label) ? "" : String(ev.title || "").startsWith(pre) ? ev.title.slice(pre.length) : String(ev.title || "").startsWith(pre2) ? ev.title.slice(pre2.length) : "";
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمكِ</small></label>
-    <label class="f">تاريخ المناسبة<input type="date" name="date" value="${esc((ev.eventDate || "").slice(0, 10))}" required></label>
+    ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     ${themeHtml(ev)}
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
-  bindTheme($("#sf"));
+  bindTheme($("#sf")); bindDate($("#sf"));
   $("#sf").addEventListener("submit", (e) => {
     const f = new FormData(e.target), bride = String(f.get("bride") || "").trim();
     if (!bride) { e.preventDefault(); $("#berr").hidden = false; e.target.bride.focus(); return; }
