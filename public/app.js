@@ -53,6 +53,11 @@ async function loadRates() {
     return { ...fb, ...r, live: true };
   } catch { return { ...fb, live: false }; }
 }
+const CSYM = { SAR: "ر.س", USD: "$", EUR: "€", GBP: "£", AED: "د.إ", KWD: "د.ك", BHD: "د.ب", QAR: "ر.ق", OMR: "ر.ع", JOD: "د.أ", EGP: "ج.م", TRY: "₺" };
+const baseCur = () => ev.currency || "SAR";
+const cs = () => CSYM[baseCur()] || baseCur();
+const FALLBACK = Object.fromEntries(CURS.map(([c, , r]) => [c, r]));
+const rateTo = (from, to, r) => ((r || FALLBACK)[from] || FALLBACK[from] || 1) / ((r || FALLBACK)[to] || FALLBACK[to] || 1);
 const curName = (c) => (CURS.find((x) => x[0] === c) || [c, c])[1];
 
 /* ───────── منتقي التاريخ ───────── */
@@ -125,7 +130,7 @@ function setupScreen() {
   });
 }
 const pickSaved = () => ({ templateId: ev.templateId || "",
-  title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0,
+  title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0, currency: ev.currency || "SAR",
   address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
   notes: ev.notes || "", officiant: ev.officiant || "", officiantPhone: ev.officiantPhone || "", schedule: ev.schedule || [], theme: ev.theme || { accent: "#9a6b85", font: "serif" },
   setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist, catsCustom: ev.catsCustom || [], secCustom: ev.secCustom || [], vendors: ev.vendors || [],
@@ -164,7 +169,7 @@ function itemHtml(c) {
   const subDone = c.subs?.length ? `${c.subs.filter((s) => s.done).length}/${c.subs.length}` : "";
   const rows = [
     c.date && ["📅", esc(c.date)],
-    c.budget && ["💰", `${nf(c.budget)} ر.س${c.paid ? ` — مدفوع ${nf(c.paid)}` : ""}`],
+    c.budget && ["💰", `${nf(c.budget)} ${cs()}${c.paid ? ` — مدفوع ${nf(c.paid)}` : ""}`],
     c.link && ["🔗", `<a class="btnlink" href="${esc(c.link)}" target="_blank" rel="noopener">فتح الحساب / الرابط</a>`],
     (c.supplier || c.phone) && ["🏪", `${esc(c.supplier || "")} ${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(c.phone)}</a>` : ""}`],
     c.note && ["📝", esc(c.note)],
@@ -172,7 +177,7 @@ function itemHtml(c) {
   return `<details class="item ${c.status}" data-i="${c.id}" ${openItems.has(c.id) ? "open" : ""}>
     <summary>
       ${editor ? `<button class="tick ${isDone ? "" : "off"}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
-      <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${c.cost || c.budget ? `<em class="bdg money">${nf(c.cost || c.budget)} ر.س${c.fx ? ` <small>(${nf(c.fx.amt)} ${esc(c.fx.cur)})</small>` : ""}</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
+      <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${c.cost || c.budget ? `<em class="bdg money">${nf(c.cost || c.budget)} ${cs()}${c.fx ? ` <small>(${nf(c.fx.amt)} ${esc(c.fx.cur)})</small>` : ""}</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
       ${imgsOf(c)[0] ? `<button class="thumbb" data-act="viewimg" data-c="${c.id}" aria-label="عرض الصور" title="عرض الصور"><img class="thumb" src="${esc(imgsOf(c)[0])}" alt="" loading="lazy">${imgsOf(c).length > 1 ? `<i class="imgn">${imgsOf(c).length}</i>` : ""}</button>` : ""}
       <span class="chev" aria-hidden="true">‹</span>
@@ -473,9 +478,9 @@ function budgetView(cards) {
       <div class="stat"><span>الإجمالي المصروف</span><b>${nf(spent)}</b></div>
       <div class="stat ${cap ? (left < 0 ? "bad" : "good") : ""}"><span>المتبقي</span><b>${cap ? nf(left) : "—"}</b></div>
     </div>
-    ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة المصروف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div>${left < 0 ? `<p class="muted" style="margin:6px 0 0;color:var(--danger)">تجاوزتِ الميزانية بمقدار ${nf(-left)} ر.س</p>` : ""}` : ""}
-    <p class="muted" style="margin:10px 0 0">المدفوع فعليًا (عربون ودفعات): ${nf(paid)} ر.س · المتبقي دفعه: ${nf(Math.max(0, spent - paid))} ر.س</p>
-    ${editor ? `<label class="f" style="margin-top:14px">الميزانية الكلية بالريال (اختياري)<input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"></label>` : ""}
+    ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة المصروف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div>${left < 0 ? `<p class="muted" style="margin:6px 0 0;color:var(--danger)">تجاوزتِ الميزانية بمقدار ${nf(-left)} ${cs()}</p>` : ""}` : ""}
+    <p class="muted" style="margin:10px 0 0">المدفوع فعليًا (عربون ودفعات): ${nf(paid)} ${cs()} · المتبقي دفعه: ${nf(Math.max(0, spent - paid))} ${cs()}</p>
+    ${editor ? `<label class="f" style="margin-top:14px">الميزانية الكلية (${cs()}) (اختياري)<input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"></label>` : ""}
     <h2 class="vh">أين تذهب الميزانية</h2>
     ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)}</small>` : ""}</span><b>${nf(cost(c))}</b></li>`).join("")}</ul>` : `<p class="muted">سجّلي تكلفة كل عنصر من نافذة تعديله وستظهر هنا مباشرة.</p>`}
   `;
@@ -633,14 +638,28 @@ function settingsDialog() {
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمكِ</small></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
+    <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${n} (${CSYM[k]})</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
     ${themeHtml(ev)}
     <div class="f">رابط المشاركة (للعرض فقط)<div class="costrow"><input type="text" id="shl" readonly dir="ltr" value="${esc(shareLink())}"><button type="button" class="btn ghost" id="shc">نسخ</button></div><small class="phint">أي شخص معه الرابط يشوف القائمة بدون ما يقدر يعدّل.</small></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
   bindTheme($("#sf")); bindDate($("#sf"));
+  let sRates = null; loadRates().then((r) => (sRates = r));
   $("#shc").onclick = async () => { const i = $("#shl"); try { await navigator.clipboard.writeText(i.value); } catch { i.select(); document.execCommand("copy"); } toast("تم نسخ الرابط"); };
   $("#sf").addEventListener("submit", (e) => {
     const f = new FormData(e.target), bride = String(f.get("bride") || "").trim();
     if (!bride) { e.preventDefault(); $("#berr").hidden = false; e.target.bride.focus(); return; }
+    const nc = f.get("curr") || "SAR", oc = baseCur();
+    if (nc !== oc) {
+      const R = sRates, k = rateTo(oc, nc, R);
+      (ev.cards || []).forEach((c) => {
+        if (c.fx) { c.fx.rate = rateTo(c.fx.cur, nc, R); c.cost = Math.round(c.fx.amt * c.fx.rate); if (c.fx.cur === nc) delete c.fx; }
+        else if (c.cost) c.cost = Math.round(c.cost * k);
+        if (c.paid) c.paid = Math.round(c.paid * k);
+        if (c.budget) c.budget = Math.round(c.budget * k);
+      });
+      if (ev.budgetTotal) ev.budgetTotal = Math.round(ev.budgetTotal * k);
+      ev.currency = nc;
+    }
     const label = t ? t.label : "";
     Object.assign(ev, { title: bride ? (ev.templateId === "melka" ? pre + bride : pre2 + bride) : label || ev.title, eventDate: f.get("date") ? f.get("date") + "T" + ((ev.eventDate || "").slice(11, 16) || "00:00") : ev.eventDate, theme: readTheme(f) });
     persist();
@@ -655,7 +674,7 @@ function cardDialog(c) {
     <input type="hidden" name="status" value="${c.status === 'done' ? 'done' : 'todo'}"><input type="hidden" name="date" value="${esc(c.date || "")}">
     ${isMelka() ? `<label class="f">القسم<select name="sec">${allSecs().map((x) => `<option ${secOf(c) === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><input type="hidden" name="group" value="${esc(c.group || "")}">` : `<label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>`}
     <label class="f">تاريخ الإنجاز المطلوب<span class="whenrow"><span class="pre">قبل المناسبة بـ</span><input type="text" name="when" value="${esc(String(c.when || "").replace(/^قبل المناسبة بـ\s*/, ""))}"></span></label>
-    <div class="f">التكلفة<div class="costrow"><input type="text" name="cost" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(c.fx ? c.fx.amt : c.cost || c.budget || "")}"><select name="cur" aria-label="العملة">${CURS.map(([k, n]) => `<option value="${k}" ${(c.fx ? c.fx.cur : "SAR") === k ? "selected" : ""}>${n}</option>`).join("")}</select></div><small class="phint" id="fxh"></small></div>
+    <div class="f">التكلفة<div class="costrow"><input type="text" name="cost" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(c.fx ? c.fx.amt : c.cost || c.budget || "")}"><select name="cur" aria-label="العملة">${CURS.map(([k, n]) => `<option value="${k}" ${(c.fx ? c.fx.cur : baseCur()) === k ? "selected" : ""}>${n}</option>`).join("")}</select></div><small class="phint" id="fxh"></small></div>
     <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
     <div class="f pvf">صورة للعنصر<div id="pv"></div></div><input type="file" accept="image/*" id="file" hidden>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn" id="savebtn">حفظ</button></div></form>`);
@@ -663,9 +682,9 @@ function cardDialog(c) {
   let rates = null;
   const fxHint = () => {
     const f = $("#cf"), amt = parseFloat(f.cost.value), cu = f.cur.value, h = $("#fxh");
-    if (cu === "SAR" || !amt) { h.textContent = ""; return; }
+    if (cu === baseCur() || !amt) { h.textContent = ""; return; }
     if (!rates) { h.textContent = "نحسب سعر اليوم…"; return; }
-    h.textContent = `≈ ${nf(Math.round(amt * rates[cu]))} ريال سعودي${rates.live ? "" : " (سعر تقريبي)"}`; h.className = "phint good";
+    h.textContent = `≈ ${nf(Math.round(amt * rateTo(cu, baseCur(), rates)))} ${curName(baseCur())}${rates.live ? "" : " (سعر تقريبي)"}`; h.className = "phint good";
   };
   loadRates().then((r) => { rates = r; if ($("#cf")) fxHint(); });
   $("#cf [name=cost]").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"); fxHint(); });
@@ -694,7 +713,7 @@ function cardDialog(c) {
   $("#cf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
     c.title = f.get("title").trim(); c.status = f.get("status"); c.date = f.get("date").trim();
-    c.group = f.get("group").trim() || "عناصر إضافية"; if (f.get("sec")) c.sec = f.get("sec"); { const amt = parseFloat(f.get("cost")) || 0, cu = f.get("cur") || "SAR"; if (cu === "SAR" || !amt) { c.cost = Math.round(amt); delete c.fx; } else { const rt = (rates || { [cu]: (CURS.find((x) => x[0] === cu) || [0, 0, 1])[2] })[cu]; c.cost = Math.round(amt * rt); c.fx = { cur: cu, amt, rate: rt }; } } c.budget = 0; c.when = f.get("when").trim() ? "قبل المناسبة بـ " + f.get("when").trim() : "";  c.note = f.get("note").trim(); c.imgs = imgs; c.img = imgs[0] || "";
+    c.group = f.get("group").trim() || "عناصر إضافية"; if (f.get("sec")) c.sec = f.get("sec"); { const amt = parseFloat(f.get("cost")) || 0, cu = f.get("cur") || "SAR"; if (cu === baseCur() || !amt) { c.cost = Math.round(amt); delete c.fx; } else { const rt = rateTo(cu, baseCur(), rates); c.cost = Math.round(amt * rt); c.fx = { cur: cu, amt, rate: rt }; } } c.budget = 0; c.when = f.get("when").trim() ? "قبل المناسبة بـ " + f.get("when").trim() : "";  c.note = f.get("note").trim(); c.imgs = imgs; c.img = imgs[0] || "";
     if (c.subs?.length && c.subs.every((s) => s.done)) c.status = "done";
     if (c.isNew) { delete c.isNew; ev.cards.push(c); }
     persist();

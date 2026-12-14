@@ -22,7 +22,7 @@ service cloud.firestore {
         isEditor(id)
         && resource.data.expiresAt > request.time
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['title', 'subtitle', 'eventDate', 'venue', 'guests', 'budgetTotal', 'address', 'mapUrl', 'contactName', 'contactPhone', 'officiant', 'officiantPhone', 'dressCode', 'notes', 'schedule', 'theme', 'templateId', 'setupDone', 'cards', 'checklist', 'catsCustom', 'secCustom', 'vendors'])
+             .hasOnly(['title', 'subtitle', 'eventDate', 'venue', 'guests', 'budgetTotal', 'currency', 'address', 'mapUrl', 'contactName', 'contactPhone', 'officiant', 'officiantPhone', 'dressCode', 'notes', 'schedule', 'theme', 'templateId', 'setupDone', 'cards', 'checklist', 'catsCustom', 'secCustom', 'vendors'])
       );
 
       // الرمز السري: لا يقرؤه أحد غيرك
