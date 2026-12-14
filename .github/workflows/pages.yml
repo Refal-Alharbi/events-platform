@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
+      url: ${{ steps.d.outputs.page_url || steps.d3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Stamp asset versions
@@ -28,4 +28,12 @@ jobs:
         with:
           path: public
       - id: d
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Retry deploy once
+        id: d2
+        if: steps.d.outcome == 'failure'
+        run: sleep 30
+      - id: d3
+        if: steps.d.outcome == 'failure'
         uses: actions/deploy-pages@v4
