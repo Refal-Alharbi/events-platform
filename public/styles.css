@@ -467,3 +467,5 @@ input[type=time],input[type=date]{min-height:42px;font:inherit;color:inherit;tex
 div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:var(--muted)}
 #sf select[name=curr],.costrow select[name=cur]{direction:rtl;text-align:right;text-align-last:right}
 #sf select[name=curr] option,.costrow select[name=cur] option{direction:ltr;text-align:left}
+.pill.setb{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:6px 14px}
+.pill.setb svg{flex:none}

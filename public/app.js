@@ -532,7 +532,7 @@ function render() {
   app.innerHTML = `${banner}
   <header class="hero" data-type="${esc(ev.templateId || "")}"><div class="wrap">
     <div class="topbar"><span class="muted">${esc(ev.venue || "")}</span>
-      ${editor ? `<button class="pill on" data-act="settings">⚙ الإعدادات</button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}</div>
+      ${editor ? `<button class="pill on setb" data-act="settings" aria-label="تخصيص"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>تخصيص</span></button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}</div>
     ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return ev.templateId === "melka" && t ? (ev.title && ev.title !== t.label ? `<h1 class="htitle"><span class="t1">${esc(String(ev.title).replace(/^تجهيزات /, ""))}</span><span class="t2">بكل تفاصيلها</span></h1>` : `<h1 class="htitle">${esc(t.tagline)}</h1>`) : `<h1>${esc(ev.title)}</h1>${t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""}`; })()}
     <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}</div>
     <div class="count" id="count" aria-live="off"></div>
@@ -644,7 +644,7 @@ function settingsDialog() {
   const t = TYPES.find((x) => x.id === ev.templateId), pre = "ملكة ", pre2 = "زواج ";
   const ttl = String(ev.title || "").replace(/^تجهيزات /, "");
   const nm0 = ev.title === (t && t.label) ? "" : ttl.startsWith(pre) ? ttl.slice(pre.length) : ttl.startsWith(pre2) ? ttl.slice(pre2.length) : "";
-  openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
+  openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>تخصيص</h3>
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمكِ</small></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${curLabel(k)}</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
