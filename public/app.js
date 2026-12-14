@@ -779,7 +779,7 @@ app.addEventListener("toggle", (e) => {
     if (!ok) return; ok = false;
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - st > 700) return;
-    const keys = VIEWS.map((x) => x[0]), i = keys.indexOf(view), n = i + (dx < 0 ? 1 : -1);
+    const keys = VIEWS.map((x) => x[0]), i = keys.indexOf(view), n = i + (dx > 0 ? 1 : -1);
     if (i < 0 || n < 0 || n >= keys.length) return;
     view = keys[n]; if (view === "items") openSec = null; window.scrollTo(0, 0); render();
   }, { passive: true });
