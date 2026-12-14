@@ -40,25 +40,33 @@ async function boot() {
 
 
 /* ───────── العملات ───────── */
-const CURS = [["SAR", "ريال سعودي", 1], ["AED", "درهم إماراتي", 1.021], ["KWD", "دينار كويتي", 12.2], ["BHD", "دينار بحريني", 9.95], ["QAR", "ريال قطري", 1.03], ["OMR", "ريال عماني", 9.74], ["USD", "دولار أمريكي", 3.75], ["EUR", "يورو", 4.3], ["GBP", "جنيه إسترليني", 5], ["JOD", "دينار أردني", 5.29], ["EGP", "جنيه مصري", 0.075], ["TRY", "ليرة تركية", 0.09]];
-const CFLAG = { SAR: "🇸🇦", AED: "🇦🇪", KWD: "🇰🇼", BHD: "🇧🇭", QAR: "🇶🇦", OMR: "🇴🇲", USD: "🇺🇸", EUR: "🇪🇺", GBP: "🇬🇧", JOD: "🇯🇴", EGP: "🇪🇬", TRY: "🇹🇷" };
-const curLabel = (k) => `${CFLAG[k] || ""} ${k}`;
+const CODES = "AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW".split(" ");
+const POP = ["SAR", "AED", "KWD", "BHD", "QAR", "OMR", "USD", "EUR", "GBP", "JOD", "EGP", "TRY"];
+const STATIC = { SAR: 1, USD: 3.75, EUR: 4.3, GBP: 5, AED: 1.021, KWD: 12.2, BHD: 9.95, QAR: 1.03, OMR: 9.74, JOD: 5.29, EGP: 0.075, TRY: 0.09 };
+const dn = (() => { try { return new Intl.DisplayNames(["ar"], { type: "currency" }); } catch { return null; } })();
+const cname = (c) => { try { return (dn && dn.of(c)) || c; } catch { return c; } };
+const CURS = [...POP, ...CODES.filter((c) => !POP.includes(c)).sort((x, y) => cname(x).localeCompare(cname(y), "ar"))].map((c) => [c, cname(c), STATIC[c]]);
+const FLAGX = { EUR: "EU", ANG: "CW", XAF: "", XOF: "", XPF: "", XCD: "" };
+const cflag = (c) => { const k = c in FLAGX ? FLAGX[c] : c.slice(0, 2); return k ? String.fromCodePoint(...[...k].map((ch) => 127397 + ch.charCodeAt(0))) : ""; };
+const curLabel = (k) => `${cflag(k)} ${k}`.trim();
 async function loadRates() {
-  const fb = Object.fromEntries(CURS.map(([c, , r]) => [c, r]));
+  const fb = { ...STATIC };
   try {
-    const cached = JSON.parse(localStorage.getItem("tm_fx") || "null");
+    const cached = JSON.parse(localStorage.getItem("tm_fx2") || "null");
     if (cached && Date.now() - cached.t < 6 * 36e5) return { ...fb, ...cached.r, live: true };
     const j = await (await fetch("https://open.er-api.com/v6/latest/SAR")).json();
     if (j.result !== "success") throw 0;
-    const r = {}; CURS.forEach(([c]) => { if (j.rates[c]) r[c] = 1 / j.rates[c]; });
-    localStorage.setItem("tm_fx", JSON.stringify({ t: Date.now(), r }));
+    const r = {}; CODES.concat(["SAR"]).forEach((c) => { if (j.rates[c]) r[c] = 1 / j.rates[c]; });
+    localStorage.setItem("tm_fx2", JSON.stringify({ t: Date.now(), r }));
     return { ...fb, ...r, live: true };
   } catch { return { ...fb, live: false }; }
 }
 const CSYM = { SAR: "ر.س", USD: "$", EUR: "€", GBP: "£", AED: "د.إ", KWD: "د.ك", BHD: "د.ب", QAR: "ر.ق", OMR: "ر.ع", JOD: "د.أ", EGP: "ج.م", TRY: "₺" };
 const baseCur = () => ev.currency || "SAR";
-const cs = () => CSYM[baseCur()] || baseCur();
-const FALLBACK = Object.fromEntries(CURS.map(([c, , r]) => [c, r]));
+const symOf = (c) => { if (CSYM[c]) return CSYM[c]; try { const p = new Intl.NumberFormat("en", { style: "currency", currency: c, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((x) => x.type === "currency"); return p ? p.value : c; } catch { return c; } };
+const cs = () => symOf(baseCur());
+const hasRate = (cu, r) => !!((r && r[cu]) || FALLBACK[cu]);
+const FALLBACK = { ...STATIC };
 const rateTo = (from, to, r) => ((r || FALLBACK)[from] || FALLBACK[from] || 1) / ((r || FALLBACK)[to] || FALLBACK[to] || 1);
 const curName = (c) => (CURS.find((x) => x[0] === c) || [c, c])[1];
 
@@ -651,6 +659,7 @@ function settingsDialog() {
     const f = new FormData(e.target), bride = String(f.get("bride") || "").trim();
     if (!bride) { e.preventDefault(); $("#berr").hidden = false; e.target.bride.focus(); return; }
     const nc = f.get("curr") || "SAR", oc = baseCur();
+    if (nc !== oc && !(hasRate(nc, sRates) && hasRate(oc, sRates))) { e.preventDefault(); toast("تعذر جلب سعر العملة الآن، جربي لاحقًا"); return; }
     if (nc !== oc) {
       const R = sRates, k = rateTo(oc, nc, R);
       (ev.cards || []).forEach((c) => {
@@ -686,6 +695,7 @@ function cardDialog(c) {
     const f = $("#cf"), amt = parseFloat(f.cost.value), cu = f.cur.value, h = $("#fxh");
     if (cu === baseCur() || !amt) { h.textContent = ""; return; }
     if (!rates) { h.textContent = "نحسب سعر اليوم…"; return; }
+    if (!hasRate(cu, rates)) { h.textContent = "تعذر جلب سعر هذه العملة الآن"; h.className = "phint bad"; return; }
     h.textContent = `≈ ${nf(Math.round(amt * rateTo(cu, baseCur(), rates)))} ${curName(baseCur())}${rates.live ? "" : " (سعر تقريبي)"}`; h.className = "phint good";
   };
   loadRates().then((r) => { rates = r; if ($("#cf")) fxHint(); });
@@ -714,6 +724,7 @@ function cardDialog(c) {
   };
   $("#cf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
+    { const cu0 = f.get("cur") || baseCur(), a0 = parseFloat(f.get("cost")) || 0; if (a0 && cu0 !== baseCur() && !hasRate(cu0, rates)) { e.preventDefault(); const h = $("#fxh"); h.textContent = rates ? "تعذر جلب سعر هذه العملة الآن، جربي لاحقًا" : "انتظري لحظة لين يوصل سعر العملة"; h.className = "phint bad"; return; } }
     c.title = f.get("title").trim(); c.status = f.get("status"); c.date = f.get("date").trim();
     c.group = f.get("group").trim() || "عناصر إضافية"; if (f.get("sec")) c.sec = f.get("sec"); { const amt = parseFloat(f.get("cost")) || 0, cu = f.get("cur") || "SAR"; if (cu === baseCur() || !amt) { c.cost = Math.round(amt); delete c.fx; } else { const rt = rateTo(cu, baseCur(), rates); c.cost = Math.round(amt * rt); c.fx = { cur: cu, amt, rate: rt }; } } c.budget = 0; c.when = f.get("when").trim() ? "قبل المناسبة بـ " + f.get("when").trim() : "";  c.note = f.get("note").trim(); c.imgs = imgs; c.img = imgs[0] || "";
     if (c.subs?.length && c.subs.every((s) => s.done)) c.status = "done";
