@@ -474,3 +474,8 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .swrow input[type=checkbox]::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:inset-inline-start .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .swrow input[type=checkbox]:checked{background:var(--accent)}
 .swrow input[type=checkbox]:checked::after{inset-inline-start:23px}
+/* مربعات العد التنازلي: أربعة مربعات متساوية */
+.count{--u:clamp(62px,19vw,92px);display:grid;grid-template-columns:repeat(4,var(--u));justify-content:center;gap:clamp(6px,2vw,12px);margin-top:16px}
+.unit,.unit.days{width:var(--u);min-width:0;height:var(--u);aspect-ratio:1/1;padding:0;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+.unit b,.unit.days b{font-size:clamp(22px,6.6vw,32px);line-height:1}
+.unit span,.unit.days span{font-size:clamp(11px,3.2vw,14px);line-height:1.2}
