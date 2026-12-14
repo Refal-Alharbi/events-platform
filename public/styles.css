@@ -456,3 +456,7 @@ input[type=time],input[type=date]{min-height:42px;font:inherit;color:inherit;tex
 .setup input[type=text],.setup .dpbtn,#sf input[type=text],#sf .dpbtn{box-sizing:border-box;width:100%;height:50px;padding:0 14px;margin:0;border-radius:12px;font-family:var(--body);font-size:16px;line-height:1.2}
 .hero h1.htitle .t1{display:block;font-size:clamp(26px,5vw,38px);line-height:1.3}
 .hero h1.htitle .t2{display:block;margin-top:2px;font-size:clamp(15px,2.6vw,20px);font-weight:500;color:var(--muted);line-height:1.5}
+.costrow{display:flex;gap:8px;align-items:stretch}
+.costrow input{flex:1;min-width:0}
+.costrow select{flex:none;max-width:48%;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;color:inherit}
+.bdg.money small{opacity:.75;font-size:11px}
