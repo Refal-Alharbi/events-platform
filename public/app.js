@@ -40,8 +40,8 @@ async function boot() {
 
 /* ───────── منتقي التاريخ ───────── */
 const DP_DAYS = ["ح", "ن", "ث", "ر", "خ", "ج", "س"];
-function dateField(name, val, label = "تاريخ المناسبة") {
-  return `<div class="f dpf">${label}<button type="button" class="dpbtn" data-dp aria-haspopup="dialog"><span class="${val ? "" : "ph"}">${val ? esc(fmtDate(val + "T00:00")) : "اختاري التاريخ"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type="hidden" name="${name}" value="${esc(val || "")}"><div class="dppop" hidden></div></div>`;
+function dateField(name, val, label = "تاريخ المناسبة", past = false) {
+  return `<div class="f dpf" ${past ? "data-past" : ""}>${label}<button type="button" class="dpbtn" data-dp aria-haspopup="dialog"><span class="${val ? "" : "ph"}">${val ? esc(fmtDate(val + "T00:00")) : "اختاري التاريخ"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type="hidden" name="${name}" value="${esc(val || "")}"><div class="dppop" hidden></div></div>`;
 }
 function bindDate(root) {
   const wrap = root.querySelector(".dpf"), btn = wrap.querySelector(".dpbtn"), inp = wrap.querySelector("input"), pop = wrap.querySelector(".dppop");
@@ -56,7 +56,7 @@ function bindDate(root) {
     for (let i = 0; i < first; i++) cells += "<span></span>";
     for (let d = 1; d <= days; d++) {
       const dt = new Date(cur.getFullYear(), cur.getMonth(), d), v = iso(dt);
-      cells += `<button type="button" class="dpd${v === inp.value ? " sel" : ""}${dt.getTime() === today.getTime() ? " now" : ""}" data-d="${v}" ${dt < today ? "disabled" : ""}>${d}</button>`;
+      cells += `<button type="button" class="dpd${v === inp.value ? " sel" : ""}${dt.getTime() === today.getTime() ? " now" : ""}" data-d="${v}" ${dt < today && !wrap.hasAttribute("data-past") ? "disabled" : ""}>${d}</button>`;
     }
     pop.innerHTML = `<div class="dph"><button type="button" class="dpn" data-n="-1" aria-label="الشهر السابق">›</button><b>${title}</b><button type="button" class="dpn" data-n="1" aria-label="الشهر التالي">‹</button></div><div class="dpg dpw">${DP_DAYS.map((x) => `<span>${x}</span>`).join("")}</div><div class="dpg">${cells}</div>`;
   };
@@ -373,9 +373,10 @@ function newCatDialog() {
 function taskDialog(k) {
   openDlg(`<form method="dialog" id="tf"><h3>تعديل المهمة</h3>
     <label class="f">المهمة<input type="text" name="t" value="${esc(k.t)}" required></label>
-    <div class="row2"><label class="f">التاريخ<input type="date" name="date" value="${esc(k.date || "")}"></label><label class="f">الوقت<input type="time" name="time" value="${esc(k.time || "")}"></label></div>
+    <div class="row2">${dateField("date", k.date || "", "التاريخ", true)}<label class="f">الوقت<input type="time" name="time" value="${esc(k.time || "")}"></label></div>
     <div class="row2">${catFields(k)}</div>
     <div class="actions"><button type="button" class="btn danger" id="deltask">حذف</button><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
+  bindDate($("#tf"));
   $("#tf").addEventListener("submit", (e) => { const f = new FormData(e.target); k.t = f.get("t").trim() || k.t; k.date = f.get("date") || k.date; k.time = f.get("time"); readCat(f, k); persist(); });
   $("#deltask").onclick = () => confirmDlg("حذف المهمة", `سيتم حذف المهمة «${k.t}».`, "حذف المهمة", () => { ev.checklist = ev.checklist.filter((x) => x.id !== k.id); persist(); });
 }
