@@ -74,7 +74,7 @@ function setupScreen() {
   const q = new URLSearchParams(location.search).get("t"), startType = TYPES.some((x) => x.id === q) ? q : "melka";
   applyTheme(ev.theme);
   app.innerHTML = `${banner}<main class="center"><form id="s0" class="panel setup" novalidate>
-    <h1 style="font-size:34px;margin:0">أهلًا بكِ</h1>
+    <h1 class="wel">أهلًا بكِ</h1>
     <p class="muted" style="margin-top:4px">أدخلي موعد ملكتكِ واختاري لونكِ المفضل لنجهّز لكِ مساحتكِ.</p>
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <input type="hidden" name="type" value="${esc(startType)}">
