@@ -489,8 +489,7 @@ function budgetView(cards) {
       <div class="stat ${cap ? (left < 0 ? "bad" : "good") : ""}"><span>المتبقي</span><b>${cap ? nf(left) : "—"}</b></div>
     </div>
     ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة المصروف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div>${left < 0 ? `<p class="muted" style="margin:6px 0 0;color:var(--danger)">تجاوزتِ الميزانية بمقدار ${nf(-left)} ${cs()}</p>` : ""}` : ""}
-    <p class="muted" style="margin:10px 0 0">المدفوع فعليًا (عربون ودفعات): ${nf(paid)} ${cs()} · المتبقي دفعه: ${nf(Math.max(0, spent - paid))} ${cs()}</p>
-    ${editor ? `<label class="f" style="margin-top:14px">الميزانية الكلية (${cs()}) (اختياري)<input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"></label>` : ""}
+    ${editor ? `<label class="f" style="margin-top:14px">الميزانية الكلية<input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"></label>` : ""}
     <h2 class="vh">أين تذهب الميزانية</h2>
     ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)}</small>` : ""}</span><b>${nf(cost(c))}</b></li>`).join("")}</ul>` : `<p class="muted">سجّلي تكلفة كل عنصر من نافذة تعديله وستظهر هنا مباشرة.</p>`}
   `;
