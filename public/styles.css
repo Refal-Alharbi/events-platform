@@ -491,3 +491,9 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .vnav button{flex:1 1 auto;padding:14px 6px;text-align:center}
 .cfilter{direction:rtl}
 .cfilter{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+/* تصنيفات التقويم: ألوان فقط */
+.cfilter{display:flex;flex-wrap:wrap;gap:10px;align-items:center;overflow:visible;padding:2px 0 6px;margin:0 0 8px;-webkit-mask-image:none;mask-image:none;direction:rtl}
+.cfilter button{white-space:nowrap}
+.cfilter button.cdot{width:32px;height:32px;padding:0;border-radius:50%;justify-content:center;border:2px solid var(--line);background:var(--surface)}
+.cfilter button.cdot .dot{width:18px;height:18px;margin:0}
+.cfilter button.cdot[aria-pressed=true]{background:var(--surface);border-color:var(--mauve);box-shadow:0 0 0 2px color-mix(in srgb,var(--mauve) 30%,transparent)}
