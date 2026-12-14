@@ -4,7 +4,7 @@
   --mauve:var(--accent);--sage:#8fa786;--hero:color-mix(in srgb,var(--accent) 13%,#fffdf9);
   --done:#587650;--done-soft:#e4ecdd;--todo:var(--accent);--todo-soft:color-mix(in srgb,var(--accent) 14%,#fffdf9);--ph:color-mix(in srgb,var(--accent) 10%,#fffdf9);--danger:#b4453f;
   --display:'Amiri','Traditional Arabic',Georgia,serif;
-  --body:'Tajawal','Segoe UI',Tahoma,sans-serif;
+  --body:'Twemoji Country Flags','Tajawal','Segoe UI',Tahoma,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#1d1520;--surface:#2a1f2d;--ink:#f1e7ec;--muted:#bba5b3;--line:#44344a;--hero:#2a1f2d;
@@ -460,3 +460,6 @@ input[type=time],input[type=date]{min-height:42px;font:inherit;color:inherit;tex
 .costrow input{flex:1;min-width:0}
 .costrow select{flex:none;max-width:48%;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font:inherit;color:inherit}
 .bdg.money small{opacity:.75;font-size:11px}
+@font-face{font-family:"Twemoji Country Flags";unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E007F;src:url("https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2") format("woff2");font-display:swap}
+.costrow select{font-family:"Twemoji Country Flags",var(--body);direction:ltr;text-align:start}
+#sf select[name=curr]{font-family:"Twemoji Country Flags",var(--body);height:50px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;color:inherit}

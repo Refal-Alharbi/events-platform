@@ -40,7 +40,9 @@ async function boot() {
 
 
 /* ───────── العملات ───────── */
-const CURS = [["SAR", "ريال سعودي", 1], ["USD", "دولار", 3.75], ["EUR", "يورو", 4.3], ["GBP", "جنيه إسترليني", 5], ["AED", "درهم إماراتي", 1.021], ["KWD", "دينار كويتي", 12.2], ["BHD", "دينار بحريني", 9.95], ["QAR", "ريال قطري", 1.03], ["OMR", "ريال عماني", 9.74], ["JOD", "دينار أردني", 5.29], ["EGP", "جنيه مصري", 0.075], ["TRY", "ليرة تركية", 0.09]];
+const CURS = [["SAR", "ريال سعودي", 1], ["AED", "درهم إماراتي", 1.021], ["KWD", "دينار كويتي", 12.2], ["BHD", "دينار بحريني", 9.95], ["QAR", "ريال قطري", 1.03], ["OMR", "ريال عماني", 9.74], ["USD", "دولار أمريكي", 3.75], ["EUR", "يورو", 4.3], ["GBP", "جنيه إسترليني", 5], ["JOD", "دينار أردني", 5.29], ["EGP", "جنيه مصري", 0.075], ["TRY", "ليرة تركية", 0.09]];
+const CFLAG = { SAR: "🇸🇦", AED: "🇦🇪", KWD: "🇰🇼", BHD: "🇧🇭", QAR: "🇶🇦", OMR: "🇴🇲", USD: "🇺🇸", EUR: "🇪🇺", GBP: "🇬🇧", JOD: "🇯🇴", EGP: "🇪🇬", TRY: "🇹🇷" };
+const curLabel = (k) => `${CFLAG[k] || ""} ${k}`;
 async function loadRates() {
   const fb = Object.fromEntries(CURS.map(([c, , r]) => [c, r]));
   try {
@@ -638,7 +640,7 @@ function settingsDialog() {
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمكِ</small></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
-    <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${n} (${CSYM[k]})</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
+    <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${curLabel(k)} — ${n}</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
     ${themeHtml(ev)}
     <div class="f">رابط المشاركة (للعرض فقط)<div class="costrow"><input type="text" id="shl" readonly dir="ltr" value="${esc(shareLink())}"><button type="button" class="btn ghost" id="shc">نسخ</button></div><small class="phint">أي شخص معه الرابط يشوف القائمة بدون ما يقدر يعدّل.</small></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
@@ -674,7 +676,7 @@ function cardDialog(c) {
     <input type="hidden" name="status" value="${c.status === 'done' ? 'done' : 'todo'}"><input type="hidden" name="date" value="${esc(c.date || "")}">
     ${isMelka() ? `<label class="f">القسم<select name="sec">${allSecs().map((x) => `<option ${secOf(c) === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><input type="hidden" name="group" value="${esc(c.group || "")}">` : `<label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>`}
     <label class="f">تاريخ الإنجاز المطلوب<span class="whenrow"><span class="pre">قبل المناسبة بـ</span><input type="text" name="when" value="${esc(String(c.when || "").replace(/^قبل المناسبة بـ\s*/, ""))}"></span></label>
-    <div class="f">التكلفة<div class="costrow"><input type="text" name="cost" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(c.fx ? c.fx.amt : c.cost || c.budget || "")}"><select name="cur" aria-label="العملة">${CURS.map(([k, n]) => `<option value="${k}" ${(c.fx ? c.fx.cur : baseCur()) === k ? "selected" : ""}>${n}</option>`).join("")}</select></div><small class="phint" id="fxh"></small></div>
+    <div class="f">التكلفة<div class="costrow"><input type="text" name="cost" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(c.fx ? c.fx.amt : c.cost || c.budget || "")}"><select name="cur" aria-label="العملة">${CURS.map(([k, n]) => `<option value="${k}" ${(c.fx ? c.fx.cur : baseCur()) === k ? "selected" : ""}>${curLabel(k)}</option>`).join("")}</select></div><small class="phint" id="fxh"></small></div>
     <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
     <div class="f pvf">صورة للعنصر<div id="pv"></div></div><input type="file" accept="image/*" id="file" hidden>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn" id="savebtn">حفظ</button></div></form>`);
