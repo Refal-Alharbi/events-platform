@@ -517,3 +517,8 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .bpage .check li{font-size:15px;color:var(--ink)}
 .bpage .check li b{font-family:var(--display);font-size:18px;color:var(--mauve)}
 .bpage .check small{font-size:13px;color:var(--muted)}
+.bpage .cur{font-family:var(--body);font-size:12px;font-weight:400;color:var(--muted);margin-inline-start:4px;white-space:nowrap}
+.bpage .stats.three .stat b{display:flex;flex-wrap:wrap;align-items:baseline;gap:0}
+.bpage .cinp{position:relative;display:block;margin-top:6px}
+.bpage .cinp input{width:100%;box-sizing:border-box;padding-inline-end:56px}
+.bpage .cinp em{position:absolute;inset-block:0;inset-inline-end:14px;display:flex;align-items:center;font-style:normal;font-size:14px;color:var(--muted);pointer-events:none}

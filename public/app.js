@@ -484,17 +484,18 @@ function budgetView(cards) {
   const cap = Number(ev.budgetTotal) || 0, left = cap - spent;
   const pct = Math.min(100, Math.round((spent / (cap || spent || 1)) * 100));
   const rows = cards.filter((c) => cost(c)).sort((a, b) => cost(b) - cost(a));
+  const m = (n) => `${nf(n)}<small class="cur">${cs()}</small>`;
   return `<div class="bpage"><p class="bintro">حدّدي ميزانيتك، وكل تكلفة تسجلينها في تجهيزاتك تنحسب هنا تلقائيًا.</p>
-    ${editor ? `<label class="f">الميزانية الكلية<input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"></label>` : ""}
+    ${editor ? `<label class="f">الميزانية الكلية<span class="cinp"><input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"><em>${cs()}</em></span></label>` : ""}
     <div class="stats three" style="margin-top:14px">
-      <div class="stat"><span>الميزانية الكلية</span><b>${cap ? nf(cap) : "—"}</b></div>
-      <div class="stat"><span>الإجمالي المصروف</span><b>${nf(spent)}</b></div>
-      <div class="stat ${cap ? (left < 0 ? "bad" : "good") : ""}"><span>المتبقي</span><b>${cap ? nf(left) : "—"}</b></div>
+      <div class="stat"><span>الميزانية الكلية</span><b>${cap ? m(cap) : "—"}</b></div>
+      <div class="stat"><span>الإجمالي المصروف</span><b>${m(spent)}</b></div>
+      <div class="stat ${cap ? (left < 0 ? "bad" : "good") : ""}"><span>المتبقي</span><b>${cap ? m(left) : "—"}</b></div>
     </div>
     ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة المصروف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div>${left < 0 ? `<p class="muted" style="margin:6px 0 0;color:var(--danger)">تجاوزتِ الميزانية بمقدار ${nf(-left)} ${cs()}</p>` : ""}` : ""}
     <h2 class="vh">تفاصيل مصاريفك</h2>
     <p class="bdesc">أي عنصر تسجّلين تكلفته في قائمة التجهيزات بيظهر تفصيله هنا تلقائيًا.</p>
-    ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)}</small>` : ""}</span><b>${nf(cost(c))}</b></li>`).join("")}</ul>` : ""}
+    ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)} ${cs()}</small>` : ""}</span><b>${m(cost(c))}</b></li>`).join("")}</ul>` : ""}
 </div>`;
 }
 
