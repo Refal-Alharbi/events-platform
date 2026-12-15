@@ -585,3 +585,5 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .ibtn svg{width:17px;height:17px}
 .ibtn.del{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,var(--line))}
 .item .chev{padding:8px 6px;font-size:20px}
+/* منع تكبير الصفحة التلقائي في آيفون عند الضغط على أي خانة (الحد الأدنى 16px) */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea,.costrow select{font-size:16px!important}
