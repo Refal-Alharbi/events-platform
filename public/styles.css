@@ -553,3 +553,10 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .day.evd b{background:none;color:#fffdf9;font-weight:700;border-radius:0}
 .day.evd b::before{content:"";position:absolute;inset:-2px -3px -1px;z-index:-1;background:var(--mauve);-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'><path d='M12 21.5C5 15.8 1 12.2 1 7.6 1 4.3 3.5 2 6.6 2c2 0 3.8 1 5.4 3C13.6 3 15.4 2 17.4 2 20.5 2 23 4.3 23 7.6c0 4.6-4 8.2-11 13.9z'/></svg>") center/100% 100% no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 22'><path d='M12 21.5C5 15.8 1 12.2 1 7.6 1 4.3 3.5 2 6.6 2c2 0 3.8 1 5.4 3C13.6 3 15.4 2 17.4 2 20.5 2 23 4.3 23 7.6c0 4.6-4 8.2-11 13.9z'/></svg>") center/100% 100% no-repeat}
 .day.evd b{isolation:isolate;padding-bottom:1px}
+/* قلب يوم المناسبة: أكبر + نبض */
+.day.evd b::before{inset:-7px -8px -6px;animation:heartbeat 1.6s ease-in-out infinite;transform-origin:center}
+.day.evd b{font-size:16px}
+@keyframes heartbeat{0%,100%{transform:scale(1)}18%{transform:scale(1.14)}34%{transform:scale(1)}50%{transform:scale(1.1)}66%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.day.evd b::before{animation:none}}
+.day.evd{overflow:visible;z-index:1}
+.day.evd b::before{inset:-6px -6px -5px}
