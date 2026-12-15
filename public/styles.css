@@ -501,3 +501,4 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .vempty{text-align:center;margin:26px 0 8px;padding:22px 18px;border:1px dashed var(--line);border-radius:16px;background:var(--surface)}
 .vempty b{display:block;font-size:17px;margin-bottom:6px;color:var(--mauve)}
 .vempty p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
+.bintro{margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.7}
