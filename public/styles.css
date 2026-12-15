@@ -574,3 +574,8 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .vempty .eico svg{width:26px;height:26px}
 .vempty{margin:18px 0 8px}
 @media (prefers-reduced-motion:reduce){.tick.pop{animation:none}}
+/* فرقعة الإنجاز */
+.tick{position:relative;overflow:visible}
+.tick .spark{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;pointer-events:none;z-index:5;animation:spark .65s ease-out forwards}
+@keyframes spark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tick .spark{display:none}}

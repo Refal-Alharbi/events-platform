@@ -478,6 +478,20 @@ function vendorDialog(v) {
   setTimeout(() => f.n.focus(), 50);
 }
 
+function burst(el) { // فرقعة ألوان صغيرة حول علامة الإنجاز (طبقة مستقلة عن إعادة الرسم)
+  if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const layer = document.createElement("div");
+  layer.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;width:0;height:0;pointer-events:none;z-index:120`;
+  const cols = ["#c0607a", "#e8b04a", "#8fa786", "#f08aa3", "#7fb3e6"];
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement("i"), ang = (i / 14) * Math.PI * 2 + Math.random() * 0.4, d = 30 + Math.random() * 20;
+    p.style.cssText = `position:absolute;left:-3px;top:-3px;width:6px;height:6px;background:${cols[i % cols.length]};border-radius:${i % 3 === 0 ? "2px" : "50%"}`;
+    layer.appendChild(p);
+    p.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(ang) * d}px,${Math.sin(ang) * d}px) scale(.25) rotate(${i * 40}deg)`, opacity: 0 }], { duration: 800, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" });
+  }
+  document.body.appendChild(layer); setTimeout(() => layer.remove(), 900);
+}
 const emptyBox = (ico, title, text) => `<div class="vempty"><span class="eico">${ico}</span><b>${title}</b><p>${text}</p></div>`;
 const EI = { cal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>`, book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3v-12z"/><circle cx="12" cy="10" r="2.2"/><path d="M8.5 15.5c.6-1.6 1.8-2.3 3.5-2.3s2.9.7 3.5 2.3"/></svg>`, coin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.6.8-2.6 1.9 0 1.2 1 1.6 2.6 2s2.8.8 2.8 2.1c0 1.2-1.1 2-2.8 2-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.2V18"/></svg>` };
 
@@ -593,7 +607,7 @@ app.addEventListener("click", (e) => {
   else if (a === "settings") settingsDialog();
   else if (a === "toggle") {
     e.preventDefault(); const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done";
-    justDone = c.status === "done" ? c.id : null; persist(); render(); justDone = null;
+    justDone = c.status === "done" ? c.id : null; persist(); render(); burst(document.querySelector(".tick.pop")); justDone = null;
     if (c.status === "done") { const grp = ev.cards.filter((x) => keyOf(x) === keyOf(c)); if (grp.length > 1 && grp.every((x) => x.status === "done")) toast("خلصتِ القسم كله، ما شاء الله عليكِ"); }
   }
   else if (a === "edit") { e.preventDefault(); cardDialog(card(b.dataset.c)); }
