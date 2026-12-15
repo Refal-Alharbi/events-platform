@@ -1,4 +1,4 @@
-import { store, demoMode } from "./store.js?v=20261213j";
+import { store, demoMode } from "./store.js?v=20261216e";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
 import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS, LIGHT_IDS } from "./templates.js";
 import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme } from "./fields.js";
@@ -31,6 +31,7 @@ async function boot() {
   if (demoMode && id === "ev_demo" && !editor) editor = await store.unlock(id, "123456"); // التجربة: بدون رمز
   if (key) { // رابط التعديل الخاص: يفتح التعديل تلقائيًا ثم يُخفي الرمز من العنوان
     if (!editor) editor = await store.unlock(id, key).catch(() => false);
+    if (editor) { try { await store.activate(id); ev = await store.getEvent(id); } catch {} }
     history.replaceState(null, "", location.pathname + "?id=" + id);
   }
   store.subscribe(id, (d) => { ev = d; if (!dlg.open) render(); });

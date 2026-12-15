@@ -62,12 +62,18 @@ function localStore() {
     async listEvents() {
       return Object.entries(events()).map(([id, e]) => ({ id, ...e.data, pin: e.pin }));
     },
-    async createEvent({ label, expiresAt, pin }) {
+    async createEvent({ label, expiresAt, pin, days, batch }) {
       const id = "ev_" + rid(10);
       const all = events();
-      all[id] = { data: { ...BLANK, label, expiresAt }, pin };
+      all[id] = { data: { ...BLANK, label, expiresAt, ...(days ? { days, activatedAt: null, batch: batch || "" } : {}) }, pin };
       set("tm_events", all);
       return { id, pin };
+    },
+    // أول استخدام: تبدأ مدة الاشتراك من الآن (مرة واحدة فقط)
+    async activate(id) {
+      const all = events(), d = all[id]?.data;
+      if (!d || !d.days || d.activatedAt) return;
+      d.activatedAt = Date.now(); d.expiresAt = Date.now() + d.days * 864e5; set("tm_events", all);
     },
     async updateMeta(id, patch) { const all = events(); Object.assign(all[id].data, patch); set("tm_events", all); },
     async deleteEvent(id) { const all = events(); delete all[id]; set("tm_events", all); },
@@ -143,13 +149,20 @@ async function firebaseStore() {
       }
       return out;
     },
-    async createEvent({ label, expiresAt, pin }) {
+    async createEvent({ label, expiresAt, pin, days, batch }) {
       const id = "ev_" + rid(12);
       const b = writeBatch(db);
-      b.set(doc(db, "events", id), { ...BLANK, label, expiresAt: Timestamp.fromMillis(expiresAt), createdAt: Timestamp.now() });
+      b.set(doc(db, "events", id), { ...BLANK, label, expiresAt: Timestamp.fromMillis(expiresAt), createdAt: Timestamp.now(), ...(days ? { days, activatedAt: null, batch: batch || "" } : {}) });
       b.set(doc(db, "events", id, "private", "secret"), { pin });
       await b.commit();
       return { id, pin };
+    },
+    // أول استخدام: تبدأ مدة الاشتراك من الآن (مرة واحدة فقط، والقواعد تتحقق من المدة)
+    async activate(id) {
+      const s = await getDoc(doc(db, "events", id));
+      const d = s.data();
+      if (!d || !d.days || d.activatedAt) return;
+      await updateDoc(doc(db, "events", id), { activatedAt: fs.serverTimestamp(), expiresAt: Timestamp.fromMillis(Date.now() + d.days * 864e5) });
     },
     async updateMeta(id, patch) {
       const p = { ...patch };

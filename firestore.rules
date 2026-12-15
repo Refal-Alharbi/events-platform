@@ -21,8 +21,18 @@ service cloud.firestore {
       allow update: if isAdmin() || (
         isEditor(id)
         && resource.data.expiresAt > request.time
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['title', 'subtitle', 'eventDate', 'venue', 'guests', 'budgetTotal', 'currency', 'address', 'mapUrl', 'contactName', 'contactPhone', 'officiant', 'officiantPhone', 'dressCode', 'notes', 'schedule', 'theme', 'templateId', 'setupDone', 'cards', 'checklist', 'catsCustom', 'secCustom', 'vendors'])
+        && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'subtitle', 'eventDate', 'venue', 'guests', 'budgetTotal', 'currency', 'address', 'mapUrl', 'contactName', 'contactPhone', 'officiant', 'officiantPhone', 'dressCode', 'notes', 'schedule', 'theme', 'templateId', 'setupDone', 'cards', 'checklist', 'catsCustom', 'secCustom', 'vendors'])
+          // أول استخدام للرابط: تبدأ المدة من الآن مرة واحدة فقط وبالعدد المحدد مسبقًا
+          || (
+            resource.data.get('activatedAt', null) == null
+            && resource.data.get('days', null) != null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activatedAt', 'expiresAt'])
+            && request.resource.data.activatedAt == request.time
+            && request.resource.data.expiresAt >= request.time + duration.value(resource.data.days, 'd') - duration.value(10, 'm')
+            && request.resource.data.expiresAt <= request.time + duration.value(resource.data.days, 'd') + duration.value(10, 'm')
+          )
+        )
       );
 
       // الرمز السري: لا يقرؤه أحد غيرك
