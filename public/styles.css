@@ -497,3 +497,7 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .cfilter button.cdot{width:32px;height:32px;padding:0;border-radius:50%;justify-content:center;border:2px solid var(--line);background:var(--surface)}
 .cfilter button.cdot .dot{width:18px;height:18px;margin:0}
 .cfilter button.cdot[aria-pressed=true]{background:var(--surface);border-color:var(--mauve);box-shadow:0 0 0 2px color-mix(in srgb,var(--mauve) 30%,transparent)}
+.starthint{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--mauve) 10%,var(--surface));color:var(--ink,inherit);font-size:14px;text-align:center}
+.vempty{text-align:center;margin:26px 0 8px;padding:22px 18px;border:1px dashed var(--line);border-radius:16px;background:var(--surface)}
+.vempty b{display:block;font-size:17px;margin-bottom:6px;color:var(--mauve)}
+.vempty p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}

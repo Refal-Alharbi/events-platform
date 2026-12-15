@@ -9,7 +9,7 @@ const id = new URLSearchParams(location.search).get("id") || location.hash.slice
 let ev = null, editor = false, filter = "all", timer = null, saveT = null;
 
 /* ───────── شاشات الحالة ───────── */
-const banner = demoMode ? `<div class="banner">وضع التجربة — البيانات محفوظة في هذا المتصفح فقط. اضبطي firebase-config.js للتشغيل الحقيقي.</div>` : "";
+const banner = ""; // شريط وضع التجربة مخفي عمدًا
 function screen(title, text, extra = "") {
   app.innerHTML = `${banner}<main class="center"><div><h1>${title}</h1><p class="muted">${text}</p>${extra}</div></main>`;
 }
@@ -217,7 +217,8 @@ function itemsView(cards) {
   if (itemsBy === "sec" && isMelka()) {
     const cur = groups.find((x) => x.g === openSec);
     if (!cur) {
-      return `${by0}<div class="seccards">${groups.map(({ g, all }) => {
+      const anyDone = cards.some((c) => c.status === "done");
+      return `${by0}${anyDone ? "" : `<p class="starthint">ابدئي بفتح أي قسم، وعلّمي كل عنصر تخلصينه بالدائرة.</p>`}<div class="seccards">${groups.map(({ g, all }) => {
         const d = all.filter((c) => c.status === "done").length, p = all.length ? Math.round((d / all.length) * 100) : 0;
         return `<button class="seccard" data-act="opensec" data-g="${esc(g)}"><span class="sico">${secIcon(g)}</span><b>${esc(g)}</b><span class="mini"><i style="width:${p}%"></i></span><small>${d} من ${all.length}</small></button>`;
       }).join("")}</div>${editor ? `<div class="addrow"><button class="btn" data-act="addsec">+ إضافة قسم</button></div>` : ""}`;
@@ -427,7 +428,7 @@ function vendorsView() {
     <div class="vlist">${list.map((v) => `<div class="vcard" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}">
       <div class="vtop"><div class="vinfo"><b>${esc(v.n)}</b>${v.s ? `<em class="bdg">${esc(v.s)}</em>` : ""}${vLoc(v) ? `<span class="vnum" dir="ltr">${esc(vShow(v))}</span>` : ""}</div>
       ${editor ? `<div class="vbtns"><button class="penb" data-act="vedit" data-id="${v.id}" aria-label="تعديل">${svg(IC.pen)}</button><button class="penb delb" data-act="vdel" data-id="${v.id}" aria-label="حذف">×</button></div>` : ""}</div>
-      ${vLoc(v) ? `<div class="vact"><a class="vbtn wa" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener">${svg(ICO_WA)} واتساب</a><a class="vbtn" href="tel:+${esc(vFull(v))}">${svg(ICO_TEL)} اتصال</a></div>` : ""}</div>`).join("") || `<p class="muted" style="text-align:center;margin:30px 0">لا يوجد موردون بعد.</p>`}</div>
+      ${vLoc(v) ? `<div class="vact"><a class="vbtn wa" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener">${svg(ICO_WA)} واتساب</a><a class="vbtn" href="tel:+${esc(vFull(v))}">${svg(ICO_TEL)} اتصال</a></div>` : ""}</div>`).join("") || `<div class="vempty"><b>سجّلي موردينكِ هنا</b><p>المصففة، المصوّرة، القاعة... كلهم في مكان واحد، وتتواصلين معهم بضغطة واتساب أو اتصال.</p></div>`}</div>
     <p id="vnone" class="muted" style="text-align:center;margin:20px 0" hidden>لا توجد نتيجة.</p>
     ${editor ? `<div class="addrow"><button class="btn" data-act="vadd">+ إضافة مورد</button></div>` : ""}`;
 }
@@ -539,7 +540,7 @@ function render() {
   </div></header>
   <nav class="vnav" aria-label="الأقسام"><div class="wrap">${VIEWS.map(([k, l]) => `<button data-act="view" data-k="${k}" aria-current="${view === k}">${l}</button>`).join("")}</div></nav>
   <main class="wrap vmain">${content}</main>
-  <footer>${editor ? "أنتِ في وضع التعديل" : "عرض فقط"}</footer>`;
+  ${editor ? "" : `<footer>عرض فقط</footer>`}`;
   window.scrollTo(0, scroll);
   updateCount();
 }
