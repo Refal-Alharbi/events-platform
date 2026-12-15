@@ -6,6 +6,7 @@ import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme }
 const app = $("#app");
 const dlg = $("#dlg");
 const id = new URLSearchParams(location.search).get("id") || location.hash.slice(1) || (demoMode ? "ev_demo" : null);
+let justDone = null;
 let ev = null, editor = false, filter = "all", timer = null, saveT = null;
 
 /* ───────── شاشات الحالة ───────── */
@@ -186,7 +187,7 @@ function itemHtml(c) {
   ].filter(Boolean);
   return `<details class="item ${c.status}" data-i="${c.id}" ${openItems.has(c.id) ? "open" : ""}>
     <summary>
-      ${editor ? `<button class="tick ${isDone ? "" : "off"}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
+      ${editor ? `<button class="tick ${isDone ? "" : "off"}${c.id === justDone ? " pop" : ""}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
       <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${c.cost || c.budget ? `<em class="bdg money">${nf(c.cost || c.budget)} ${cs()}${c.fx ? ` <small>(${nf(c.fx.amt)} ${esc(c.fx.cur)})</small>` : ""}</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
       ${imgsOf(c)[0] ? `<button class="thumbb" data-act="viewimg" data-c="${c.id}" aria-label="عرض الصور" title="عرض الصور"><img class="thumb" src="${esc(imgsOf(c)[0])}" alt="" loading="lazy">${imgsOf(c).length > 1 ? `<i class="imgn">${imgsOf(c).length}</i>` : ""}</button>` : ""}
@@ -332,7 +333,7 @@ function tasksView() {
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
     <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div>
     <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}</h3>
-    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : `<p class="muted" style="margin:6px 0">لا توجد مهام في هذا اليوم. اكتبي ما تحتاجينه أدناه.</p>`}
+    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : emptyBox(EI.cal, "يومك فاضي", "ما فيه مهام في هذا اليوم. اكتبي أي شي تحتاجينه من الخانة تحت.")}
     ${form}`;
 }
 
@@ -428,7 +429,7 @@ function vendorsView() {
     <div class="vlist">${list.map((v) => `<div class="vcard" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}">
       <div class="vtop"><div class="vinfo"><b>${esc(v.n)}</b>${v.s ? `<em class="bdg">${esc(v.s)}</em>` : ""}${vLoc(v) ? `<span class="vnum" dir="ltr">${esc(vShow(v))}</span>` : ""}</div>
       ${editor ? `<div class="vbtns"><button class="penb" data-act="vedit" data-id="${v.id}" aria-label="تعديل">${svg(IC.pen)}</button><button class="penb delb" data-act="vdel" data-id="${v.id}" aria-label="حذف">×</button></div>` : ""}</div>
-      ${vLoc(v) ? `<div class="vact"><a class="vbtn wa" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener">${svg(ICO_WA)} واتساب</a><a class="vbtn" href="tel:+${esc(vFull(v))}">${svg(ICO_TEL)} اتصال</a></div>` : ""}</div>`).join("") || `<div class="vempty"><b>أرقام موردينك في مكان واحد</b><p>أضيفي أرقام المصففة، التصوير، القاعة، وكل من تتعاملين معهم عشان توصليلهم بضغطة واتساب أو اتصال بدون بحث.</p></div>`}</div>
+      ${vLoc(v) ? `<div class="vact"><a class="vbtn wa" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener">${svg(ICO_WA)} واتساب</a><a class="vbtn" href="tel:+${esc(vFull(v))}">${svg(ICO_TEL)} اتصال</a></div>` : ""}</div>`).join("") || emptyBox(EI.book, "أرقام موردينك في مكان واحد", "أضيفي أرقام المصففة، التصوير، القاعة، وكل من تتعاملين معهم عشان توصليلهم بضغطة واتساب أو اتصال بدون بحث.")}</div>
     <p id="vnone" class="muted" style="text-align:center;margin:20px 0" hidden>لا توجد نتيجة.</p>
     ${editor ? `<div class="addrow"><button class="btn" data-act="vadd">+ إضافة مورد</button></div>` : ""}`;
 }
@@ -477,6 +478,9 @@ function vendorDialog(v) {
   setTimeout(() => f.n.focus(), 50);
 }
 
+const emptyBox = (ico, title, text) => `<div class="vempty"><span class="eico">${ico}</span><b>${title}</b><p>${text}</p></div>`;
+const EI = { cal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>`, book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3v-12z"/><circle cx="12" cy="10" r="2.2"/><path d="M8.5 15.5c.6-1.6 1.8-2.3 3.5-2.3s2.9.7 3.5 2.3"/></svg>`, coin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.6.8-2.6 1.9 0 1.2 1 1.6 2.6 2s2.8.8 2.8 2.1c0 1.2-1.1 2-2.8 2-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.2V18"/></svg>` };
+
 function budgetView(cards) {
   const cost = (c) => Number(c.cost || c.budget) || 0;
   const spent = cards.reduce((t, c) => t + cost(c), 0);
@@ -494,7 +498,7 @@ function budgetView(cards) {
     </div>
     ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة المصروف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div>${left < 0 ? `<p class="muted" style="margin:6px 0 0;color:var(--danger)">تجاوزتِ الميزانية بمقدار ${nf(-left)} ${cs()}</p>` : ""}` : ""}
     <h2 class="vh">تفاصيل مصاريفك</h2>
-    <p class="bdesc">أي عنصر تسجّلين تكلفته في قائمة التجهيزات بيظهر تفصيله هنا تلقائيًا.</p>
+    ${rows.length ? `<p class="bdesc">أي عنصر تسجّلين تكلفته في قائمة التجهيزات بيظهر تفصيله هنا تلقائيًا.</p>` : emptyBox(EI.coin, "لسه ما فيه مصاريف", "أي عنصر تسجّلين تكلفته في قائمة التجهيزات بيظهر تفصيله هنا تلقائيًا.")}
     ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)} ${cs()}</small>` : ""}</span><b>${m(cost(c))}</b></li>`).join("")}</ul>` : ""}
 </div>`;
 }
@@ -587,7 +591,11 @@ app.addEventListener("click", (e) => {
   else if (a === "edittask") taskDialog(ev.checklist.find((k) => k.id === b.dataset.id))
   else if (a === "unlock") unlockDialog();
   else if (a === "settings") settingsDialog();
-  else if (a === "toggle") { e.preventDefault(); const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done"; persist(); render(); }
+  else if (a === "toggle") {
+    e.preventDefault(); const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done";
+    justDone = c.status === "done" ? c.id : null; persist(); render(); justDone = null;
+    if (c.status === "done") { const grp = ev.cards.filter((x) => keyOf(x) === keyOf(c)); if (grp.length > 1 && grp.every((x) => x.status === "done")) toast("خلصتِ القسم كله، ما شاء الله عليكِ"); }
+  }
   else if (a === "edit") { e.preventDefault(); cardDialog(card(b.dataset.c)); }
   else if (a === "subdel") { const c = card(b.dataset.c), s = c.subs.find((x) => x.id === b.dataset.s); confirmDlg("حذف الخطوة", `سيتم حذف الخطوة «${s?.t || ""}».`, "حذف الخطوة", () => { c.subs = c.subs.filter((x) => x.id !== b.dataset.s); persist(); }); }
   else if (a === "viewimg") { e.preventDefault(); const c = card(b.dataset.c); openDlg(`<div class="imgview">${imgsOf(c).map((u) => `<img src="${esc(u)}" alt="${esc(c.title)}">`).join("")}<div class="actions" style="margin-top:12px"><button type="button" class="btn ghost" data-close>إغلاق</button></div></div>`); }
