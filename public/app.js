@@ -503,6 +503,29 @@ function burst(el) { // احتفال بالإنجاز: حلقة + قصاصات �
   document.body.appendChild(layer);
   setTimeout(() => layer.remove(), 2000);
 }
+function bigBurst() { // فرقعة كبيرة على الصفحة كلها عند إنجاز قسم كامل
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try { navigator.vibrate?.([40, 60, 40]); } catch {}
+  const layer = document.createElement("div");
+  layer.style.cssText = "position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:130";
+  const cols = ["#c0607a", "#e8b04a", "#8fa786", "#f08aa3", "#7fb3e6", "#b79be0", "#f2d16b"];
+  const W = innerWidth, H = innerHeight;
+  const shoot = (ox, oy, n, spread) => {
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement("i"), w = 6 + Math.random() * 8, ang = -Math.PI / 2 + (Math.random() - 0.5) * spread, v = 160 + Math.random() * 360;
+      const x = Math.cos(ang) * v, y = Math.sin(ang) * v;
+      p.style.cssText = `position:absolute;left:${ox}px;top:${oy}px;width:${w}px;height:${w * (i % 2 ? 1 : 1.7)}px;background:${cols[i % cols.length]};border-radius:${i % 3 === 0 ? "50%" : "2px"}`;
+      layer.appendChild(p);
+      p.animate([
+        { transform: "translate(0,0) rotate(0)", opacity: 1, offset: 0 },
+        { transform: `translate(${x * 0.6}px,${y * 0.8}px) rotate(${i * 110}deg)`, opacity: 1, offset: 0.4 },
+        { transform: `translate(${x + (Math.random() - 0.5) * 120}px,${y + H * 0.55 + Math.random() * 160}px) rotate(${i * 260}deg)`, opacity: 0, offset: 1 },
+      ], { duration: 2200 + Math.random() * 1200, easing: "cubic-bezier(.15,.6,.3,1)", fill: "forwards", delay: Math.random() * 250 });
+    }
+  };
+  shoot(W * 0.5, H * 0.85, 60, 1.6); shoot(W * 0.12, H * 0.9, 34, 1.1); shoot(W * 0.88, H * 0.9, 34, 1.1);
+  document.body.appendChild(layer); setTimeout(() => layer.remove(), 4000);
+}
 const emptyBox = (ico, title, text) => `<div class="vempty"><span class="eico">${ico}</span><b>${title}</b><p>${text}</p></div>`;
 const EI = { cal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>`, book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3v-12z"/><circle cx="12" cy="10" r="2.2"/><path d="M8.5 15.5c.6-1.6 1.8-2.3 3.5-2.3s2.9.7 3.5 2.3"/></svg>`, coin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.6.8-2.6 1.9 0 1.2 1 1.6 2.6 2s2.8.8 2.8 2.1c0 1.2-1.1 2-2.8 2-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.2V18"/></svg>` };
 
@@ -619,7 +642,7 @@ app.addEventListener("click", (e) => {
   else if (a === "toggle") {
     e.preventDefault(); const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done";
     justDone = c.status === "done" ? c.id : null; justAt = Date.now(); persist(); render(); if (justDone) { burst(document.querySelector(".tick.pop")); setTimeout(() => { justDone = null; }, 1000); }
-    if (c.status === "done") { const grp = ev.cards.filter((x) => keyOf(x) === keyOf(c)); if (grp.length > 1 && grp.every((x) => x.status === "done")) toast("خلصتِ القسم كله، ما شاء الله عليكِ"); }
+    if (c.status === "done") { const grp = ev.cards.filter((x) => keyOf(x) === keyOf(c)); if (grp.length > 1 && grp.every((x) => x.status === "done")) setTimeout(bigBurst, 250); }
   }
   else if (a === "edit") { e.preventDefault(); cardDialog(card(b.dataset.c)); }
   else if (a === "subdel") { const c = card(b.dataset.c), s = c.subs.find((x) => x.id === b.dataset.s); confirmDlg("حذف الخطوة", `سيتم حذف الخطوة «${s?.t || ""}».`, "حذف الخطوة", () => { c.subs = c.subs.filter((x) => x.id !== b.dataset.s); persist(); }); }
