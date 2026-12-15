@@ -560,3 +560,9 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 @media (prefers-reduced-motion:reduce){.day.evd b::before{animation:none}}
 .day.evd{overflow:visible;z-index:1}
 .day.evd b::before{inset:-6px -6px -5px}
+/* اليوم المحدد: علامة صغيرة بدل المربع الكبير */
+.day.sel{background:none;outline:0;border-color:transparent}
+.day.sel:not(.evd) b{box-shadow:0 0 0 2px var(--mauve)}
+.day.sel.today:not(.evd) b{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--mauve)}
+.day.sel.evd b::after{content:"";position:absolute;left:50%;bottom:-12px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--mauve)}
+.day.sel:not(.evd) b{border-radius:50%}
