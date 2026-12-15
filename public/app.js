@@ -218,7 +218,7 @@ function itemsView(cards) {
     const cur = groups.find((x) => x.g === openSec);
     if (!cur) {
       const anyDone = cards.some((c) => c.status === "done");
-      return `${by0}${anyDone ? "" : `<p class="starthint">ابدئي بفتح أي قسم، وعلّمي كل عنصر تخلصينه بالدائرة.</p>`}<div class="seccards">${groups.map(({ g, all }) => {
+      return `${by0}${anyDone ? "" : `<p class="starthint">خذيها خطوة خطوة. افتحي أي قسم وابدئي ترتيبك.</p>`}<div class="seccards">${groups.map(({ g, all }) => {
         const d = all.filter((c) => c.status === "done").length, p = all.length ? Math.round((d / all.length) * 100) : 0;
         return `<button class="seccard" data-act="opensec" data-g="${esc(g)}"><span class="sico">${secIcon(g)}</span><b>${esc(g)}</b><span class="mini"><i style="width:${p}%"></i></span><small>${d} من ${all.length}</small></button>`;
       }).join("")}</div>${editor ? `<div class="addrow"><button class="btn" data-act="addsec">+ إضافة قسم</button></div>` : ""}`;
