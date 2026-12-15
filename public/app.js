@@ -539,7 +539,7 @@ function render() {
     ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return ev.templateId === "melka" && t ? (ev.title && ev.title !== t.label ? `<h1 class="htitle"><span class="t1">${esc(String(ev.title).replace(/^تجهيزات /, ""))}</span><span class="t2">بكل تفاصيلها</span></h1>` : `<h1 class="htitle">${esc(t.tagline)}</h1>`) : `<h1>${esc(ev.title)}</h1>${t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""}`; })()}
     <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}</div>
     <div class="count" id="count" aria-live="off"></div>
-    <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span>${pct}% منجز · ${done} من ${cards.length}</span></div>
+    <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span><b>${pct}%</b> منجز · <b>${done}</b> من ${cards.length}</span></div>
   </div></header>
   <nav class="vnav" aria-label="الأقسام"><div class="wrap">${VIEWS.map(([k, l]) => `<button data-act="view" data-k="${k}" aria-current="${view === k}">${l}</button>`).join("")}</div></nav>
   <main class="wrap vmain">${content}</main>

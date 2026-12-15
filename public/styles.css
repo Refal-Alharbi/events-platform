@@ -522,3 +522,27 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .bpage .cinp{position:relative;display:block;margin-top:6px}
 .bpage .cinp input{width:100%;box-sizing:border-box;padding-inline-end:56px}
 .bpage .cinp em{position:absolute;inset-block:0;inset-inline-end:14px;display:flex;align-items:center;font-style:normal;font-size:14px;color:var(--muted);pointer-events:none}
+/* ───── المجموعة الثانية: تحسينات الجوال ───── */
+/* 1) الأقسام بعمودين على الجوال */
+@media (max-width:599px){
+  .seccards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .seccard{padding:14px 12px;gap:6px}
+  .seccard b{font-size:16px;line-height:1.35;overflow-wrap:anywhere;text-wrap:balance}
+  .seccard .sico svg{width:26px;height:26px}
+}
+/* 2) أزرار التعديل والحذف: مساحة لمس أكبر وبينهم فاصل */
+.item>summary{gap:6px}
+.item .penb{width:40px;height:40px;padding:0}
+.item .penb svg{width:20px;height:20px}
+.item .penb.delb{margin-inline-start:12px;width:40px;height:40px;font-size:26px}
+/* 3) هيدر أقل حشوًا */
+.hero .wrap{padding-block:44px 6px}
+.hero .topbar{top:10px}
+.hero h1.htitle{margin:2px auto 6px}
+.hero h1.htitle .t1{line-height:1.2}
+.hero .date{margin-top:2px}
+.count{margin-top:10px}
+.heroprog{margin-top:8px;gap:2px}
+/* 4) نص الإنجاز أوضح */
+.heroprog span{font-size:15px;color:var(--ink)}
+.heroprog span b{font-weight:800;color:var(--mauve);font-size:16px}
