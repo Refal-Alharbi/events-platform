@@ -192,13 +192,12 @@ function itemHtml(c) {
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
       ${imgsOf(c)[0] ? `<button class="thumbb" data-act="viewimg" data-c="${c.id}" aria-label="عرض الصور" title="عرض الصور"><img class="thumb" src="${esc(imgsOf(c)[0])}" alt="" loading="lazy">${imgsOf(c).length > 1 ? `<i class="imgn">${imgsOf(c).length}</i>` : ""}</button>` : ""}
       <span class="chev" aria-hidden="true">‹</span>
-      ${editor ? `<button class="penb" data-act="edit" data-c="${c.id}" aria-label="تعديل">${svg(IC.pen)}</button>` : ""}
-      ${editor ? `<button class="penb delb" data-act="delcard" data-c="${c.id}" aria-label="حذف العنصر" title="حذف العنصر">×</button>` : ""}
     </summary>
     <div class="idet">
       ${subs}
       ${rows.map(([i, v]) => `<div class="meta">${i} ${v}</div>`).join("")}
       ${c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : ""}
+      ${editor ? `<div class="iact"><button class="ibtn" data-act="edit" data-c="${c.id}">${svg(IC.pen)} تعديل</button><button class="ibtn del" data-act="delcard" data-c="${c.id}">× حذف</button></div>` : ""}
     </div></details>`;
 }
 
