@@ -312,7 +312,7 @@ function tasksView() {
     const s = `${y}-${pad(m + 1)}-${pad(d)}`, a = byDay[s] || [];
     const chips = a.slice(0, 2).map((k) => `<em class="chip ${k.done ? "dn" : ""}" style="background:${kcolor(k)};color:${!isMelka() && k.kind !== "appt" ? "var(--ink)" : "#fff"}">${esc(k.t)}</em>`).join("");
     cells.push(`<button class="day ${s === today ? "today" : ""} ${s === selDay ? "sel" : ""} ${s === evDay ? "evd" : ""}" data-act="calday" data-d="${s}" aria-label="${esc(fmtDay(s))}${a.length ? ` — ${a.length} مهام` : ""}">
-      <b>${d}</b>${s === evDay && T ? `<i>${T.icon}</i>` : ""}${chips}${a.length > 2 ? `<small>+${a.length - 2}</small>` : ""}</button>`);
+      <b>${d}</b>${chips}${a.length > 2 ? `<small>+${a.length - 2}</small>` : ""}</button>`);
   }
   const dayItems = [...(byDay[selDay] || [])];
   if (T && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
