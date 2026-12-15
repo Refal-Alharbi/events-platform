@@ -484,7 +484,7 @@ function budgetView(cards) {
   const cap = Number(ev.budgetTotal) || 0, left = cap - spent;
   const pct = Math.min(100, Math.round((spent / (cap || spent || 1)) * 100));
   const rows = cards.filter((c) => cost(c)).sort((a, b) => cost(b) - cost(a));
-  return `<p class="bintro">حدّدي ميزانيتك، وكل تكلفة تسجلينها في تجهيزاتك تنحسب هنا تلقائيًا.</p>
+  return `<div class="bpage"><p class="bintro">حدّدي ميزانيتك، وكل تكلفة تسجلينها في تجهيزاتك تنحسب هنا تلقائيًا.</p>
     ${editor ? `<label class="f">الميزانية الكلية<input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"></label>` : ""}
     <div class="stats three" style="margin-top:14px">
       <div class="stat"><span>الميزانية الكلية</span><b>${cap ? nf(cap) : "—"}</b></div>
@@ -493,9 +493,9 @@ function budgetView(cards) {
     </div>
     ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة المصروف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div>${left < 0 ? `<p class="muted" style="margin:6px 0 0;color:var(--danger)">تجاوزتِ الميزانية بمقدار ${nf(-left)} ${cs()}</p>` : ""}` : ""}
     <h2 class="vh">تفاصيل مصاريفك</h2>
-    <p class="muted" style="margin:0 0 10px">أي عنصر تسجّلين تكلفته في قائمة التجهيزات بيظهر تفصيله هنا تلقائيًا.</p>
+    <p class="bdesc">أي عنصر تسجّلين تكلفته في قائمة التجهيزات بيظهر تفصيله هنا تلقائيًا.</p>
     ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)}</small>` : ""}</span><b>${nf(cost(c))}</b></li>`).join("")}</ul>` : ""}
-  `;
+</div>`;
 }
 
 const VIEWS = [["items", "قائمة التجهيزات"], ["tasks", "التقويم"], ["budget", "الميزانية"], ["vendors", "الموردون"]];

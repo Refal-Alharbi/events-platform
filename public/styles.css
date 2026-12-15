@@ -502,3 +502,18 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .vempty b{display:block;font-size:17px;margin-bottom:6px;color:var(--mauve)}
 .vempty p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
 .bintro{margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.7}
+/* صفحة الميزانية: خطوط وألوان متناسقة */
+.bpage{--bs:14px}
+.bpage .bintro,.bpage .bdesc{margin:0;font-size:var(--bs);line-height:1.75;color:var(--muted)}
+.bpage .bintro{margin-bottom:14px}
+.bpage .bdesc{margin-bottom:12px}
+.bpage label.f{font-size:var(--bs);color:var(--muted)}
+.bpage label.f input{font-size:16px;color:var(--ink);font-family:var(--body)}
+.bpage .stats.three{align-items:stretch}
+.bpage .stat{align-content:space-between;gap:6px;text-align:start}
+.bpage .stat span{font-size:var(--bs);line-height:1.4;color:var(--muted)}
+.bpage .stats.three .stat b{font-size:22px;line-height:1.2}
+.bpage .vh{font-size:20px;margin:26px 0 6px;color:var(--mauve)}
+.bpage .check li{font-size:15px;color:var(--ink)}
+.bpage .check li b{font-family:var(--display);font-size:18px;color:var(--mauve)}
+.bpage .check small{font-size:13px;color:var(--muted)}
