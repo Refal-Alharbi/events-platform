@@ -6,7 +6,7 @@ import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme }
 const app = $("#app");
 const dlg = $("#dlg");
 const id = new URLSearchParams(location.search).get("id") || location.hash.slice(1) || (demoMode ? "ev_demo" : null);
-let justDone = null;
+let justDone = null, justAt = 0;
 let ev = null, editor = false, filter = "all", timer = null, saveT = null;
 
 /* ───────── شاشات الحالة ───────── */
@@ -187,7 +187,7 @@ function itemHtml(c) {
   ].filter(Boolean);
   return `<details class="item ${c.status}" data-i="${c.id}" ${openItems.has(c.id) ? "open" : ""}>
     <summary>
-      ${editor ? `<button class="tick ${isDone ? "" : "off"}${c.id === justDone ? " pop" : ""}" data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
+      ${editor ? `<button class="tick ${isDone ? "" : "off"}${c.id === justDone ? " pop" : ""}"${c.id === justDone ? ` style="animation-delay:-${Date.now() - justAt}ms"` : ""} data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
       <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${c.cost || c.budget ? `<em class="bdg money">${nf(c.cost || c.budget)} ${cs()}${c.fx ? ` <small>(${nf(c.fx.amt)} ${esc(c.fx.cur)})</small>` : ""}</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
       ${imgsOf(c)[0] ? `<button class="thumbb" data-act="viewimg" data-c="${c.id}" aria-label="عرض الصور" title="عرض الصور"><img class="thumb" src="${esc(imgsOf(c)[0])}" alt="" loading="lazy">${imgsOf(c).length > 1 ? `<i class="imgn">${imgsOf(c).length}</i>` : ""}</button>` : ""}
@@ -478,19 +478,37 @@ function vendorDialog(v) {
   setTimeout(() => f.n.focus(), 50);
 }
 
-function burst(el) { // فرقعة ألوان صغيرة حول علامة الإنجاز (طبقة مستقلة عن إعادة الرسم)
+const CHEERS = ["أحسنتِ!", "ما شاء الله!", "إنجاز جديد!", "تمام، كمّلي!"];
+function burst(el) { // احتفال بالإنجاز: حلقة + قصاصات تتساقط + كلمة تشجيع (طبقة مستقلة عن إعادة الرسم)
   if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try { navigator.vibrate?.(30); } catch {}
   const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const layer = document.createElement("div");
   layer.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;width:0;height:0;pointer-events:none;z-index:120`;
-  const cols = ["#c0607a", "#e8b04a", "#8fa786", "#f08aa3", "#7fb3e6"];
-  for (let i = 0; i < 14; i++) {
-    const p = document.createElement("i"), ang = (i / 14) * Math.PI * 2 + Math.random() * 0.4, d = 30 + Math.random() * 20;
-    p.style.cssText = `position:absolute;left:-3px;top:-3px;width:6px;height:6px;background:${cols[i % cols.length]};border-radius:${i % 3 === 0 ? "2px" : "50%"}`;
+  const cols = ["#c0607a", "#e8b04a", "#8fa786", "#f08aa3", "#7fb3e6", "#b79be0"];
+  const ring = document.createElement("i");
+  ring.style.cssText = "position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:3px solid #c0607a;box-sizing:border-box";
+  layer.appendChild(ring);
+  ring.animate([{ transform: "scale(.6)", opacity: .9 }, { transform: "scale(3.2)", opacity: 0 }], { duration: 900, easing: "ease-out", fill: "forwards" });
+  for (let i = 0; i < 26; i++) {
+    const p = document.createElement("i"), ang = (i / 26) * Math.PI * 2 + Math.random() * 0.5, d = 38 + Math.random() * 44;
+    const x = Math.cos(ang) * d, y = Math.sin(ang) * d, w = 5 + Math.random() * 5, drift = (Math.random() - 0.5) * 30;
+    p.style.cssText = `position:absolute;left:${-w / 2}px;top:${-w / 2}px;width:${w}px;height:${w * (i % 2 ? 1 : 1.6)}px;background:${cols[i % cols.length]};border-radius:${i % 3 === 0 ? "50%" : "2px"}`;
     layer.appendChild(p);
-    p.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(ang) * d}px,${Math.sin(ang) * d}px) scale(.25) rotate(${i * 40}deg)`, opacity: 0 }], { duration: 800, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" });
+    p.animate([
+      { transform: "translate(0,0) rotate(0) scale(.4)", opacity: 1, offset: 0 },
+      { transform: `translate(${x}px,${y}px) rotate(${i * 70}deg) scale(1)`, opacity: 1, offset: 0.35 },
+      { transform: `translate(${x + drift}px,${y + 70 + Math.random() * 40}px) rotate(${i * 160}deg) scale(.7)`, opacity: 0, offset: 1 },
+    ], { duration: 1500 + Math.random() * 400, easing: "cubic-bezier(.2,.6,.3,1)", fill: "forwards" });
   }
-  document.body.appendChild(layer); setTimeout(() => layer.remove(), 900);
+  const msg = document.createElement("div");
+  msg.textContent = CHEERS[Math.floor(Math.random() * CHEERS.length)];
+  msg.style.cssText = "position:absolute;left:0;top:-34px;transform:translateX(-50%);white-space:nowrap;background:#c0607a;color:#fffdf9;font-weight:700;font-size:14px;padding:5px 14px;border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.18)";
+  layer.appendChild(msg);
+  document.body.appendChild(layer);
+  { const mw = msg.getBoundingClientRect().width; msg.style.left = Math.round(Math.max(8 + mw / 2 - cx, Math.min(innerWidth - 8 - mw / 2 - cx, 0))) + "px"; }
+  msg.animate([{ transform: "translate(-50%,10px) scale(.7)", opacity: 0 }, { transform: "translate(-50%,-4px) scale(1.05)", opacity: 1, offset: 0.25 }, { transform: "translate(-50%,-12px) scale(1)", opacity: 1, offset: 0.75 }, { transform: "translate(-50%,-26px) scale(.95)", opacity: 0 }], { duration: 1700, easing: "ease-out", fill: "forwards" });
+  setTimeout(() => layer.remove(), 2000);
 }
 const emptyBox = (ico, title, text) => `<div class="vempty"><span class="eico">${ico}</span><b>${title}</b><p>${text}</p></div>`;
 const EI = { cal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>`, book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3v-12z"/><circle cx="12" cy="10" r="2.2"/><path d="M8.5 15.5c.6-1.6 1.8-2.3 3.5-2.3s2.9.7 3.5 2.3"/></svg>`, coin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.6.8-2.6 1.9 0 1.2 1 1.6 2.6 2s2.8.8 2.8 2.1c0 1.2-1.1 2-2.8 2-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.2V18"/></svg>` };
@@ -607,7 +625,7 @@ app.addEventListener("click", (e) => {
   else if (a === "settings") settingsDialog();
   else if (a === "toggle") {
     e.preventDefault(); const c = card(b.dataset.c); c.status = c.status === "done" ? "todo" : "done";
-    justDone = c.status === "done" ? c.id : null; persist(); render(); burst(document.querySelector(".tick.pop")); justDone = null;
+    justDone = c.status === "done" ? c.id : null; justAt = Date.now(); persist(); render(); if (justDone) { burst(document.querySelector(".tick.pop")); setTimeout(() => { justDone = null; }, 1000); }
     if (c.status === "done") { const grp = ev.cards.filter((x) => keyOf(x) === keyOf(c)); if (grp.length > 1 && grp.every((x) => x.status === "done")) toast("خلصتِ القسم كله، ما شاء الله عليكِ"); }
   }
   else if (a === "edit") { e.preventDefault(); cardDialog(card(b.dataset.c)); }
