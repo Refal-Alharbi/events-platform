@@ -333,7 +333,7 @@ function tasksView() {
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
     <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div>
     <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}</h3>
-    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : emptyBox(EI.cal, "يومك فاضي", "ما فيه مهام في هذا اليوم. اكتبي أي شي تحتاجينه من الخانة تحت.")}
+    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : emptyBox(EI.cal, "يوم هادئ بدون مواعيد", "ما عندك مهام مسجلة لهذا اليوم، تقدري تضيفين أي موعد أو مهمة من الخانة بالأسفل.")}
     ${form}`;
 }
 
@@ -478,8 +478,7 @@ function vendorDialog(v) {
   setTimeout(() => f.n.focus(), 50);
 }
 
-const CHEERS = ["أحسنتِ!", "ما شاء الله!", "إنجاز جديد!", "تمام، كمّلي!"];
-function burst(el) { // احتفال بالإنجاز: حلقة + قصاصات تتساقط + كلمة تشجيع (طبقة مستقلة عن إعادة الرسم)
+function burst(el) { // احتفال بالإنجاز: حلقة + قصاصات تتساقط (طبقة مستقلة عن إعادة الرسم)
   if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   try { navigator.vibrate?.(30); } catch {}
   const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -501,13 +500,7 @@ function burst(el) { // احتفال بالإنجاز: حلقة + قصاصات �
       { transform: `translate(${x + drift}px,${y + 70 + Math.random() * 40}px) rotate(${i * 160}deg) scale(.7)`, opacity: 0, offset: 1 },
     ], { duration: 1500 + Math.random() * 400, easing: "cubic-bezier(.2,.6,.3,1)", fill: "forwards" });
   }
-  const msg = document.createElement("div");
-  msg.textContent = CHEERS[Math.floor(Math.random() * CHEERS.length)];
-  msg.style.cssText = "position:absolute;left:0;top:-34px;transform:translateX(-50%);white-space:nowrap;background:#c0607a;color:#fffdf9;font-weight:700;font-size:14px;padding:5px 14px;border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.18)";
-  layer.appendChild(msg);
   document.body.appendChild(layer);
-  { const mw = msg.getBoundingClientRect().width; msg.style.left = Math.round(Math.max(8 + mw / 2 - cx, Math.min(innerWidth - 8 - mw / 2 - cx, 0))) + "px"; }
-  msg.animate([{ transform: "translate(-50%,10px) scale(.7)", opacity: 0 }, { transform: "translate(-50%,-4px) scale(1.05)", opacity: 1, offset: 0.25 }, { transform: "translate(-50%,-12px) scale(1)", opacity: 1, offset: 0.75 }, { transform: "translate(-50%,-26px) scale(.95)", opacity: 0 }], { duration: 1700, easing: "ease-out", fill: "forwards" });
   setTimeout(() => layer.remove(), 2000);
 }
 const emptyBox = (ico, title, text) => `<div class="vempty"><span class="eico">${ico}</span><b>${title}</b><p>${text}</p></div>`;
@@ -530,7 +523,7 @@ function budgetView(cards) {
     </div>
     ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة المصروف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div>${left < 0 ? `<p class="muted" style="margin:6px 0 0;color:var(--danger)">تجاوزتِ الميزانية بمقدار ${nf(-left)} ${cs()}</p>` : ""}` : ""}
     <h2 class="vh">تفاصيل مصاريفك</h2>
-    ${rows.length ? `<p class="bdesc">أي عنصر تسجّلين تكلفته في قائمة التجهيزات بيظهر تفصيله هنا تلقائيًا.</p>` : emptyBox(EI.coin, "لسه ما فيه مصاريف", "أي عنصر تسجّلين تكلفته في قائمة التجهيزات بيظهر تفصيله هنا تلقائيًا.")}
+    ${rows.length ? `<p class="bdesc">أي عنصر تسجّلين تكلفته في قائمة التجهيزات بيظهر تفصيله هنا تلقائيًا.</p>` : emptyBox(EI.coin, "لسه ما سجلتِ أي مصاريف", "كل تكلفة تضيفينها في قائمة التجهيزات تظهر وتنحسب هنا تلقائيًا.")}
     ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)} ${cs()}</small>` : ""}</span><b>${m(cost(c))}</b></li>`).join("")}</ul>` : ""}
 </div>`;
 }
