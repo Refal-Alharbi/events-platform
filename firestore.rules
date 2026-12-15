@@ -32,6 +32,16 @@ service cloud.firestore {
             && request.resource.data.expiresAt >= request.time + duration.value(resource.data.days, 'd') - duration.value(10, 'm')
             && request.resource.data.expiresAt <= request.time + duration.value(resource.data.days, 'd') + duration.value(10, 'm')
           )
+          // ربط الانتهاء بموعد المناسبة: بعدها بـ 7 أيام، وبحد أقصى 365 يومًا من أول فتح
+          || (
+            resource.data.get('activatedAt', null) != null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eventAt', 'expiresAt'])
+            && request.resource.data.expiresAt <= resource.data.activatedAt + duration.value(365, 'd')
+            && (
+              request.resource.data.expiresAt <= request.resource.data.eventAt + duration.value(7, 'd') + duration.value(1, 'm')
+              || request.resource.data.expiresAt <= request.time + duration.value(7, 'd') + duration.value(10, 'm')
+            )
+          )
         )
       );
 

@@ -1,4 +1,4 @@
-import { store, demoMode } from "./store.js?v=20261216e";
+import { store, demoMode } from "./store.js?v=20261216f";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
 import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS, LIGHT_IDS } from "./templates.js";
 import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme } from "./fields.js";
@@ -138,9 +138,13 @@ function setupScreen() {
     const bride = String(f.get("bride") || "").trim();
     Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date") + "T00:00", theme: readTheme(f), setupDone: true, ...instantiate(tpl) });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
+    syncExpiry();
     render();
   });
 }
+// يربط انتهاء الرابط بموعد المناسبة كلما تغيّر التاريخ
+let lastSched = "";
+const syncExpiry = () => { if (!ev.eventDate || ev.eventDate === lastSched) return; lastSched = ev.eventDate; store.scheduleExpiry(id, ev.eventDate).catch(() => { lastSched = ""; }); };
 const pickSaved = () => ({ templateId: ev.templateId || "",
   title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0, currency: ev.currency || "SAR",
   address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
@@ -613,7 +617,7 @@ function updateCount() {
 function persist() {
   clearTimeout(saveT);
   saveT = setTimeout(() => {
-    store.saveEvent(id, pickSaved()).catch(() => toast("تعذر الحفظ — تحققي من الاتصال"));
+    store.saveEvent(id, pickSaved()).then(syncExpiry).catch(() => toast("تعذر الحفظ — تحققي من الاتصال"));
   }, 350);
 }
 const card = (cid) => ev.cards.find((c) => c.id === cid);

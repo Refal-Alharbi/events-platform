@@ -39,10 +39,9 @@ async function dashboard() {
 
   <section class="panel"><h2 style="font-family:var(--display);margin:0;color:var(--mauve)">روابط جاهزة للبيع (سلة)</h2>
     <p style="font-size:18px;margin:8px 0">المتبقي غير المستخدم: <b id="left">${unused.length}</b></p>
-    <p class="muted" style="margin:0 0 8px">تبدأ مدة الاشتراك من أول فتح للرابط، لا من وقت التوليد.</p>
+    <p class="muted" style="margin:0 0 8px">تبدأ المدة من أول فتح للرابط، وبعد ما تدخل العروسة موعد مناسبتها ينتهي رابطها بعده بـ 7 أيام (سقف 12 شهرًا من أول فتح). قبل إدخال الموعد لها مهلة 30 يومًا.</p>
     <form id="bf"><div class="row2">
       <label class="f">عدد الروابط<input type="number" name="n" value="50" min="1" max="500" required></label>
-      <label class="f">مدة الاشتراك بعد أول استخدام (يوم)<input type="number" name="days" value="30" min="1" required></label>
     </div><div class="actions"><button class="btn">توليد وتنزيل ملف CSV</button>
     <button class="btn ghost" type="button" id="dl" ${unused.length ? "" : "disabled"}>تنزيل غير المستخدمة (${unused.length})</button></div></form>
     <p id="bmsg" class="muted"></p></section>
@@ -77,7 +76,7 @@ async function dashboard() {
   };
   $("#dl").onclick = () => csv(unused);
   $("#bf").onsubmit = async (e) => {
-    e.preventDefault(); const f = new FormData(e.target); const n = Math.min(500, Number(f.get("n"))), days = Number(f.get("days"));
+    e.preventDefault(); const f = new FormData(e.target); const n = Math.min(500, Number(f.get("n"))), days = 30; // مهلة إكمال البيانات قبل إدخال موعد المناسبة
     const btn = e.target.querySelector(".btn"); btn.disabled = true;
     const batch = new Date().toISOString().slice(0, 10), made = [];
     try {
