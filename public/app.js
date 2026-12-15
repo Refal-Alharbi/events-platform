@@ -428,7 +428,7 @@ function vendorsView() {
     <div class="vlist">${list.map((v) => `<div class="vcard" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}">
       <div class="vtop"><div class="vinfo"><b>${esc(v.n)}</b>${v.s ? `<em class="bdg">${esc(v.s)}</em>` : ""}${vLoc(v) ? `<span class="vnum" dir="ltr">${esc(vShow(v))}</span>` : ""}</div>
       ${editor ? `<div class="vbtns"><button class="penb" data-act="vedit" data-id="${v.id}" aria-label="تعديل">${svg(IC.pen)}</button><button class="penb delb" data-act="vdel" data-id="${v.id}" aria-label="حذف">×</button></div>` : ""}</div>
-      ${vLoc(v) ? `<div class="vact"><a class="vbtn wa" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener">${svg(ICO_WA)} واتساب</a><a class="vbtn" href="tel:+${esc(vFull(v))}">${svg(ICO_TEL)} اتصال</a></div>` : ""}</div>`).join("") || `<div class="vempty"><b>سجّلي موردينكِ هنا</b><p>المصففة، المصوّرة، القاعة... كلهم في مكان واحد، وتتواصلين معهم بضغطة واتساب أو اتصال.</p></div>`}</div>
+      ${vLoc(v) ? `<div class="vact"><a class="vbtn wa" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener">${svg(ICO_WA)} واتساب</a><a class="vbtn" href="tel:+${esc(vFull(v))}">${svg(ICO_TEL)} اتصال</a></div>` : ""}</div>`).join("") || `<div class="vempty"><b>أرقام موردينك في مكان واحد</b><p>أضيفي أرقام المصففة، التصوير، القاعة، وكل من تتعاملين معهم عشان توصليلهم بضغطة واتساب أو اتصال بدون بحث.</p></div>`}</div>
     <p id="vnone" class="muted" style="text-align:center;margin:20px 0" hidden>لا توجد نتيجة.</p>
     ${editor ? `<div class="addrow"><button class="btn" data-act="vadd">+ إضافة مورد</button></div>` : ""}`;
 }
