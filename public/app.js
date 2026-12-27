@@ -412,33 +412,48 @@ function floatLists(form) {
 }
 
 const CLOCK = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+// عجلة الوقت: ثلاثة أعمدة تنسحب فوق وتحت
+const WH = 40; // ارتفاع السطر
 function timeField(v) {
-  const btn = (g, val, label) => `<button type="button" data-${g}="${val}" aria-pressed="false">${label}</button>`;
+  const col = (name, label, items) => `<div class="wcol" data-col="${name}" tabindex="0" role="listbox" aria-label="${label}">${items.map(([val, t]) => `<span role="option" data-v="${val}">${t}</span>`).join("")}</div>`;
   return `<div class="f"><span>الوقت (اختياري)</span><input type="hidden" name="time" value="${esc(v)}">
     <details class="catdd tmdd"><summary><b class="${v ? "" : "none"}">${v ? esc(fmtTime(v)) : "بدون وقت"}</b>${CLOCK}</summary><div class="ddlist">
-      <div class="tmseg">${btn("p", 0, "صباحًا")}${btn("p", 12, "مساءً")}</div>
-      <small>الساعة</small><div class="tmgrid">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => btn("h", h, h)).join("")}</div>
-      <small>الدقيقة</small><div class="tmgrid">${[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => btn("m", m, pad(m))).join("")}</div>
+      <div class="wheel">${col("p", "صباحًا أو مساءً", [[0, "صباحًا"], [12, "مساءً"]])}${col("h", "الساعة", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => [h, h]))}<em>:</em>${col("m", "الدقيقة", [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => [m, pad(m)]))}</div>
       <div class="tmfoot"><button type="button" class="tmclear">بدون وقت</button><button type="button" class="tmdone">تم</button></div>
     </div></details></div>`;
 }
 function bindTime(form) {
   const d = form.querySelector(".tmdd"), input = form.querySelector("[name=time]"), out = d.querySelector("summary b");
-  let [H, M] = input.value ? input.value.split(":").map(Number) : [null, 0];
-  let p = H === null || H >= 12 ? 12 : 0, h = H === null ? null : H % 12 || 12;
-  const paint = () => {
-    input.value = h === null ? "" : `${pad((h % 12) + p)}:${pad(M)}`;
-    out.textContent = input.value ? fmtTime(input.value) : "بدون وقت"; out.classList.toggle("none", !input.value);
-    d.querySelectorAll("[data-p]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.p === p));
-    d.querySelectorAll("[data-h]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.h === h));
-    d.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", h !== null && +b.dataset.m === M));
+  const cols = [...d.querySelectorAll(".wcol")];
+  let touched = false;
+  const picked = (c) => c.children[Math.max(0, Math.min(c.children.length - 1, Math.round(c.scrollTop / WH)))];
+  const mark = () => cols.forEach((c) => [...c.children].forEach((x) => x.setAttribute("aria-selected", x === picked(c))));
+  const show = () => { out.textContent = input.value ? fmtTime(input.value) : "بدون وقت"; out.classList.toggle("none", !input.value); };
+  const commit = () => {
+    const v = Object.fromEntries(cols.map((c) => [c.dataset.col, +picked(c).dataset.v]));
+    input.value = `${pad((v.h % 12) + v.p)}:${pad(v.m)}`; show();
   };
-  d.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { p = +b.dataset.p; paint(); }));
-  d.querySelectorAll("[data-h]").forEach((b) => (b.onclick = () => { h = +b.dataset.h; paint(); }));
-  d.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { M = +b.dataset.m; if (h === null) h = 12; paint(); }));
-  d.querySelector(".tmclear").onclick = () => { h = null; M = 0; paint(); d.open = false; };
-  d.querySelector(".tmdone").onclick = () => (d.open = false);
-  paint();
+  cols.forEach((c) => {
+    ["pointerdown", "touchstart", "wheel", "keydown"].forEach((t) => c.addEventListener(t, () => (touched = true), { passive: true }));
+    c.addEventListener("scroll", () => { mark(); if (touched) commit(); }, { passive: true });
+    c.addEventListener("click", (e) => {
+      const i = [...c.children].indexOf(e.target); if (i < 0) return;
+      touched = true; c.scrollTo({ top: i * WH, behavior: "smooth" });
+      c.scrollTop === i * WH && commit();
+    });
+  });
+  // لما تنفتح تقف العجلة على الوقت المختار (أو 4:00 م)
+  d.addEventListener("toggle", () => {
+    if (!d.open) return;
+    touched = false;
+    const [H, M] = (input.value || "16:00").split(":").map(Number);
+    const at = { p: H >= 12 ? 12 : 0, h: H % 12 || 12, m: M - (M % 5) };
+    cols.forEach((c) => (c.scrollTop = WH * [...c.children].findIndex((x) => +x.dataset.v === at[c.dataset.col])));
+    mark();
+  });
+  d.querySelector(".tmclear").onclick = () => { touched = false; input.value = ""; show(); d.open = false; };
+  d.querySelector(".tmdone").onclick = () => { commit(); d.open = false; };
+  show();
 }
 
 // draft يحفظ اللي كتبته لو راحت تضيف تصنيف ورجعت
