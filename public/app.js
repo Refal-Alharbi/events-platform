@@ -885,21 +885,32 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const played = (anim, ms) => Promise.race([anim.finished.catch(() => {}), new Promise((r) => setTimeout(r, ms + 120))]);
 let sliding = false;
 // side: الجهة التي تخرج إليها الصفحة الحالية (1 يمين، -1 يسار). الأقسام مرتبة من اليمين لليسار
+// القديمة تطلع والجديدة تدخل في نفس اللحظة، فما فيه فراغ ولا انتظار
 async function goView(k, from = 0) {
   const keys = VIEWS.map((x) => x[0]), i = keys.indexOf(view), n = keys.indexOf(k);
   if (sliding || n < 0 || n === i) return;
-  const side = n > i ? 1 : -1, main = () => app.querySelector(".vmain");
-  const wide = innerWidth >= 900, off = wide ? 60 : innerWidth * .22, t1 = 90, t2 = 220;
-  sliding = true;
-  if (!calm() && main()) {
-    await played(main().animate([{ transform: `translateX(${from}px)`, opacity: 1 - Math.min(Math.abs(from) / 500, .5) }, { transform: `translateX(${side * off}px)`, opacity: 0 }], { duration: t1, easing: "ease-in", fill: "forwards" }), t1);
+  const side = n > i ? 1 : -1, main = () => app.querySelector(".vmain"), old = main();
+  let ghost = null, box = null;
+  if (!calm() && old) {
+    old.style.transform = old.style.opacity = "";
+    box = old.getBoundingClientRect();
+    ghost = old.cloneNode(true);
+    ghost.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.style.cssText = `position:fixed;top:${box.top}px;left:${box.left}px;width:${box.width}px;margin:0;pointer-events:none;z-index:1`;
   }
+  sliding = true;
   view = k; if (view === "items") openSec = null;
   const y = window.scrollY; render();
-  const nav = app.querySelector(".vnav"), top = app.querySelector("header.hero")?.offsetHeight ?? nav?.offsetTop ?? 0;
+  const top = app.querySelector("header.hero")?.offsetHeight ?? 0;
   window.scrollTo(0, Math.min(y, top));
-  if (!calm() && main()) {
-    await played(main().animate([{ transform: `translateX(${-side * off}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: t2, easing: "cubic-bezier(.22,.61,.36,1)" }), t2);
+  if (ghost && main()) {
+    document.body.appendChild(ghost);
+    const w = innerWidth, ms = 420, opt = { duration: ms, easing: "cubic-bezier(.33,.9,.35,1)", fill: "both" };
+    const out = ghost.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${side * w}px)` }], opt);
+    const inn = main().animate([{ transform: `translateX(${from - side * w}px)` }, { transform: "translateX(0)" }], opt);
+    await Promise.all([played(out, ms), played(inn, ms)]);
+    ghost.remove(); inn.cancel();
   }
   sliding = false;
 }
@@ -909,7 +920,7 @@ async function goView(k, from = 0) {
   const main = () => app.querySelector(".vmain");
   const rest = () => { const m = main(); if (!m || !m.style.transform) return; const from = { transform: m.style.transform, opacity: m.style.opacity }; m.style.transform = m.style.opacity = ""; m.animate([from, { transform: "none", opacity: 1 }], { duration: 260, easing: "ease-out" }); };
   const near = (d) => { const keys = VIEWS.map((x) => x[0]); return keys[keys.indexOf(view) + (d > 0 ? 1 : -1)]; };
-  const follow = (d, ratio) => { const m = main(), move = d * (near(d) ? ratio : .12); if (m && !calm()) { m.style.transform = `translateX(${move}px)`; m.style.opacity = String(1 - Math.min(Math.abs(move) / 500, .5)); } return move; };
+  const follow = (d, ratio) => { const m = main(), move = d * (near(d) ? ratio : .12); if (m && !calm()) { m.style.transform = `translateX(${move}px)`; } return move; };
   const track = (d) => { dx = d; if (Math.abs(d) > Math.abs(peak)) peak = d; };
   const back = () => Math.abs(peak - dx) > 18; // رجّعتي = هوّنتي
   // الإصبع على الجوال والماوس على الكمبيوتر يمشون بنفس الطريقة
@@ -917,13 +928,13 @@ async function goView(k, from = 0) {
   const moveTo = (x, y) => {
     const mx = x - sx, my = y - sy;
     if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return false; axis = Math.abs(mx) > Math.abs(my) * 1.2 ? "x" : "y"; if (axis === "y") { ok = false; return false; } }
-    track(mx); follow(dx, .8); return true;
+    track(mx); follow(dx, 1); return true;
   };
   const end = () => {
     if (!ok) return; ok = false;
     if (axis !== "x") return;
     const k = near(dx), flick = Math.abs(dx) > 40 && Math.abs(dx) / (Date.now() - st || 1) > .45;
-    if (k && !back() && (Math.abs(dx) > (byMouse ? 90 : Math.min(110, innerWidth * .24)) || flick)) goView(k, dx * .8); else rest();
+    if (k && !back() && (Math.abs(dx) > (byMouse ? 90 : Math.min(110, innerWidth * .24)) || flick)) goView(k, dx); else rest();
   };
   const cancel = () => { ok = false; rest(); };
 
