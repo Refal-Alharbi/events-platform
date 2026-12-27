@@ -830,3 +830,16 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 }
 @keyframes sheetup{from{transform:translateY(40%);opacity:.4}}
 @media (prefers-reduced-motion:reduce){dialog[open]:has(.sheet){animation:none}}
+
+/* اختيار الوقت */
+.tmdd summary b.none{color:var(--muted)}
+.tmdd summary svg{color:var(--mauve);flex:none}
+.tmdd .ddlist{padding:10px 12px}
+.tmdd small{display:block;margin:10px 2px 6px;font-size:12.5px;color:var(--muted)}
+.tmdd button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 0;font-size:15px}
+.tmdd button[aria-pressed=true]{background:var(--mauve);border-color:var(--mauve);color:#fffdf9;font-weight:700}
+.tmseg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tmgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.tmfoot{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.tmdd .tmfoot button{padding:8px 18px;border-radius:99px}
+.tmdd .tmfoot .tmdone{background:var(--mauve);border-color:var(--mauve);color:#fffdf9;font-weight:700;flex:1}

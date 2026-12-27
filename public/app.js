@@ -394,38 +394,73 @@ function newSecDialog(editName) {
 
 const sheetHead = (title, sub) => `<div class="shd"><div><h3>${title}</h3>${sub ? `<small>${sub}</small>` : ""}</div><button type="button" class="x" data-close aria-label="إغلاق">×</button></div>`;
 
+// القوائم تطفو فوق النافذة: ما تكبّرها ولا تحركها
+function floatLists(form) {
+  const all = [...form.querySelectorAll(".catdd")];
+  all.forEach((d) => d.addEventListener("toggle", () => {
+    if (!d.open) return;
+    all.forEach((x) => x !== d && (x.open = false));
+    const list = d.querySelector(".ddlist"), r = d.querySelector("summary").getBoundingClientRect();
+    list.style.maxHeight = "";
+    Object.assign(list.style, { left: r.left + "px", width: r.width + "px" });
+    const h = list.scrollHeight + 2, below = innerHeight - r.bottom - 12, above = r.top - 12;
+    const up = h > below && above > below, max = Math.min(h, up ? above : below);
+    Object.assign(list.style, { maxHeight: max + "px", top: (up ? r.top - max - 6 : r.bottom + 6) + "px" });
+  }));
+  form.addEventListener("click", (e) => all.forEach((d) => !d.contains(e.target) && (d.open = false)));
+  dlg.onscroll = () => all.forEach((d) => (d.open = false));
+}
+
+const CLOCK = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+function timeField(v) {
+  const btn = (g, val, label) => `<button type="button" data-${g}="${val}" aria-pressed="false">${label}</button>`;
+  return `<div class="f"><span>الوقت (اختياري)</span><input type="hidden" name="time" value="${esc(v)}">
+    <details class="catdd tmdd"><summary><b class="${v ? "" : "none"}">${v ? esc(fmtTime(v)) : "بدون وقت"}</b>${CLOCK}</summary><div class="ddlist">
+      <div class="tmseg">${btn("p", 0, "صباحًا")}${btn("p", 12, "مساءً")}</div>
+      <small>الساعة</small><div class="tmgrid">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => btn("h", h, h)).join("")}</div>
+      <small>الدقيقة</small><div class="tmgrid">${[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => btn("m", m, pad(m))).join("")}</div>
+      <div class="tmfoot"><button type="button" class="tmclear">بدون وقت</button><button type="button" class="tmdone">تم</button></div>
+    </div></details></div>`;
+}
+function bindTime(form) {
+  const d = form.querySelector(".tmdd"), input = form.querySelector("[name=time]"), out = d.querySelector("summary b");
+  let [H, M] = input.value ? input.value.split(":").map(Number) : [null, 0];
+  let p = H === null || H >= 12 ? 12 : 0, h = H === null ? null : H % 12 || 12;
+  const paint = () => {
+    input.value = h === null ? "" : `${pad((h % 12) + p)}:${pad(M)}`;
+    out.textContent = input.value ? fmtTime(input.value) : "بدون وقت"; out.classList.toggle("none", !input.value);
+    d.querySelectorAll("[data-p]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.p === p));
+    d.querySelectorAll("[data-h]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.h === h));
+    d.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", h !== null && +b.dataset.m === M));
+  };
+  d.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => { p = +b.dataset.p; paint(); }));
+  d.querySelectorAll("[data-h]").forEach((b) => (b.onclick = () => { h = +b.dataset.h; paint(); }));
+  d.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { M = +b.dataset.m; if (h === null) h = 12; paint(); }));
+  d.querySelector(".tmclear").onclick = () => { h = null; M = 0; paint(); d.open = false; };
+  d.querySelector(".tmdone").onclick = () => (d.open = false);
+  paint();
+}
+
 // draft يحفظ اللي كتبته لو راحت تضيف تصنيف ورجعت
 function addTaskDialog(draft = { t: "", time: "", cat: "rem", kind: "task" }) {
   const date = selDay;
   const cur = allCats().find((c) => c.id === draft.cat) || CATS[5];
-  const cats = isMelka() ? `<div class="f"><span>التصنيف</span><details class="catdd"><summary style="--c:${cur.c}"><i></i><b>${esc(cur.n)}</b><em aria-hidden="true"></em></summary><div class="ddlist">${allCats().map((c) => `<span class="cch" style="--c:${c.c}"><label><input type="radio" name="cat" value="${c.id}" ${draft.cat === c.id ? "checked" : ""}><i></i>${esc(c.n)}</label>${c.id.startsWith("c_") ? `<button type="button" data-del="${c.id}" aria-label="حذف التصنيف ${esc(c.n)}">×</button>` : ""}</span>`).join("")}<button type="button" class="cnew">➕ تصنيف جديد</button></div></details></div>` : catFields(draft);
+  const cats = isMelka() ? `<div class="f"><span>التصنيف</span><details class="catdd catpk"><summary style="--c:${cur.c}"><i></i><b>${esc(cur.n)}</b><em aria-hidden="true"></em></summary><div class="ddlist">${allCats().map((c) => `<span class="cch" style="--c:${c.c}"><label><input type="radio" name="cat" value="${c.id}" ${draft.cat === c.id ? "checked" : ""}><i></i>${esc(c.n)}</label>${c.id.startsWith("c_") ? `<button type="button" data-del="${c.id}" aria-label="حذف التصنيف ${esc(c.n)}">×</button>` : ""}</span>`).join("")}<button type="button" class="cnew">➕ تصنيف جديد</button></div></details></div>` : catFields(draft);
   openDlg(`<form method="dialog" id="af" class="sheet">${sheetHead("موعد جديد", esc(fmtDay(date)))}
     <label class="f">وش الموعد؟<input type="text" name="t" value="${esc(draft.t)}" placeholder="مثال: تجربة الشعر" required></label>
     ${cats}
-    <label class="f">الوقت (اختياري)<input type="time" name="time" value="${esc(draft.time)}"></label>
+    ${timeField(draft.time)}
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn main">إضافة الموعد</button></div></form>`);
   const form = $("#af");
   const read = () => { const f = new FormData(form); return { t: f.get("t"), time: f.get("time"), cat: f.get("cat") || "rem", kind: f.get("kind") || "task" }; };
   // اختيار تصنيف يحدّث الخانة ويقفل القائمة
-  const dd = form.querySelector(".catdd");
-  form.querySelectorAll(".ddlist [name=cat]").forEach((r) => r.addEventListener("click", () => {
+  const dd = form.querySelector(".catpk");
+  form.querySelectorAll(".catpk [name=cat]").forEach((r) => r.addEventListener("click", () => {
     const c = allCats().find((x) => x.id === r.value), sum = dd.querySelector("summary");
     sum.style.setProperty("--c", c.c); sum.querySelector("b").textContent = c.n; dd.open = false;
   }));
-  // القائمة تطفو فوق النافذة: ما تكبّرها ولا تحركها
-  if (dd) {
-    const list = dd.querySelector(".ddlist");
-    dd.addEventListener("toggle", () => {
-      if (!dd.open) return;
-      const r = dd.querySelector("summary").getBoundingClientRect();
-      list.style.maxHeight = "";
-      const h = list.scrollHeight + 2, below = innerHeight - r.bottom - 12, above = r.top - 12;
-      const up = h > below && above > below, max = Math.min(h, up ? above : below);
-      Object.assign(list.style, { left: r.left + "px", width: r.width + "px", maxHeight: max + "px", top: (up ? r.top - max - 6 : r.bottom + 6) + "px" });
-    });
-    form.addEventListener("click", (e) => { if (!dd.contains(e.target)) dd.open = false; });
-    dlg.onscroll = () => (dd.open = false);
-  }
+  floatLists(form);
+  bindTime(form);
   const cnew = form.querySelector(".cnew");
   if (cnew) cnew.onclick = () => { const d = read(); newCatDialog((cid) => addTaskDialog(cid ? { ...d, cat: cid } : d)); };
   form.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { const d = read(); delCatDialog(b.dataset.del, () => addTaskDialog({ ...d, cat: d.cat === b.dataset.del && !allCats().some((c) => c.id === d.cat) ? "rem" : d.cat })); }));
