@@ -175,21 +175,24 @@ const GROUP_DEFAULT = "إضافات", LEGACY_GROUP = "عناصر إضافية";
 
 const MAXIMG = 3;
 const imgsOf = (c) => (c.imgs?.length ? c.imgs : c.img ? [c.img] : []);
+const costOf = (c) => Number(c.cost || c.budget) || 0;
+const paidOf = (c) => Math.min(Number(c.paid) || 0, costOf(c));
+const payState = (c) => (paidOf(c) >= costOf(c) ? "full" : paidOf(c) > 0 ? "part" : "none");
+const payText = (c) => ({ full: "✓ مدفوع", part: `باقي ${nf(costOf(c) - paidOf(c))}`, none: "ما اندفع" })[payState(c)];
 function itemHtml(c) {
   const isDone = c.status === "done";
   const subs = (c.subs?.length ? `<ul class="subs">${c.subs.map((x) => `<li data-s="${x.id}">${editor ? `<button type="button" class="grip" aria-label="اسحبي لإعادة الترتيب" title="اسحبي لإعادة الترتيب">⠿</button>` : ""}<label><input type="checkbox" ${x.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="sub" data-c="${c.id}" data-s="${x.id}">${esc(x.t)}</label>${editor ? `<button class="x" data-act="subdel" data-c="${c.id}" data-s="${x.id}" aria-label="حذف الخطوة">×</button>` : ""}</li>`).join("")}</ul>` : "") + (editor ? `<form class="subadd" data-act="subadd" data-c="${c.id}"><input type="text" name="t" placeholder="إضافة خطوة" aria-label="إضافة خطوة" enterkeyhint="done"></form>` : "");
   const subDone = c.subs?.length ? `${c.subs.filter((s) => s.done).length}/${c.subs.length}` : "";
   const rows = [
     c.date && ["📅", esc(c.date)],
-    c.budget && ["💰", `${nf(c.budget)} ${cs()}${c.paid ? ` — مدفوع ${nf(c.paid)}` : ""}`],
-    c.link && ["🔗", `<a class="btnlink" href="${esc(c.link)}" target="_blank" rel="noopener">فتح الحساب / الرابط</a>`],
+        c.link && ["🔗", `<a class="btnlink" href="${esc(c.link)}" target="_blank" rel="noopener">فتح الحساب / الرابط</a>`],
     (c.supplier || c.phone) && ["🏪", `${esc(c.supplier || "")} ${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(c.phone)}</a>` : ""}`],
     c.note && ["📝", esc(c.note)],
   ].filter(Boolean);
   return `<details class="item ${c.status}" data-i="${c.id}" ${openItems.has(c.id) ? "open" : ""}>
     <summary>
       ${editor ? `<button class="tick ${isDone ? "" : "off"}${c.id === justDone ? " pop" : ""}"${c.id === justDone ? ` style="animation-delay:-${Date.now() - justAt}ms"` : ""} data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
-      <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${c.cost || c.budget ? `<em class="bdg money">${nf(c.cost || c.budget)} ${cs()}${c.fx ? ` <small>(${nf(c.fx.amt)} ${esc(c.fx.cur)})</small>` : ""}</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
+      <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${costOf(c) ? `<em class="bdg pay-${payState(c)}">${nf(costOf(c))} ${cs()} · ${payText(c)}${c.fx ? ` <small>(${nf(c.fx.amt)} ${esc(c.fx.cur)})</small>` : ""}</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
       ${imgsOf(c)[0] ? `<button class="thumbb" data-act="viewimg" data-c="${c.id}" aria-label="عرض الصور" title="عرض الصور"><img class="thumb" src="${esc(imgsOf(c)[0])}" alt="" loading="lazy">${imgsOf(c).length > 1 ? `<i class="imgn">${imgsOf(c).length}</i>` : ""}</button>` : ""}
       <span class="chev" aria-hidden="true">‹</span>
@@ -529,25 +532,29 @@ function bigBurst() { // فرقعة كبيرة على الصفحة كلها عن
 const emptyBox = (ico, title, text) => `<div class="vempty"><span class="eico">${ico}</span><b>${title}</b><p>${text}</p></div>`;
 const EI = { cal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>`, book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3v-12z"/><circle cx="12" cy="10" r="2.2"/><path d="M8.5 15.5c.6-1.6 1.8-2.3 3.5-2.3s2.9.7 3.5 2.3"/></svg>`, coin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.6.8-2.6 1.9 0 1.2 1 1.6 2.6 2s2.8.8 2.8 2.1c0 1.2-1.1 2-2.8 2-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.2V18"/></svg>` };
 
+const openBud = new Set();
 function budgetView(cards) {
-  const cost = (c) => Number(c.cost || c.budget) || 0;
-  const spent = cards.reduce((t, c) => t + cost(c), 0);
-  const paid = cards.reduce((t, c) => t + (Number(c.paid) || 0), 0);
-  const cap = Number(ev.budgetTotal) || 0, left = cap - spent;
-  const pct = Math.min(100, Math.round((spent / (cap || spent || 1)) * 100));
-  const rows = cards.filter((c) => cost(c)).sort((a, b) => cost(b) - cost(a));
+  const sum = (list, fn) => list.reduce((t, c) => t + fn(c), 0);
+  const spent = sum(cards, costOf), paid = sum(cards, paidOf);
+  const cap = Number(ev.budgetTotal) || 0, left = cap ? cap - spent : 0, over = left < 0;
+  const pct = cap ? Math.min(100, Math.round((spent / cap) * 100)) : 0;
+  const secName = (c) => (isMelka() ? secOf(c) : (c.group === LEGACY_GROUP ? GROUP_DEFAULT : c.group) || GROUP_DEFAULT);
+  const order = isMelka() ? allSecs() : [];
+  const names = [...new Set(cards.map(secName))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   const m = (n) => `${nf(n)}<small class="cur">${cs()}</small>`;
-  return `<div class="bpage"><p class="bintro">حدّدي ميزانيتك، وكل تكلفة تسجلينها في تجهيزاتك تنحسب هنا تلقائيًا.</p>
-    ${editor ? `<label class="f">الميزانية الكلية<span class="cinp"><input type="number" min="0" inputmode="numeric" value="${cap || ""}" data-act="budgetcap"><em>${cs()}</em></span></label>` : ""}
-    <div class="stats three" style="margin-top:14px">
-      <div class="stat"><span>الميزانية الكلية</span><b>${cap ? m(cap) : "—"}</b></div>
-      <div class="stat"><span>الإجمالي المصروف</span><b>${m(spent)}</b></div>
-      <div class="stat ${cap ? (left < 0 ? "bad" : "good") : ""}"><span>المتبقي</span><b>${cap ? m(left) : "—"}</b></div>
-    </div>
-    ${cap ? `<div class="bar" style="margin-top:14px" aria-label="نسبة المصروف من الميزانية"><i style="width:${pct}%;background:${left < 0 ? "var(--danger)" : "var(--sage)"}"></i></div>${left < 0 ? `<p class="muted" style="margin:6px 0 0;color:var(--danger)">تجاوزتِ الميزانية بمقدار ${nf(-left)} ${cs()}</p>` : ""}` : ""}
-    <h2 class="vh">تفاصيل مصاريفك</h2>
-    ${rows.length ? `<p class="bdesc">أي تكلفة تسجّلينها في قائمة التجهيزات تظهر تفاصيلها هنا تلقائيًا.</p>` : emptyBox(EI.coin, "لسه ما سجلتِ أي مصاريف", "كل تكلفة تضيفينها في قائمة التجهيزات تظهر وتنحسب هنا تلقائيًا.")}
-    ${rows.length ? `<ul class="check">${rows.map((c) => `<li><span class="tt">${esc(c.title)}${c.paid ? `<small class="muted">مدفوع ${nf(c.paid)} ${cs()}</small>` : ""}</span><b>${m(cost(c))}</b></li>`).join("")}</ul>` : ""}
+  const row = (c) => `<li><${editor ? `button type="button" data-act="edit" data-c="${c.id}"` : "div"} class="brow"><span><b>${esc(c.title)}</b><em class="bdg pay-${payState(c)}">${payText(c)}</em></span><strong>${nf(costOf(c))}${editor ? " ‹" : ""}</strong></${editor ? "button" : "div"}></li>`;
+  const secs = names.map((n) => {
+    const list = cards.filter((c) => secName(c) === n && costOf(c)).sort((a, b) => costOf(b) - costOf(a)), t = sum(list, costOf);
+    return `<details class="bsec" data-g="${esc(n)}" ${openBud.has(n) ? "open" : ""}><summary><span class="bsh"><b>${esc(n)} <i>${list.length}</i></b><strong>${nf(t)}</strong></span><span class="bar"><i style="width:${spent ? Math.round((t / spent) * 100) : 0}%"></i></span></summary>
+      ${list.length ? `<ul>${list.map(row).join("")}</ul>` : `<p class="bnone">ما فيه أسعار في هذا القسم للحين</p>`}</details>`;
+  }).join("");
+  return `<div class="bpage">
+    <label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="اكتبي ميزانيتك" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>
+    <div class="bleft ${over ? "over" : ""}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span><b>${m(Math.abs(left))}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="bsum"><div class="bsum-t"><span>إجمالي التزاماتك المسجلة</span><b>${m(spent)}</b></div>
+      <div class="bsum-s"><div><span><i class="d1"></i>المدفوع فعلًا</span><b>${nf(paid)}</b></div><u>+</u><div><span><i class="d2"></i>التزامات باقية</span><b>${nf(spent - paid)}</b></div></div></div>
+    <h2 class="vh">وين راحت فلوسك؟</h2>${secs}
+    <p class="bhint">الأسعار تنضاف من <button type="button" data-act="view" data-k="items">قائمة التجهيزات</button> وتنحسب هنا تلقائيًا</p>
 </div>`;
 }
 
@@ -663,7 +670,7 @@ app.addEventListener("click", (e) => {
 });
 app.addEventListener("change", (e) => {
   const b = e.target.closest("[data-act]"); if (!b || !editor) return;
-  if (b.dataset.act === "budgetcap") { ev.budgetTotal = Number(b.value) || 0; persist(); render(); }
+  if (b.dataset.act === "budgetcap") { ev.budgetTotal = Number(toLatin(b.value).replace(/[^\d.]/g, "")) || 0; persist(); render(); }
   if (b.dataset.act === "chk") { const k = ev.checklist.find((k) => k.id === b.dataset.id); k.done = b.checked; persist(); render(); }
   if (b.dataset.act === "sub") {
     const c = card(b.dataset.c); c.subs.find((s) => s.id === b.dataset.s).done = b.checked;
@@ -683,6 +690,7 @@ app.addEventListener("submit", (e) => {
 });
 
 /* ───────── النوافذ ───────── */
+const toLatin = (v) => String(v).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
 function openDlg(html) { dlg.innerHTML = html; dlg.showModal(); }
 dlg.addEventListener("close", () => render());
 dlg.addEventListener("click", (e) => { if (e.target.dataset.close !== undefined) dlg.close(); });
@@ -743,10 +751,15 @@ function cardDialog(c) {
     <label class="f">العنوان<input type="text" name="title" value="${esc(c.title)}" required></label>
     <input type="hidden" name="status" value="${c.status === 'done' ? 'done' : 'todo'}"><input type="hidden" name="date" value="${esc(c.date || "")}">
     ${isMelka() ? `<label class="f">القسم<select name="sec">${allSecs().map((x) => `<option ${secOf(c) === x ? "selected" : ""}>${x}</option>`).join("")}</select></label><input type="hidden" name="group" value="${esc(c.group || "")}">` : `<label class="f">القسم<input type="text" name="group" list="gl" value="${esc(c.group === LEGACY_GROUP ? GROUP_DEFAULT : c.group || "")}"><datalist id="gl">${[...new Set(ev.cards.map((x) => (x.group === LEGACY_GROUP ? GROUP_DEFAULT : x.group)).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join("")}</datalist></label>`}
-    <label class="f">تاريخ الإنجاز المطلوب<span class="whenrow"><span class="pre">قبل المناسبة بـ</span><input type="text" name="when" value="${esc(String(c.when || "").replace(/^قبل المناسبة بـ\s*/, ""))}"></span></label>
     <div class="f">التكلفة<div class="costrow"><input type="text" name="cost" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(c.fx ? c.fx.amt : c.cost || c.budget || "")}"><select name="cur" aria-label="العملة">${CURS.map(([k, n]) => `<option value="${k}" ${(c.fx ? c.fx.cur : baseCur()) === k ? "selected" : ""}>${curLabel(k)}</option>`).join("")}</select></div><small class="phint" id="fxh"></small></div>
+    <div class="f">الدفع<div class="seg">${[["none", "ما دفعت"], ["part", "دفعت عربون"], ["full", "دفعت كامل"]].map(([k, n]) => `<label><input type="radio" name="pay" value="${k}" ${(costOf(c) ? payState(c) : "none") === k ? "checked" : ""}><span>${n}</span></label>`).join("")}</div></div>
+    <label class="f" id="paidf">كم دفعتي؟<span class="cinp"><input type="text" name="paid" inputmode="decimal" autocomplete="off" value="${paidOf(c) && payState(c) === "part" ? paidOf(c) : ""}"><em>${cs()}</em></span></label>
+    <div class="paycalc" id="paycalc"></div>
+    <details class="more" ${c.note || c.when || imgs.length ? "open" : ""}><summary>مزيد من التفاصيل (التاريخ، ملاحظات، صورة)</summary>
+    <label class="f">تاريخ الإنجاز المطلوب<span class="whenrow"><span class="pre">قبل المناسبة بـ</span><input type="text" name="when" value="${esc(String(c.when || "").replace(/^قبل المناسبة بـ\s*/, ""))}"></span></label>
     <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
     <div class="f pvf">صورة<div id="pv"></div></div><input type="file" accept="image/*" id="file" hidden>
+    </details>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn" id="savebtn">حفظ</button></div></form>`);
 
   let rates = null;
@@ -757,7 +770,19 @@ function cardDialog(c) {
     if (!hasRate(cu, rates)) { h.textContent = "تعذر جلب سعر هذه العملة الآن"; h.className = "phint bad"; return; }
     h.textContent = `≈ ${nf(Math.round(amt * rateTo(cu, baseCur(), rates)))} ${curName(baseCur())}${rates.live ? "" : " (سعر تقريبي)"}`; h.className = "phint good";
   };
-  loadRates().then((r) => { rates = r; if ($("#cf")) fxHint(); });
+  const costNow = () => {
+    const f = $("#cf"), amt = parseFloat(f.cost.value) || 0, cu = f.cur.value;
+    return cu === baseCur() ? Math.round(amt) : hasRate(cu, rates) ? Math.round(amt * rateTo(cu, baseCur(), rates)) : 0;
+  };
+  const paidNow = () => parseFloat(toLatin($("#cf").paid.value).replace(/[^\d.]/g, "")) || 0;
+  const payHint = () => {
+    const k = $("#cf").pay.value, total = costNow(), box = $("#paycalc");
+    $("#paidf").hidden = k !== "part";
+    box.className = "paycalc pay-" + k; box.hidden = !total || k === "none";
+    box.innerHTML = k === "full" ? `<span>✓ مدفوع بالكامل</span><b>${nf(total)} ${cs()}</b>` : `<span>باقي عليك</span><b>${nf(Math.max(0, total - paidNow()))} ${cs()}</b>`;
+  };
+  $("#cf").addEventListener("input", payHint); $("#cf").addEventListener("change", payHint); payHint();
+  loadRates().then((r) => { rates = r; if ($("#cf")) { fxHint(); payHint(); } });
   $("#cf [name=cost]").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"); fxHint(); });
   $("#cf [name=cur]").addEventListener("change", fxHint); fxHint();
   const showPv = () => {
@@ -785,7 +810,7 @@ function cardDialog(c) {
     const f = new FormData(e.target);
     { const cu0 = f.get("cur") || baseCur(), a0 = parseFloat(f.get("cost")) || 0; if (a0 && cu0 !== baseCur() && !hasRate(cu0, rates)) { e.preventDefault(); const h = $("#fxh"); h.textContent = rates ? "تعذر جلب سعر هذه العملة الآن، جربي لاحقًا" : "انتظري لحظة لين يوصل سعر العملة"; h.className = "phint bad"; return; } }
     c.title = f.get("title").trim(); c.status = f.get("status"); c.date = f.get("date").trim();
-    c.group = f.get("group").trim() || GROUP_DEFAULT; if (f.get("sec")) c.sec = f.get("sec"); { const amt = parseFloat(f.get("cost")) || 0, cu = f.get("cur") || "SAR"; if (cu === baseCur() || !amt) { c.cost = Math.round(amt); delete c.fx; } else { const rt = rateTo(cu, baseCur(), rates); c.cost = Math.round(amt * rt); c.fx = { cur: cu, amt, rate: rt }; } } c.budget = 0; c.when = f.get("when").trim() ? "قبل المناسبة بـ " + f.get("when").trim() : "";  c.note = f.get("note").trim(); c.imgs = imgs; c.img = imgs[0] || "";
+    c.group = f.get("group").trim() || GROUP_DEFAULT; if (f.get("sec")) c.sec = f.get("sec"); { const amt = parseFloat(f.get("cost")) || 0, cu = f.get("cur") || "SAR"; if (cu === baseCur() || !amt) { c.cost = Math.round(amt); delete c.fx; } else { const rt = rateTo(cu, baseCur(), rates); c.cost = Math.round(amt * rt); c.fx = { cur: cu, amt, rate: rt }; } } c.budget = 0; c.when = f.get("when").trim() ? "قبل المناسبة بـ " + f.get("when").trim() : "";  c.note = f.get("note").trim(); c.paid = f.get("pay") === "full" ? c.cost : f.get("pay") === "part" ? Math.min(Math.round(paidNow()), c.cost) : 0; c.imgs = imgs; c.img = imgs[0] || "";
     if (c.subs?.length && c.subs.every((s) => s.done)) c.status = "done";
     if (c.isNew) { delete c.isNew; ev.cards.push(c); }
     persist();
@@ -824,7 +849,8 @@ boot();
 // تذكّر الأقسام والعناصر المفتوحة عبر إعادة الرسم
 app.addEventListener("toggle", (e) => {
   const d = e.target;
-  if (d.classList.contains("grp")) d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g);
+  if (d.classList.contains("bsec")) d.open ? openBud.add(d.dataset.g) : openBud.delete(d.dataset.g);
+  else if (d.classList.contains("grp")) d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g);
   else if (d.classList.contains("item")) d.open ? openItems.add(d.dataset.i) : openItems.delete(d.dataset.i);
 }, true);
 
