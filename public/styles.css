@@ -683,3 +683,7 @@ header.hero .brandmark{width:146px;height:52px}
 #cf .cinp{position:relative;display:block;margin-top:6px}#cf .cinp input{width:100%;box-sizing:border-box;padding-inline-end:56px}
 #cf .cinp em{position:absolute;inset-block:0;inset-inline-end:14px;display:flex;align-items:center;font-style:normal;font-size:14px;color:var(--muted);pointer-events:none}
 #cf details.more{margin-bottom:12px}
+.iact .ibtn.icon{width:46px;height:46px;min-height:46px;border-radius:50%;padding:0;display:grid;place-items:center}
+.iact .ibtn.icon svg{width:22px;height:22px}.iact .ibtn.icon.del{color:var(--danger)}
+.edithint{margin:10px 0 0;font-size:13px;color:var(--muted);text-align:center;line-height:1.9}
+.edithint svg{width:17px;height:17px;vertical-align:-3px;color:var(--mauve);display:inline-block}

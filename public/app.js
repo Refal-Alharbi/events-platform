@@ -153,6 +153,7 @@ const openGroups = new Set(), openItems = new Set(); let groupsInit = false, ite
 const svg = (d) => `<svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const IC = { dress: "M12 6a2 2 0 1 0-2-2M12 6v2l8 6a1.5 1.5 0 0 1-.9 2.7H4.9A1.5 1.5 0 0 1 4 14l8-6", venue: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01", cup: "M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zM17 9h1.5a2.5 2.5 0 0 1 0 5H17M7 3v2M11 3v2M15 3v2", camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7", bag: "M5 8h14l1 12H4zM9 8V6a3 3 0 0 1 6 0v2", user: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1", pen: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4", back: "M9 6l6 6-6 6" };
 const SEC_ICON = { "الإطلالة والجمال": svg(IC.dress), "المكان والتنظيم": svg(IC.venue), "الضيافة والمدعوون": svg(IC.cup), "التوثيق": svg(IC.camera), "شنطة الملكة": svg(IC.bag), "متابعة تجهيزات العريس": svg(IC.user) };
+IC.note = "M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2M8 8h6M8 12h3M20 7a1.8 1.8 0 0 1 2 3l-7 7-3 1 1-3z"; IC.trash = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5";
 const LIB = { dress: IC.dress, venue: IC.venue, cup: IC.cup, camera: IC.camera, bag: IC.bag, user: IC.user,
   heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",
   star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
@@ -201,7 +202,7 @@ function itemHtml(c) {
       ${subs}
       ${rows.map(([i, v]) => `<div class="meta">${i} ${v}</div>`).join("")}
       ${c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : ""}
-      ${editor ? `<div class="iact"><button class="ibtn" data-act="edit" data-c="${c.id}">${svg(IC.pen)} التفاصيل</button><button class="ibtn del" data-act="delcard" data-c="${c.id}">× حذف</button></div>` : ""}
+      ${editor ? `<div class="iact"><button class="ibtn icon" data-act="edit" data-c="${c.id}" aria-label="تعديل وإضافة التفاصيل" title="تعديل وإضافة التفاصيل">${svg(IC.note)}</button><button class="ibtn icon del" data-act="delcard" data-c="${c.id}" aria-label="حذف" title="حذف">${svg(IC.trash)}</button></div>` : ""}
     </div></details>`;
 }
 
@@ -233,6 +234,7 @@ function itemsView(cards) {
       <div class="sechead2"><h2>${secIcon(cur.g)}${esc(cur.g)}</h2><span class="gcount">${d} من ${cur.all.length} منجز</span></div>
       <div class="bar" aria-label="تقدم القسم"><i style="width:${pc}%"></i></div>
       
+      ${editor && cur.list.length && !cards.some(costOf) ? `<p class="edithint">افتحي أي تجهيز واضغطي ${svg(IC.note)} لإضافة التكلفة والموعد والملاحظات والصور</p>` : ""}
       <div class="list" style="margin-top:10px">${cur.list.map(itemHtml).join("") || `<p class="muted" style="text-align:center;margin:24px 0">القسم فاضي، أضيفي أول شي هنا.</p>`}</div>
       ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ أضيفي للقسم</button></div>` : ""}`;
   }
