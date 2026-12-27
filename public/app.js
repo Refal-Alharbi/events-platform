@@ -446,10 +446,11 @@ function vendorsView() {
   const list = ev.vendors || [], nb = list.filter(vBooked).length;
   const tabs = [["all", "الكل", list.length], ["booked", "محجوز", nb], ["free", "غير محجوز", list.length - nb]];
   return `<div class="cwrap">${list.length ? `<div class="vfil" role="group" aria-label="تصفية حسب الحجز">${tabs.map(([k, t, n]) => `<button type="button" data-act="vfil" data-k="${k}" aria-pressed="${vFilter === k}">${t} ${n}</button>`).join("")}</div><input type="search" id="vq" class="vq" placeholder="ابحثي بالاسم أو الخدمة" aria-label="بحث في جهات التواصل" autocomplete="off">` : ""}
-    <div class="vlist">${list.map((v) => `<div class="crow" data-f="${vShown(v)}" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}" ${vShown(v) ? "" : "hidden"}>
-      <div class="ct"><strong>${esc(v.n)}</strong><small>${[esc(v.s || ""), vStatus(v)].filter(Boolean).join(" · ")}</small></div>
+    <div class="vlist">${list.length ? `<div class="chead" aria-hidden="true"><div><span>الاسم</span><span>الخدمة</span><span>الحالة</span></div><i></i></div>` : ""}${list.map((v) => `<div class="crow" data-f="${vShown(v)}" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}" ${vShown(v) ? "" : "hidden"}>
+      <div class="ct"><strong>${esc(v.n)}</strong><small><span class="csv">${esc(v.s || "")}</span>${v.s && vStatus(v) ? `<span class="csep"> · </span>` : ""}<span class="cst${vBooked(v) ? " on" : ""}">${vStatus(v)}</span></small></div>
+      <div class="cacts">
       ${vLoc(v) ? `<a class="cbtn" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener" aria-label="واتساب ${esc(v.n)}" title="واتساب">${svg(ICO_WA)}</a><a class="cbtn" href="tel:+${esc(vFull(v))}" aria-label="اتصال ${esc(v.n)}" title="اتصال">${svg(ICO_TEL)}</a>` : ""}
-      ${editor ? `<span class="cedit"><button type="button" data-act="vedit" data-id="${v.id}" aria-label="تعديل ${esc(v.n)}" title="تعديل">${svg(V_PEN)}</button><button type="button" data-act="vdel" data-id="${v.id}" aria-label="حذف ${esc(v.n)}" title="حذف">${svg(V_X)}</button></span>` : ""}</div>`).join("") || emptyBox(EI.book, "أرقام جهاتك في مكان واحد", "أضيفي أرقام المصففة، التصوير، القاعة، وكل من تتعاملين معهم عشان توصليلهم بضغطة واتساب أو اتصال بدون بحث.")}</div>
+      ${editor ? `<span class="cedit"><button type="button" data-act="vedit" data-id="${v.id}" aria-label="تعديل ${esc(v.n)}" title="تعديل">${svg(V_PEN)}</button><button type="button" data-act="vdel" data-id="${v.id}" aria-label="حذف ${esc(v.n)}" title="حذف">${svg(V_X)}</button></span>` : ""}</div></div>`).join("") || emptyBox(EI.book, "أرقام جهاتك في مكان واحد", "أضيفي أرقام المصففة، التصوير، القاعة، وكل من تتعاملين معهم عشان توصليلهم بضغطة واتساب أو اتصال بدون بحث.")}</div>
     <p id="vnone" class="muted" style="text-align:center;margin:20px 0" ${list.length && !list.some(vShown) ? "" : "hidden"}>لا توجد نتيجة.</p>
     ${editor ? `<div class="addrow"><button class="btn ghost cadd" data-act="vadd">+ إضافة جهة تواصل</button></div>` : ""}</div>`;
 }
@@ -900,18 +901,18 @@ async function goView(k, from = 0) {
   sliding = false;
 }
 {
-  let sx = 0, sy = 0, st = 0, dx = 0, axis = "", ok = false;
+  let sx = 0, sy = 0, st = 0, dx = 0, peak = 0, axis = "", ok = false;
   const skip = "input,textarea,select,dialog,.grip,.cfilter,.imgview,[data-noswipe]";
   const main = () => app.querySelector(".vmain");
   const rest = () => { const m = main(); if (!m || !m.style.transform) return; const from = { transform: m.style.transform, opacity: m.style.opacity }; m.style.transform = m.style.opacity = ""; m.animate([from, { transform: "none", opacity: 1 }], { duration: 260, easing: "ease-out" }); };
-  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (ok) rest(); ok = !sliding && e.touches.length === 1 && !e.target.closest(skip) && !document.querySelector("dialog[open]"); sx = t.clientX; sy = t.clientY; st = Date.now(); dx = 0; axis = ""; }, { passive: true });
+  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (ok) rest(); ok = !sliding && e.touches.length === 1 && !e.target.closest(skip) && !document.querySelector("dialog[open]"); sx = t.clientX; sy = t.clientY; st = Date.now(); dx = 0; peak = 0; axis = ""; }, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (!ok) return;
     if (e.touches.length > 1) { ok = false; rest(); return; }
     const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
     if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) * 1.2 ? "x" : "y"; if (axis === "y") { ok = false; return; } }
     if (e.cancelable) e.preventDefault();
-    dx = mx;
+    dx = mx; if (Math.abs(dx) > Math.abs(peak)) peak = dx;
     const keys = VIEWS.map((x) => x[0]), n = keys.indexOf(view) + (dx > 0 ? 1 : -1), m = main();
     if (!m || calm()) return;
     const move = n < 0 || n >= keys.length ? dx * .15 : dx * .8; // مقاومة عند أول وآخر قسم
@@ -921,8 +922,9 @@ async function goView(k, from = 0) {
     if (!ok) return; ok = false;
     if (axis !== "x") return;
     const keys = VIEWS.map((x) => x[0]), k = keys[keys.indexOf(view) + (dx > 0 ? 1 : -1)];
-    const flick = Math.abs(dx) > 20 && Math.abs(dx) / (Date.now() - st || 1) > .3;
-    if (k && (Math.abs(dx) > 45 || flick)) goView(k, dx * .8); else rest();
+    const back = Math.abs(peak - dx) > 18; // رجّعت إصبعها = هوّنت
+    const flick = Math.abs(dx) > 40 && Math.abs(dx) / (Date.now() - st || 1) > .45;
+    if (k && !back && (Math.abs(dx) > Math.min(110, innerWidth * .24) || flick)) goView(k, dx * .8); else rest();
   };
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", () => { ok = false; rest(); }, { passive: true });
