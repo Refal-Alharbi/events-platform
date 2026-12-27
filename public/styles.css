@@ -624,4 +624,13 @@ header.hero .heroprog .bar i{background:var(--hl)}
 header.hero .heroprog span,header.hero .heroprog span b{font-size:13px;color:#fbf4ec}
 header.hero .topbar .gear,header.hero .topbar .pill{background:transparent;color:var(--hl);border:1px solid color-mix(in srgb,#fbf4ec 28%,transparent)}
 header.hero .topbar .muted{color:var(--hl)}
-@media (min-width:760px){header.hero{max-width:640px;margin:14px auto 0;border-radius:36px}header.hero .topbar{left:16px;right:16px}}
+header.hero{border-radius:0;border-bottom:6px solid var(--hl)}
+header.hero .wrap{max-width:560px;padding:calc(env(safe-area-inset-top,0px) + 92px) 22px 22px}
+header.hero .topbar{top:calc(env(safe-area-inset-top,0px) + 24px);left:20px;right:20px;align-items:center}
+header.hero .brandmark{width:100px;height:32px;opacity:.92}
+header.hero h1.htitle{margin:0}
+header.hero .date{margin-top:6px}
+header.hero .venue{font-size:13px;color:var(--hl);margin-top:2px}
+header.hero .count{margin-top:20px}
+header.hero .heroprog{margin-top:18px;gap:8px}
+@media (min-width:760px){header.hero .wrap{padding-top:64px;padding-bottom:28px}header.hero .topbar{top:20px;left:28px;right:28px}header.hero .brandmark{width:112px;height:36px}}
