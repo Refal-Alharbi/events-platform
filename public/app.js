@@ -904,42 +904,62 @@ async function goView(k, from = 0) {
   sliding = false;
 }
 {
-  let sx = 0, sy = 0, st = 0, dx = 0, peak = 0, axis = "", ok = false;
+  let sx = 0, sy = 0, st = 0, dx = 0, peak = 0, axis = "", ok = false, byMouse = false, noClick = false;
   const skip = "input,textarea,select,dialog,.grip,.cfilter,.imgview,[data-noswipe]";
   const main = () => app.querySelector(".vmain");
   const rest = () => { const m = main(); if (!m || !m.style.transform) return; const from = { transform: m.style.transform, opacity: m.style.opacity }; m.style.transform = m.style.opacity = ""; m.animate([from, { transform: "none", opacity: 1 }], { duration: 260, easing: "ease-out" }); };
-  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (ok) rest(); ok = !sliding && e.touches.length === 1 && !e.target.closest(skip) && !document.querySelector("dialog[open]"); sx = t.clientX; sy = t.clientY; st = Date.now(); dx = 0; peak = 0; axis = ""; }, { passive: true });
-  document.addEventListener("touchmove", (e) => {
-    if (!ok) return;
-    if (e.touches.length > 1) { ok = false; rest(); return; }
-    const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
-    if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) * 1.2 ? "x" : "y"; if (axis === "y") { ok = false; return; } }
-    if (e.cancelable) e.preventDefault();
-    dx = mx; if (Math.abs(dx) > Math.abs(peak)) peak = dx;
-    const keys = VIEWS.map((x) => x[0]), n = keys.indexOf(view) + (dx > 0 ? 1 : -1), m = main();
-    if (!m || calm()) return;
-    const move = n < 0 || n >= keys.length ? dx * .15 : dx * .8; // مقاومة عند أول وآخر قسم
-    m.style.transform = `translateX(${move}px)`; m.style.opacity = String(1 - Math.min(Math.abs(move) / 500, .5));
-  }, { passive: false });
+  const near = (d) => { const keys = VIEWS.map((x) => x[0]); return keys[keys.indexOf(view) + (d > 0 ? 1 : -1)]; };
+  const follow = (d, ratio) => { const m = main(), move = d * (near(d) ? ratio : .12); if (m && !calm()) { m.style.transform = `translateX(${move}px)`; m.style.opacity = String(1 - Math.min(Math.abs(move) / 500, .5)); } return move; };
+  const track = (d) => { dx = d; if (Math.abs(d) > Math.abs(peak)) peak = d; };
+  const back = () => Math.abs(peak - dx) > 18; // رجّعتي = هوّنتي
+  // الإصبع على الجوال والماوس على الكمبيوتر يمشون بنفس الطريقة
+  const begin = (target, x, y) => { if (ok) rest(); ok = !sliding && !target.closest(skip) && !document.querySelector("dialog[open]"); sx = x; sy = y; st = Date.now(); dx = 0; peak = 0; axis = ""; };
+  const moveTo = (x, y) => {
+    const mx = x - sx, my = y - sy;
+    if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return false; axis = Math.abs(mx) > Math.abs(my) * 1.2 ? "x" : "y"; if (axis === "y") { ok = false; return false; } }
+    track(mx); follow(dx, .8); return true;
+  };
   const end = () => {
     if (!ok) return; ok = false;
     if (axis !== "x") return;
-    const keys = VIEWS.map((x) => x[0]), k = keys[keys.indexOf(view) + (dx > 0 ? 1 : -1)];
-    const back = Math.abs(peak - dx) > 18; // رجّعت إصبعها = هوّنت
-    const flick = Math.abs(dx) > 40 && Math.abs(dx) / (Date.now() - st || 1) > .45;
-    if (k && !back && (Math.abs(dx) > Math.min(110, innerWidth * .24) || flick)) goView(k, dx * .8); else rest();
+    const k = near(dx), flick = Math.abs(dx) > 40 && Math.abs(dx) / (Date.now() - st || 1) > .45;
+    if (k && !back() && (Math.abs(dx) > (byMouse ? 90 : Math.min(110, innerWidth * .24)) || flick)) goView(k, dx * .8); else rest();
   };
+  const cancel = () => { ok = false; rest(); };
+
+  document.addEventListener("touchstart", (e) => { byMouse = false; const t = e.touches[0]; begin(e.target, t.clientX, t.clientY); if (e.touches.length !== 1) ok = false; }, { passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!ok) return;
+    if (e.touches.length > 1) return cancel();
+    const t = e.touches[0];
+    if (moveTo(t.clientX, t.clientY) && e.cancelable) e.preventDefault();
+  }, { passive: false });
   document.addEventListener("touchend", end, { passive: true });
-  document.addEventListener("touchcancel", () => { ok = false; rest(); }, { passive: true });
-  let acc = 0, idle = 0, used = false;
+  document.addEventListener("touchcancel", cancel, { passive: true });
+
+  // سحب بالماوس: اضغطي واسحبي يمين أو يسار
+  document.addEventListener("pointerdown", (e) => { noClick = false; if (e.pointerType !== "mouse" || e.button !== 0) return; byMouse = true; begin(e.target, e.clientX, e.clientY); });
+  document.addEventListener("pointermove", (e) => {
+    if (!ok || !byMouse || e.pointerType !== "mouse") return;
+    if (!(e.buttons & 1)) return cancel();
+    if (moveTo(e.clientX, e.clientY)) { noClick = true; document.body.classList.add("dragging"); getSelection()?.removeAllRanges(); }
+  });
+  document.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse" || !byMouse) return; document.body.classList.remove("dragging"); end(); });
+  document.addEventListener("dragstart", (e) => { if (ok && byMouse) e.preventDefault(); });
+  // بعد السحب ما ننفذ ضغطة على الشي اللي بدأ منه
+  document.addEventListener("click", (e) => { if (noClick) { noClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
+
+  // لوحة اللمس بإصبعين: القرار لما توقف الأصابع، عشان تقدرين تهوّنين
+  let idle = 0, wheeling = false;
   document.addEventListener("wheel", (e) => {
     if (e.ctrlKey || e.deltaMode || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2 || e.target.closest?.(skip) || document.querySelector("dialog[open]") || !main()) return;
     e.preventDefault(); clearTimeout(idle);
-    idle = setTimeout(() => { if (!used) rest(); acc = 0; used = false; }, 220); // وقفت الأصابع
-    if (used || sliding) return;
-    acc -= e.deltaX;
-    const keys = VIEWS.map((x) => x[0]), k = keys[keys.indexOf(view) + (acc > 0 ? 1 : -1)], move = acc * (k ? .6 : .12);
-    if (!calm()) { main().style.transform = `translateX(${move}px)`; main().style.opacity = String(1 - Math.min(Math.abs(move) / 500, .5)); }
-    if (k && Math.abs(acc) > 130) { used = true; goView(k, move); }
+    if (!wheeling) { wheeling = true; dx = 0; peak = 0; }
+    idle = setTimeout(() => {
+      wheeling = false; if (sliding) return;
+      const k = near(dx); if (k && !back() && Math.abs(dx) > 60) goView(k, dx * .6); else rest();
+    }, 140);
+    if (sliding) return;
+    track(dx - e.deltaX); follow(dx, .6);
   }, { passive: false });
 }

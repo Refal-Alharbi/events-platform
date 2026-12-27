@@ -775,3 +775,4 @@ header.hero .topbar .gear svg{width:18px;height:18px}
   header.hero .brandmark{width:112px;height:40px}
 }
 html,body{overscroll-behavior-x:none}
+body.dragging,body.dragging *{user-select:none;cursor:grabbing!important}
