@@ -1,6 +1,11 @@
 import { esc } from "./util.js";
 
+const BRAND = "#5a1a2b";
+export const BRAND_THEME = { accent: BRAND, font: "serif", v: 2 };
+// الألوان التلقائية القديمة (قبل الهوية) تُعامل كأنها لم تُختر
+const resolve = (t) => (!t || (!t.v && ["#9a6b85", "#c0607a"].includes(t.accent)) ? BRAND_THEME : { ...BRAND_THEME, ...t });
 export const PALETTES = [
+  { c: BRAND, n: "عنابي RefMade" },
   { c: "#9a6b85", n: "موف" },
   { c: "#c0607a", n: "وردي" },
   { c: "#a8812f", n: "ذهبي" },
@@ -10,18 +15,18 @@ export const PALETTES = [
   { c: "#6d3f7a", n: "بنفسجي" },
   { c: "#2f3e5c", n: "كحلي" },
 ];
-const DEFAULT = { accent: "#9a6b85", font: "serif" };
 
 // يطبّق اللون والخط على الصفحة
 export function applyTheme(t) {
-  const th = { ...DEFAULT, ...(t || {}) };
+  const th = resolve(t);
   const r = document.documentElement;
-  r.style.setProperty("--accent", /^#[0-9a-f]{6}$/i.test(th.accent) ? th.accent : DEFAULT.accent);
+  r.toggleAttribute("data-brand", th.accent === BRAND);
+  r.style.setProperty("--accent", /^#[0-9a-f]{6}$/i.test(th.accent) ? th.accent : BRAND);
   r.dataset.font = th.font === "sans" ? "sans" : "serif";
 }
 
 export const themeHtml = (ev) => {
-  const th = { ...DEFAULT, ...(ev.theme || {}) };
+  const th = resolve(ev.theme);
   return `<div class="f">لون مساحتكِ
     <div class="swatches" id="sw">${PALETTES.map((p) => `<button type="button" class="sw ${p.c === th.accent ? "on" : ""}" style="--c:${p.c}" data-c="${p.c}" aria-label="${p.n}" title="${p.n}"></button>`).join("")}
       <label class="sw custom" title="لون مخصص">🎨<input type="color" id="cc" value="${esc(th.accent)}"></label></div>
@@ -32,7 +37,7 @@ export const themeHtml = (ev) => {
 export function bindTheme(root) {
   const hid = root.querySelector('[name=accent]');
   const set = (c) => {
-    hid.value = c; applyTheme({ accent: c, font: "serif" });
+    hid.value = c; applyTheme({ accent: c, font: "serif", v: 2 });
     root.querySelectorAll(".sw[data-c]").forEach((b) => b.classList.toggle("on", b.dataset.c === c));
   };
   root.querySelector("#sw").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (b) set(b.dataset.c); });
@@ -70,7 +75,7 @@ export function readDetails(f) {
     }),
   };
 }
-export const readTheme = (f) => ({ accent: f.get("accent"), font: "serif" });
+export const readTheme = (f) => ({ accent: f.get("accent"), font: "serif", v: 2 });
 
 // صفحة معلومات المناسبة
 export function infoHtml(ev, fmtDate) {

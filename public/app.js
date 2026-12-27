@@ -1,7 +1,7 @@
 import { store, demoMode } from "./store.js?v=20261216f";
 import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
 import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS, LIGHT_IDS } from "./templates.js";
-import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme } from "./fields.js";
+import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme, BRAND_THEME } from "./fields.js";
 
 const app = $("#app");
 const dlg = $("#dlg");
@@ -11,14 +11,16 @@ let ev = null, editor = false, filter = "all", timer = null, saveT = null;
 
 /* ───────── شاشات الحالة ───────── */
 const banner = ""; // شريط وضع التجربة مخفي عمدًا
+const LOGO = `<img class="logo" src="logo.png" alt="RefMade" width="220" height="220">`;
 function screen(title, text, extra = "") {
-  app.innerHTML = `${banner}<main class="center"><div><h1>${title}</h1><p class="muted">${text}</p>${extra}</div></main>`;
+  applyTheme();
+  app.innerHTML = `${banner}<main class="center entry"><div>${LOGO}<h1>${title}</h1><p class="muted">${text}</p>${extra}</div></main>`;
 }
 
 async function boot() {
   if (!id) {
     const demo = demoMode ? `<a class="demo" href="#ev_demo" onclick="setTimeout(()=>location.reload(),0)">افتحي المناسبة التجريبية (رمز التعديل 123456)</a>` : "";
-    return screen("مناسبتي", "كل ترتيبات مناسبتك في مكان واحد. افتحي الرابط الخاص الذي وصلك من المنظّمة.", demo);
+    return screen("وصيفتكِ الرقمية", "كل ترتيبات مناسبتك في مكان واحد. افتحي الرابط الخاص الذي وصلك من المنظّمة.", demo);
   }
   try {
     ev = await store.getEvent(id);
@@ -105,25 +107,19 @@ function bindDate(root) {
 
 /* ───────── العرض ───────── */
 function setupScreen() {
-  const q = new URLSearchParams(location.search).get("t"), startType = TYPES.some((x) => x.id === q) ? q : "melka";
-  applyTheme(ev.theme);
-  app.innerHTML = `${banner}<main class="center"><form id="s0" class="panel setup" novalidate>
+  const startType = "melka"; // الزواج مخفي حاليًا حتى تجهز أقسامه
+  applyTheme();
+  app.innerHTML = `${banner}<main class="center entry">${LOGO}<form id="s0" class="panel setup" novalidate>
     <h1 class="wel">أهلًا بكِ</h1>
-    <p class="muted" style="margin-top:4px">أدخلي موعد ملكتكِ واختاري لونكِ المفضل لنجهّز لكِ مساحتكِ.</p>
+    <p class="muted" style="margin-top:4px">أدخلي اسمكِ وموعد ملكتكِ لنجهّز لكِ مساحتكِ.</p>
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
-    ${themeHtml(ev)}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
-  const form = $("#s0"); let touched = false;
-  bindTheme(form); bindDate(form);
-  form.querySelector("#sw").addEventListener("click", (e) => { if (e.isTrusted) touched = true; });
-  form.querySelector("#cc").addEventListener("input", () => (touched = true));
-  const byId = (v) => TYPES.find((t) => t.id === v);
-  const pickDefault = () => { if (touched) return; const c = byId(form.querySelector("[name=type]").value).accent; const sw = form.querySelector(`.sw[data-c="${c}"]`); if (sw) sw.click(); };
-  pickDefault();
+  const form = $("#s0");
+  bindDate(form);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(form);
@@ -136,7 +132,7 @@ function setupScreen() {
     }
     const t = TYPES.find((x) => x.id === f.get("type")), tpl = TEMPLATES.find((x) => x.id === t.id);
     const bride = String(f.get("bride") || "").trim();
-    Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date") + "T00:00", theme: readTheme(f), setupDone: true, ...instantiate(tpl) });
+    Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date") + "T00:00", theme: { ...BRAND_THEME }, setupDone: true, ...instantiate(tpl) });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
     syncExpiry();
     render();
@@ -148,7 +144,7 @@ const syncExpiry = () => { if (!ev.eventDate || ev.eventDate === lastSched) retu
 const pickSaved = () => ({ templateId: ev.templateId || "",
   title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0, currency: ev.currency || "SAR",
   address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
-  notes: ev.notes || "", officiant: ev.officiant || "", officiantPhone: ev.officiantPhone || "", schedule: ev.schedule || [], theme: ev.theme || { accent: "#9a6b85", font: "serif" },
+  notes: ev.notes || "", officiant: ev.officiant || "", officiantPhone: ev.officiantPhone || "", schedule: ev.schedule || [], theme: ev.theme || { ...BRAND_THEME },
   setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist, catsCustom: ev.catsCustom || [], secCustom: ev.secCustom || [], vendors: ev.vendors || [],
 });
 

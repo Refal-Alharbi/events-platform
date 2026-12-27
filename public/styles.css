@@ -587,3 +587,16 @@ div.f{display:grid;gap:4px;margin-top:12px;font-size:14px;font-weight:400;color:
 .item .chev{padding:8px 6px;font-size:20px}
 /* منع تكبير الصفحة التلقائي في آيفون عند الضغط على أي خانة (الحد الأدنى 16px) */
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea,.costrow select{font-size:16px!important}
+
+/* ───────── هوية RefMade ───────── */
+:root[data-brand]:not([data-theme="dark"]){--bg:#fbf4ec;--surface:#fffdfa;--ink:#3f1f2a;--muted:#705560;--line:#f0d6c6;--hero:#f7e3d6;--todo-soft:#f7e3d6;--ph:#f7e8de}
+:root[data-brand]:not([data-theme="dark"]) .hero[data-type]{background:radial-gradient(circle at 15% 0%,#efcbb6,var(--hero) 60%)}
+/* صفحات الدخول: دائمًا بألوان الهوية مهما كان الوضع */
+.center.entry{min-height:100vh;min-height:100dvh;align-content:center;justify-items:center;background:#5a1a2b;color:#fbf4ec}
+.entry .logo{display:block;margin:0 auto;width:min(220px,60vw);height:auto}
+.entry>div>h1,.entry>div>.muted{color:#fbf4ec}
+.entry .panel h1{color:#5a1a2b}
+.entry .demo{color:#e8b49a}
+.entry .panel{--accent:#5a1a2b;--mauve:#5a1a2b;--surface:#fffdfa;--ink:#3f1f2a;--muted:#705560;--line:#f0d6c6;--bg:#fbf4ec;--danger:#b4453f;background:#fbf4ec;color:var(--ink);color-scheme:light;margin-top:0}
+.center.entry{grid-template-columns:minmax(0,1fr);padding:24px 16px}
+.entry .panel{width:min(100%,460px)}
