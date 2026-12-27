@@ -403,7 +403,7 @@ function floatLists(form) {
     const list = d.querySelector(".ddlist"), r = d.querySelector("summary").getBoundingClientRect();
     list.style.maxHeight = "";
     Object.assign(list.style, { left: r.left + "px", width: r.width + "px" });
-    const h = list.scrollHeight + 2, below = innerHeight - r.bottom - 12, above = r.top - 12;
+    const h = Math.min(list.scrollHeight + 2, d.classList.contains("tsel") ? 240 : 1e4), below = innerHeight - r.bottom - 12, above = r.top - 12;
     const up = h > below && above > below, max = Math.min(h, up ? above : below);
     Object.assign(list.style, { maxHeight: max + "px", top: (up ? r.top - max - 6 : r.bottom + 6) + "px" });
   }));
@@ -414,16 +414,52 @@ function floatLists(form) {
 const CLOCK = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
 // عجلة الوقت: ثلاثة أعمدة تنسحب فوق وتحت
 const WH = 40; // ارتفاع السطر
+const isPhone = () => innerWidth < 600;
 function timeField(v) {
+  return isPhone() ? timeWheel(v) : timeSelects(v);
+}
+// الكمبيوتر: ثلاث قوائم صغيرة (الساعة يمين، ثم الدقيقة، ثم صباحًا/مساءً)
+function timeSelects(v) {
+  const [H, M] = v ? v.split(":").map(Number) : [null, null];
+  const sel = (name, label, val, cur, items) => `<details class="catdd tsel" data-k="${name}" data-val="${val ?? ""}"><summary aria-label="${label}"><b class="${val === null ? "none" : ""}">${cur}</b><em aria-hidden="true"></em></summary><div class="ddlist">${items.map(([x, t]) => `<button type="button" data-v="${x}" aria-pressed="${x === val}">${t}</button>`).join("")}</div></details>`;
+  const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+  return `<div class="f"><span>الوقت (اختياري)</span><input type="hidden" name="time" value="${esc(v)}"><div class="tsels">
+    ${sel("h", "الساعة", H === null ? null : H % 12 || 12, H === null ? "ساعة" : H % 12 || 12, [["", "بدون وقت"], ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => [h, h])])}
+    ${sel("m", "الدقيقة", M, M === null ? "دقيقة" : pad(M), mins.map((m) => [m, pad(m)]))}
+    ${sel("p", "صباحًا أو مساءً", H === null || H >= 12 ? 12 : 0, H === null || H >= 12 ? "مساءً" : "صباحًا", [[0, "صباحًا"], [12, "مساءً"]])}
+  </div></div>`;
+}
+function bindSelects(form) {
+  const input = form.querySelector("[name=time]"), box = Object.fromEntries([...form.querySelectorAll(".tsel")].map((d) => [d.dataset.k, d]));
+  const set = (k, val) => {
+    const d = box[k], b = d.querySelector("summary b"), item = d.querySelector(`[data-v="${val}"]`);
+    d.dataset.val = val ?? ""; b.classList.toggle("none", val === null);
+    b.textContent = val === null ? (k === "h" ? "ساعة" : "دقيقة") : item ? item.textContent : pad(val);
+    d.querySelectorAll("[data-v]").forEach((x) => x.setAttribute("aria-pressed", x === item && val !== null));
+  };
+  Object.entries(box).forEach(([k, d]) => d.querySelectorAll("[data-v]").forEach((btn) => (btn.onclick = () => {
+    set(k, btn.dataset.v === "" ? null : +btn.dataset.v);
+    if (k === "h" && btn.dataset.v === "") set("m", null);
+    if (k === "h" && btn.dataset.v !== "" && box.m.dataset.val === "") set("m", 0);
+    const h = box.h.dataset.val, m = box.m.dataset.val;
+    input.value = h === "" ? "" : `${pad((+h % 12) + +box.p.dataset.val)}:${pad(+m || 0)}`;
+    d.open = false;
+  })));
+}
+
+// الجوال: عجلة صغيرة تطلع من تحت
+function timeWheel(v) {
   const col = (name, label, items) => `<div class="wcol" data-col="${name}" tabindex="0" role="listbox" aria-label="${label}">${items.map(([val, t]) => `<span role="option" data-v="${val}">${t}</span>`).join("")}</div>`;
   return `<div class="f"><span>الوقت (اختياري)</span><input type="hidden" name="time" value="${esc(v)}">
     <details class="catdd tmdd"><summary><b class="${v ? "" : "none"}">${v ? esc(fmtTime(v)) : "بدون وقت"}</b>${CLOCK}</summary><div class="ddlist">
-      <div class="wheel">${col("p", "صباحًا أو مساءً", [[0, "صباحًا"], [12, "مساءً"]])}${col("h", "الساعة", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => [h, h]))}<em>:</em>${col("m", "الدقيقة", [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => [m, pad(m)]))}</div>
+      <div class="wheel">${col("h", "الساعة", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => [h, h]))}${col("m", "الدقيقة", [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => [m, pad(m)]))}${col("p", "صباحًا أو مساءً", [[0, "صباحًا"], [12, "مساءً"]])}</div>
       <div class="tmfoot"><button type="button" class="tmclear">بدون وقت</button><button type="button" class="tmdone">تم</button></div>
     </div></details></div>`;
 }
 function bindTime(form) {
-  const d = form.querySelector(".tmdd"), input = form.querySelector("[name=time]"), out = d.querySelector("summary b");
+  const d = form.querySelector(".tmdd");
+  if (!d) return bindSelects(form);
+  const input = form.querySelector("[name=time]"), out = d.querySelector("summary b");
   const cols = [...d.querySelectorAll(".wcol")];
   let touched = false;
   const picked = (c) => c.children[Math.max(0, Math.min(c.children.length - 1, Math.round(c.scrollTop / WH)))];

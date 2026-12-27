@@ -835,14 +835,23 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .tmdd summary b.none{color:var(--muted)}
 .tmdd summary svg{color:var(--mauve);flex:none}
 .tmdd .ddlist{padding:8px 12px 12px}
-.wheel{position:relative;direction:ltr;display:flex;justify-content:center;align-items:center;gap:8px;height:200px}
-.wheel::before{content:"";position:absolute;left:0;right:0;top:80px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--mauve) 14%,var(--surface))}
-.wcol{position:relative;width:88px;height:200px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wheel{position:relative;direction:ltr;display:flex;justify-content:center;gap:14px;height:120px}
+.wheel::before{content:"";position:absolute;left:8px;right:8px;top:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--mauve) 14%,var(--surface))}
+.wcol{position:relative;width:82px;height:120px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
 .wcol::-webkit-scrollbar{display:none}
-.wcol::before,.wcol::after{content:"";display:block;height:80px}
+.wcol::before,.wcol::after{content:"";display:block;height:40px}
 .wcol span{display:grid;place-items:center;height:40px;scroll-snap-align:center;font-size:18px;color:var(--muted);cursor:pointer}
-.wcol span[aria-selected=true]{font-size:23px;font-weight:700;color:var(--ink)}
-.wheel em{position:relative;font-style:normal;font-size:23px;font-weight:700}
-.tmfoot{display:flex;gap:8px;margin-top:10px}
-.tmfoot button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:9px 18px;font-size:15px}
-.tmfoot .tmdone{flex:1;background:var(--mauve);border-color:var(--mauve);color:#fffdf9;font-weight:700}
+.wcol span[aria-selected=true]{font-size:22px;font-weight:700;color:var(--ink)}
+.tmfoot{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;flex-direction:row-reverse}
+.tmfoot button{border:0;background:none;font-size:15px;padding:6px 8px;color:var(--muted)}
+.tmfoot .tmdone{color:var(--mauve);font-weight:700}
+/* لوحة الوقت على الجوال: من أسفل الشاشة */
+.tmdd .ddlist{display:flex;flex-direction:column;left:0!important;top:auto!important;bottom:0;width:100%!important;max-height:none!important;border-width:1px 0 0;border-radius:20px 20px 0 0;padding:8px 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.tmdd:not([open]) .ddlist{display:none}
+.tmfoot{order:-1}
+/* ثلاث قوائم على الكمبيوتر */
+.tsels{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+.tsel summary b.none{color:var(--muted)}
+.tsel .ddlist button{display:block;width:100%;border:0;background:none;color:var(--ink);border-radius:8px;padding:8px 4px;font-size:15px;text-align:center}
+.tsel .ddlist button:hover{background:color-mix(in srgb,var(--mauve) 8%,var(--surface))}
+.tsel .ddlist button[aria-pressed=true]{background:color-mix(in srgb,var(--mauve) 16%,var(--surface));font-weight:700}
