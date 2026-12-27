@@ -268,12 +268,12 @@ let taskMode = "agenda", calMonth = new Date(), selDay = null;
 const DAYS = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 
 const CATS = [
-  { id: "care", n: "عناية وجمال", c: "#c0518a", ex: "ليزر، حمام مغربي، منكير وبدكير، تنظيف البشرة" },
-  { id: "fit", n: "بروفات وتعديل", c: "#d33f49", ex: "قياس الفستان، تجربة الكعب، بروفة الميك أب" },
-  { id: "pick", n: "استلام وتسليم", c: "#3a78c2", ex: "استلام الفستان، المسكة، التوزيعات" },
-  { id: "book", n: "حجوزات وتأكيدات", c: "#2f9461", ex: "حجز المصورة، الكوشة، الضيافة، تأكيد المواعيد" },
-  { id: "pay", n: "دفعات ومستحقات", c: "#e07b1f", ex: "عربون الفستان أو المصورة، تصفية الحساب" },
-  { id: "rem", n: "تذكيرات وتحضيرات", c: "#a8812f", ex: "شنطة يوم الملكة، عدد الضيوف، الأغاني" },
+  { id: "care", ph: "جلسة تنظيف بشرة", n: "عناية وجمال", c: "#c0518a", ex: "ليزر، حمام مغربي، منكير وبدكير، تنظيف البشرة" },
+  { id: "fit", ph: "بروفة الفستان", n: "بروفات وتعديل", c: "#d33f49", ex: "قياس الفستان، تجربة الكعب، بروفة الميك أب" },
+  { id: "pick", ph: "استلام المسكة", n: "استلام وتسليم", c: "#3a78c2", ex: "استلام الفستان، المسكة، التوزيعات" },
+  { id: "book", ph: "تأكيد حجز المصورة", n: "حجوزات وتأكيدات", c: "#2f9461", ex: "حجز المصورة، الكوشة، الضيافة، تأكيد المواعيد" },
+  { id: "pay", ph: "عربون الكوشة", n: "دفعات ومستحقات", c: "#e07b1f", ex: "عربون الفستان أو المصورة، تصفية الحساب" },
+  { id: "rem", ph: "تجهيز شنطة الملكة", n: "تذكيرات وتحضيرات", c: "#a8812f", ex: "شنطة يوم الملكة، عدد الضيوف، الأغاني" },
 ];
 let calFilter = "all";
 const isMelka = () => ev.templateId === "melka";
@@ -498,7 +498,7 @@ function addTaskDialog(draft = { t: "", time: "", cat: "rem", kind: "task" }) {
   const cur = allCats().find((c) => c.id === draft.cat) || CATS[5];
   const cats = isMelka() ? `<div class="f"><span>التصنيف</span><details class="catdd catpk"><summary style="--c:${cur.c}"><i></i><b>${esc(cur.n)}</b><em aria-hidden="true"></em></summary><div class="ddlist">${allCats().map((c) => `<span class="cch" style="--c:${c.c}"><label><input type="radio" name="cat" value="${c.id}" ${draft.cat === c.id ? "checked" : ""}><i></i>${esc(c.n)}</label>${c.id.startsWith("c_") ? `<button type="button" data-del="${c.id}" aria-label="حذف التصنيف ${esc(c.n)}">×</button>` : ""}</span>`).join("")}<button type="button" class="cnew">➕ تصنيف جديد</button></div></details></div>` : catFields(draft);
   openDlg(`<form method="dialog" id="af" class="sheet">${sheetHead("موعد جديد", esc(fmtDay(date)))}
-    <label class="f">وش الموعد؟<input type="text" name="t" value="${esc(draft.t)}" placeholder="مثال: تجربة الشعر" required></label>
+    <label class="f">وش الموعد؟<input type="text" name="t" value="${esc(draft.t)}" placeholder="مثال: ${cur.ph || CATS[1].ph}" required></label>
     ${cats}
     ${timeField(draft.time)}
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn main">إضافة الموعد</button></div></form>`);
@@ -508,7 +508,7 @@ function addTaskDialog(draft = { t: "", time: "", cat: "rem", kind: "task" }) {
   const dd = form.querySelector(".catpk");
   form.querySelectorAll(".catpk [name=cat]").forEach((r) => r.addEventListener("click", () => {
     const c = allCats().find((x) => x.id === r.value), sum = dd.querySelector("summary");
-    sum.style.setProperty("--c", c.c); sum.querySelector("b").textContent = c.n; dd.open = false;
+    sum.style.setProperty("--c", c.c); sum.querySelector("b").textContent = c.n; form.querySelector("[name=t]").placeholder = `مثال: ${c.ph || CATS[1].ph}`; dd.open = false;
   }));
   floatLists(form);
   bindTime(form);
