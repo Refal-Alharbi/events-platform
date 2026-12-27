@@ -436,26 +436,43 @@ const vFull = (v) => (vLoc(v) ? (v.cc || "966") + vLoc(v) : "");
 const vShow = (v) => (vLoc(v) ? `+${v.cc || "966"} ${vLoc(v)}` : "");
 const ICO_WA = "M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3L3 21zM9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2L9 9.5";
 const ICO_TEL = "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2";
+const V_ST = [["booked", "محجوز"], ["contacted", "تواصلت معهم"], ["price", "بانتظار السعر"], ["other", "أخرى"]];
+const V_ICONS = [
+  [/مصور|تصوير|فوتو/, "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7"],
+  [/قاعة|قاعه|كوش|فندق|استراحة/, "M3 21h18M5 21v-9a7 7 0 0 1 14 0v9M9 21v-5a3 3 0 0 1 6 0v5M12 5V3"],
+  [/ميك|مكياج/, "M9 21h6v-7H9zM10 14v-4h4v4M10 10V5l4-2v7"],
+  [/شعر|هير|كوافير/, "M6 9a3 3 0 1 0 0-6a3 3 0 0 0 0 6M6 21a3 3 0 1 0 0-6a3 3 0 0 0 0 6M8.5 7.5L20 18M8.5 16.5L20 6"],
+  [/ورد|مسك|زهور/, "M12 12a3 3 0 1 0 0-6a3 3 0 0 0 0 6M9 9C4 8 4 3 9 6M15 9c5-1 5-6 0-3M12 12v10M12 18c-4 0-5-3-5-3s4-1 5 3"],
+];
+const V_ICON_ANY = "M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21c0-4 3.5-6 8-6s8 2 8 6";
+const V_PEN = "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", V_X = "M6 6l12 12M18 6L6 18";
+let vFilter = "all";
+const vBooked = (v) => v.st === "booked";
+const vStatus = (v) => (vBooked(v) ? "<b>محجوز ✓</b>" : v.st === "other" ? esc(v.stx || "") : esc(V_ST.find(([k]) => k === v.st)?.[1] || ""));
+const vShown = (v) => vFilter === "all" || vBooked(v) === (vFilter === "booked");
 function vendorsView() {
-  const list = ev.vendors || [];
-  return `${list.length ? `<input type="search" id="vq" class="vq" placeholder="ابحثي بالاسم أو الخدمة" aria-label="بحث في الموردين" autocomplete="off">` : ""}
-    <div class="vlist">${list.map((v) => `<div class="vcard" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}">
-      <div class="vtop"><div class="vinfo"><b>${esc(v.n)}</b>${v.s ? `<em class="bdg">${esc(v.s)}</em>` : ""}${vLoc(v) ? `<span class="vnum" dir="ltr">${esc(vShow(v))}</span>` : ""}</div>
-      ${editor ? `<div class="vbtns"><button class="penb" data-act="vedit" data-id="${v.id}" aria-label="تعديل">${svg(IC.pen)}</button><button class="penb delb" data-act="vdel" data-id="${v.id}" aria-label="حذف">×</button></div>` : ""}</div>
-      ${vLoc(v) ? `<div class="vact"><a class="vbtn wa" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener">${svg(ICO_WA)} واتساب</a><a class="vbtn" href="tel:+${esc(vFull(v))}">${svg(ICO_TEL)} اتصال</a></div>` : ""}</div>`).join("") || emptyBox(EI.book, "أرقام موردينك في مكان واحد", "أضيفي أرقام المصففة، التصوير، القاعة، وكل من تتعاملين معهم عشان توصليلهم بضغطة واتساب أو اتصال بدون بحث.")}</div>
-    <p id="vnone" class="muted" style="text-align:center;margin:20px 0" hidden>لا توجد نتيجة.</p>
-    ${editor ? `<div class="addrow"><button class="btn" data-act="vadd">+ إضافة مورد</button></div>` : ""}`;
+  const list = ev.vendors || [], nb = list.filter(vBooked).length;
+  const tabs = [["all", "الكل", list.length], ["booked", "محجوز", nb], ["free", "غير محجوز", list.length - nb]];
+  return `${list.length ? `<div class="vfil" role="group" aria-label="تصفية حسب الحجز">${tabs.map(([k, t, n]) => `<button type="button" data-act="vfil" data-k="${k}" aria-pressed="${vFilter === k}">${t} ${n}</button>`).join("")}</div><input type="search" id="vq" class="vq" placeholder="ابحثي بالاسم أو الخدمة" aria-label="بحث في جهات التواصل" autocomplete="off">` : ""}
+    <div class="vlist">${list.map((v) => `<div class="crow" data-f="${vShown(v)}" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}" ${vShown(v) ? "" : "hidden"}>
+      <span class="cic">${svg(V_ICONS.find(([re]) => re.test(v.s || ""))?.[1] || V_ICON_ANY)}</span>
+      <div class="ct"><strong>${esc(v.n)}</strong><small>${[esc(v.s || ""), vStatus(v)].filter(Boolean).join(" · ")}</small></div>
+      ${vLoc(v) ? `<a class="cbtn" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener" aria-label="واتساب ${esc(v.n)}" title="واتساب">${svg(ICO_WA)}</a><a class="cbtn" href="tel:+${esc(vFull(v))}" aria-label="اتصال ${esc(v.n)}" title="اتصال">${svg(ICO_TEL)}</a>` : ""}
+      ${editor ? `<span class="cedit"><button type="button" data-act="vedit" data-id="${v.id}" aria-label="تعديل ${esc(v.n)}" title="تعديل">${svg(V_PEN)}</button><button type="button" data-act="vdel" data-id="${v.id}" aria-label="حذف ${esc(v.n)}" title="حذف">${svg(V_X)}</button></span>` : ""}</div>`).join("") || emptyBox(EI.book, "أرقام جهاتك في مكان واحد", "أضيفي أرقام المصففة، التصوير، القاعة، وكل من تتعاملين معهم عشان توصليلهم بضغطة واتساب أو اتصال بدون بحث.")}</div>
+    <p id="vnone" class="muted" style="text-align:center;margin:20px 0" ${list.length && !list.some(vShown) ? "" : "hidden"}>لا توجد نتيجة.</p>
+    ${editor ? `<div class="addrow"><button class="btn ghost cadd" data-act="vadd">+ إضافة جهة تواصل</button></div>` : ""}`;
 }
 
 function vendorDialog(v) {
   const isNew = !v;
   v = v || { id: "v_" + uid(), n: "", s: "", p: "", cc: "966" };
   const cc = v.cc || "966";
-  openDlg(`<form method="dialog" id="vf"><h3>${isNew ? "إضافة مورد" : "تعديل المورد"}</h3>
-    <label class="f">اسم المورد<input type="text" name="n" value="${esc(v.n)}" autocomplete="off"><small class="phint bad" id="nerr" hidden>اكتبي اسم المورد</small></label>
+  openDlg(`<form method="dialog" id="vf"><h3>${isNew ? "إضافة جهة تواصل" : "تعديل الجهة"}</h3>
+    <label class="f">اسم الجهة<input type="text" name="n" value="${esc(v.n)}" autocomplete="off"><small class="phint bad" id="nerr" hidden>اكتبي اسم الجهة</small></label>
     <div class="f">نوع الخدمة<input type="text" name="s" value="${esc(v.s)}" autocomplete="off"><small class="phint bad" id="serr" hidden>اكتبي نوع الخدمة أو اختاري من الخيارات</small><div class="svcchips" role="group" aria-label="اقتراحات">${SVCS.map((s) => `<button type="button" class="chipb" data-svc="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
     <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="الرقم" aria-describedby="phint">
       <select name="cc" aria-label="مفتاح الدولة" dir="ltr">${CCS.map(([c]) => `<option value="${c}" ${c === cc ? "selected" : ""}>+${c}</option>`).join("")}</select></div><small id="phint" class="phint" role="alert"></small></div>
+    <div class="f">الحالة<div class="vsts" role="group" aria-label="حالة الحجز">${V_ST.map(([k, t]) => `<button type="button" class="chipb" data-st="${k}" aria-pressed="${v.st === k}">${t}</button>`).join("")}</div><input type="text" name="stx" value="${esc(v.stx || "")}" maxlength="20" placeholder="اكتبي الحالة" aria-label="اكتبي الحالة" autocomplete="off" ${v.st === "other" ? "" : "hidden"}></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">${isNew ? "إضافة" : "حفظ"}</button></div></form>`);
   const f = $("#vf"), ph = $("#phint");
   f.querySelector(".svcchips").onclick = (e) => { const b = e.target.closest("[data-svc]"); if (!b) return; f.s.value = b.dataset.svc; f.querySelectorAll(".chipb").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); };
@@ -474,6 +491,8 @@ function vendorDialog(v) {
     f.p.setAttribute("aria-invalid", String(!ok && (final || p.length > 0)));
     return ok;
   };
+  let st = v.st || "";
+  f.querySelector(".vsts").onclick = (e) => { const b = e.target.closest("[data-st]"); if (!b) return; st = st === b.dataset.st ? "" : b.dataset.st; f.querySelectorAll("[data-st]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.st === st))); f.stx.hidden = st !== "other"; if (st === "other") f.stx.focus(); };
   check(); f.cc.onchange = () => check();
   f.n.addEventListener("input", () => { $("#nerr").hidden = !!f.n.value.trim(); });
   f.s.addEventListener("input", () => { $("#serr").hidden = !!f.s.value.trim(); });
@@ -484,7 +503,7 @@ function vendorDialog(v) {
     $("#nerr").hidden = !!n; $("#serr").hidden = !!s;
     const pOk = check(true);
     if (!n || !s || !pOk) { e.preventDefault(); (!n ? f.n : !s ? f.s : f.p).focus(); return; }
-    v.n = n; v.s = s; v.cc = f.cc.value; v.p = loc();
+    v.n = n; v.s = s; v.cc = f.cc.value; v.p = loc(); v.st = st; v.stx = st === "other" ? f.stx.value.trim() : "";
     if (isNew) (ev.vendors ||= []).push(v);
     persist();
   });
@@ -568,7 +587,7 @@ function budgetView(cards) {
 </div>`;
 }
 
-const VIEWS = [["items", "قائمة التجهيزات"], ["tasks", "التقويم"], ["budget", "الميزانية"], ["vendors", "الموردون"]];
+const VIEWS = [["items", "قائمة التجهيزات"], ["tasks", "التقويم"], ["budget", "الميزانية"], ["vendors", "جهات التواصل"]];
 
 /* ترقية بيانات قديمة: الاحتياطي ينتقل من الإطلالة إلى شنطة الملكة */
 let migrated = false;
@@ -666,8 +685,9 @@ app.addEventListener("click", (e) => {
   else if (a === "subdel") { const c = card(b.dataset.c), s = c.subs.find((x) => x.id === b.dataset.s); confirmDlg("حذف الخطوة", `سيتم حذف الخطوة «${s?.t || ""}».`, "حذف الخطوة", () => { c.subs = c.subs.filter((x) => x.id !== b.dataset.s); persist(); }); }
   else if (a === "viewimg") { e.preventDefault(); const c = card(b.dataset.c); openDlg(`<div class="imgview">${imgsOf(c).map((u) => `<img src="${esc(u)}" alt="${esc(c.title)}">`).join("")}<div class="actions" style="margin-top:12px"><button type="button" class="btn ghost" data-close>إغلاق</button></div></div>`); }
   else if (a === "vadd") vendorDialog();
+  else if (a === "vfil") { vFilter = b.dataset.k; render(); }
   else if (a === "vedit") vendorDialog((ev.vendors || []).find((x) => x.id === b.dataset.id));
-  else if (a === "vdel") { const v = (ev.vendors || []).find((x) => x.id === b.dataset.id); confirmDlg("حذف المورد", `سيتم حذف «${v?.n || ""}» من الموردين.`, "حذف المورد", () => { ev.vendors = ev.vendors.filter((x) => x.id !== b.dataset.id); persist(); }); }
+  else if (a === "vdel") { const v = (ev.vendors || []).find((x) => x.id === b.dataset.id); confirmDlg("حذف الجهة", `سيتم حذف «${v?.n || ""}» من جهات التواصل.`, "حذف الجهة", () => { ev.vendors = ev.vendors.filter((x) => x.id !== b.dataset.id); persist(); }); }
   else if (a === "addsec") newSecDialog();
   else if (a === "editsec") newSecDialog(b.dataset.g);
   else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: GROUP_DEFAULT, sec: openSec || allSecs()[1], isNew: true });
@@ -830,7 +850,7 @@ function cardDialog(c) {
 app.addEventListener("input", (e) => {
   if (e.target.id !== "vq") return;
   const q = e.target.value.trim().toLowerCase(); let n = 0;
-  app.querySelectorAll(".vcard").forEach((c) => { const ok = !q || c.dataset.q.includes(q); c.hidden = !ok; if (ok) n++; });
+  app.querySelectorAll(".crow").forEach((c) => { const ok = c.dataset.f === "true" && (!q || c.dataset.q.includes(q)); c.hidden = !ok; if (ok) n++; });
   const none = $("#vnone"); if (none) none.hidden = n > 0;
 });
 
