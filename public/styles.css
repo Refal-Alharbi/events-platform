@@ -756,3 +756,15 @@ h1,header.hero h1.htitle{font-weight:700}
   .bpage>.vh{margin-top:10px}
 }
 @media (min-width:900px){.bpage>.bleft>.bar{flex:none;height:8px;margin-top:4px}}
+@media (min-width:900px){
+  /* قسم في كل سطر: فتح واحد ما يخرب ترتيب اللي جنبه */
+  .bpage>.bsec{grid-column:1/-1}
+  /* المربعات الأربعة: العنوان على خط واحد والرقم على خط واحد */
+  .bpage>label.f,.bpage>.bleft,.bpage>.bsum .bsum-s>div{display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:14px 16px;min-height:112px;box-sizing:border-box;text-align:start}
+  .bpage>label.f,.bpage>.bleft>span,.bpage>.bsum .bsum-s span{font-size:13px;line-height:20px}
+  .bpage>label.f .cinp{margin:0}
+  .bpage>label.f .cinp input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]){border:0;background:transparent;padding:0;padding-inline-end:64px;height:42px;line-height:42px;font-size:28px!important;font-weight:700;color:var(--mauve);width:100%;text-align:right}
+  .bpage>label.f .cinp em{inset-inline-end:0}
+  .bpage>.bleft>b,.bpage>.bsum .bsum-s b{font-size:28px;line-height:42px;height:42px;font-weight:700;margin:0}
+  .bpage>.bleft>.bar{margin-top:0}
+}
