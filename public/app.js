@@ -563,11 +563,13 @@ function budgetView(cards) {
   const names = [...new Set(cards.map(secName))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   const m = (n) => `${nf(n)}<small class="cur">${cs()}</small>`;
   const row = (c) => `<li><${editor ? `button type="button" data-act="edit" data-c="${c.id}"` : "div"} class="brow"><span><b>${esc(c.title)}</b><em class="bdg pay-${payState(c)}">${payText(c)}</em></span><strong>${nf(costOf(c))}${editor ? " ‹" : ""}</strong></${editor ? "button" : "div"}></li>`;
-  const secs = names.map((n) => {
+  const secList = names.map((n, i) => {
     const list = cards.filter((c) => secName(c) === n && costOf(c)).sort((a, b) => costOf(b) - costOf(a)), t = sum(list, costOf);
-    return `<details class="bsec" data-g="${esc(n)}" ${openBud.has(n) ? "open" : ""}><summary><span class="bsh"><b>${esc(n)} <i>${list.length}</i></b><strong>${nf(t)}</strong></span><span class="bar"><i style="width:${spent ? Math.round((t / spent) * 100) : 0}%"></i></span></summary>
+    return `<details class="bsec" style="order:${i}" data-g="${esc(n)}" ${openBud.has(n) ? "open" : ""}><summary><span class="bsh"><b>${esc(n)} <i>${list.length}</i></b><strong>${nf(t)}</strong></span><span class="bar"><i style="width:${spent ? Math.round((t / spent) * 100) : 0}%"></i></span></summary>
       ${list.length ? `<ul>${list.map(row).join("")}</ul>` : `<p class="bnone">ما فيه أسعار في هذا القسم للحين</p>`}</details>`;
-  }).join("");
+  });
+  // عمودين مستقلين على الكمبيوتر، عشان فتح قسم ما يترك فراغ في العمود الثاني
+  const secs = `<div class="bsecs">${[0, 1].map((k) => `<div class="bcol">${secList.filter((_, i) => i % 2 === k).join("")}</div>`).join("")}</div>`;
   return `<div class="bpage">
     <label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="اكتبي ميزانيتك" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>
     <div class="bleft ${over ? "over" : ""}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span><b>${m(Math.abs(left))}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
