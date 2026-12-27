@@ -484,7 +484,7 @@ function burst(el) { // احتفال بالإنجاز: حلقة + قصاصات �
   const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const layer = document.createElement("div");
   layer.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;width:0;height:0;pointer-events:none;z-index:120`;
-  const cols = ["#c0607a", "#e8b04a", "#8fa786", "#f08aa3", "#7fb3e6", "#b79be0"];
+  const cols = ["#c0607a", "#e8b04a", "#e8b49a", "#f08aa3", "#7fb3e6", "#b79be0"];
   const ring = document.createElement("i");
   ring.style.cssText = "position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:3px solid #c0607a;box-sizing:border-box";
   layer.appendChild(ring);
@@ -508,7 +508,7 @@ function bigBurst() { // فرقعة كبيرة على الصفحة كلها عن
   try { navigator.vibrate?.([40, 60, 40]); } catch {}
   const layer = document.createElement("div");
   layer.style.cssText = "position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:130";
-  const cols = ["#c0607a", "#e8b04a", "#8fa786", "#f08aa3", "#7fb3e6", "#b79be0", "#f2d16b"];
+  const cols = ["#c0607a", "#e8b04a", "#e8b49a", "#f08aa3", "#7fb3e6", "#b79be0", "#f2d16b"];
   const W = innerWidth, H = innerHeight;
   const shoot = (ox, oy, n, spread) => {
     for (let i = 0; i < n; i++) {

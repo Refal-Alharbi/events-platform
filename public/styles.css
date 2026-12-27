@@ -634,3 +634,8 @@ header.hero .venue{font-size:13px;color:var(--hl);margin-top:2px}
 header.hero .count{margin-top:20px}
 header.hero .heroprog{margin-top:18px;gap:8px}
 @media (min-width:760px){header.hero .wrap{padding-top:64px;padding-bottom:28px}header.hero .topbar{top:20px;left:28px;right:28px}header.hero .brandmark{width:112px;height:36px}}
+
+/* ألوان «المنجز» تتبع لون الموقع المختار */
+:root{--sage:var(--mauve);--done:var(--mauve);--done-soft:color-mix(in srgb,var(--mauve) 14%,var(--surface))}
+:root[data-theme="dark"]{--done:var(--mauve);--done-soft:color-mix(in srgb,var(--mauve) 22%,var(--surface))}
+.badge.done{background:var(--done);color:var(--surface)}
