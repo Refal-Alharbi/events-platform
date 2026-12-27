@@ -429,7 +429,7 @@ function taskDialog(k) {
 }
 
 const LEN = { 966: [9, 9], 971: [9, 9], 965: [8, 8], 973: [8, 8], 974: [8, 8], 968: [8, 8], 20: [10, 10], 962: [9, 9], 961: [7, 8], 964: [10, 10], 963: [9, 9], 967: [9, 9], 249: [9, 9], 212: [9, 9], 216: [8, 8], 213: [9, 9], 218: [9, 9], 90: [10, 10], 44: [10, 10], 1: [10, 10] };
-const SVCS = ["قاعة", "فستان", "مصورة", "هير ستايلست", "ميك أب", "كوشة", "ضيافة", "توزيعات", "DJ", "ورد ومسكة", "ذهب"];
+const SVCS = ["قاعة", "كوشة وتنسيق", "ضيافة", "مصورة", "مصففة شعر", "فستان"];
 const CCS = [["966", "السعودية"], ["971", "الإمارات"], ["965", "الكويت"], ["973", "البحرين"], ["974", "قطر"], ["968", "عُمان"], ["20", "مصر"], ["962", "الأردن"], ["961", "لبنان"], ["964", "العراق"], ["963", "سوريا"], ["967", "اليمن"], ["249", "السودان"], ["212", "المغرب"], ["216", "تونس"], ["213", "الجزائر"], ["218", "ليبيا"], ["90", "تركيا"], ["44", "بريطانيا"], ["1", "أمريكا وكندا"]];
 const vLoc = (v) => String(v.p || "").replace(/\D/g, "").replace(/^0+/, "");
 const vFull = (v) => (vLoc(v) ? (v.cc || "966") + vLoc(v) : "");
@@ -444,6 +444,10 @@ const V_ICONS = [
   [/شعر|هير|كوافير/, "M6 9a3 3 0 1 0 0-6a3 3 0 0 0 0 6M6 21a3 3 0 1 0 0-6a3 3 0 0 0 0 6M8.5 7.5L20 18M8.5 16.5L20 6"],
   [/ورد|مسك|زهور/, "M12 12a3 3 0 1 0 0-6a3 3 0 0 0 0 6M9 9C4 8 4 3 9 6M15 9c5-1 5-6 0-3M12 12v10M12 18c-4 0-5-3-5-3s4-1 5 3"],
 ];
+V_ICONS.push(
+  [/ضياف|قهوة|بوفيه/, "M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 6V3M12 6V3M3 22h16"],
+  [/فستان|خياط|أزياء/, "M9 3l1 4h4l1-4M10 7l1 4-5 10h12l-5-10 1-4"],
+);
 const V_ICON_ANY = "M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21c0-4 3.5-6 8-6s8 2 8 6";
 const V_PEN = "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", V_X = "M6 6l12 12M18 6L6 18";
 let vFilter = "all";
@@ -453,14 +457,14 @@ const vShown = (v) => vFilter === "all" || vBooked(v) === (vFilter === "booked")
 function vendorsView() {
   const list = ev.vendors || [], nb = list.filter(vBooked).length;
   const tabs = [["all", "الكل", list.length], ["booked", "محجوز", nb], ["free", "غير محجوز", list.length - nb]];
-  return `${list.length ? `<div class="vfil" role="group" aria-label="تصفية حسب الحجز">${tabs.map(([k, t, n]) => `<button type="button" data-act="vfil" data-k="${k}" aria-pressed="${vFilter === k}">${t} ${n}</button>`).join("")}</div><input type="search" id="vq" class="vq" placeholder="ابحثي بالاسم أو الخدمة" aria-label="بحث في جهات التواصل" autocomplete="off">` : ""}
+  return `<div class="cwrap">${list.length ? `<div class="vfil" role="group" aria-label="تصفية حسب الحجز">${tabs.map(([k, t, n]) => `<button type="button" data-act="vfil" data-k="${k}" aria-pressed="${vFilter === k}">${t} ${n}</button>`).join("")}</div><input type="search" id="vq" class="vq" placeholder="ابحثي بالاسم أو الخدمة" aria-label="بحث في جهات التواصل" autocomplete="off">` : ""}
     <div class="vlist">${list.map((v) => `<div class="crow" data-f="${vShown(v)}" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}" ${vShown(v) ? "" : "hidden"}>
       <span class="cic">${svg(V_ICONS.find(([re]) => re.test(v.s || ""))?.[1] || V_ICON_ANY)}</span>
       <div class="ct"><strong>${esc(v.n)}</strong><small>${[esc(v.s || ""), vStatus(v)].filter(Boolean).join(" · ")}</small></div>
       ${vLoc(v) ? `<a class="cbtn" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener" aria-label="واتساب ${esc(v.n)}" title="واتساب">${svg(ICO_WA)}</a><a class="cbtn" href="tel:+${esc(vFull(v))}" aria-label="اتصال ${esc(v.n)}" title="اتصال">${svg(ICO_TEL)}</a>` : ""}
       ${editor ? `<span class="cedit"><button type="button" data-act="vedit" data-id="${v.id}" aria-label="تعديل ${esc(v.n)}" title="تعديل">${svg(V_PEN)}</button><button type="button" data-act="vdel" data-id="${v.id}" aria-label="حذف ${esc(v.n)}" title="حذف">${svg(V_X)}</button></span>` : ""}</div>`).join("") || emptyBox(EI.book, "أرقام جهاتك في مكان واحد", "أضيفي أرقام المصففة، التصوير، القاعة، وكل من تتعاملين معهم عشان توصليلهم بضغطة واتساب أو اتصال بدون بحث.")}</div>
     <p id="vnone" class="muted" style="text-align:center;margin:20px 0" ${list.length && !list.some(vShown) ? "" : "hidden"}>لا توجد نتيجة.</p>
-    ${editor ? `<div class="addrow"><button class="btn ghost cadd" data-act="vadd">+ إضافة جهة تواصل</button></div>` : ""}`;
+    ${editor ? `<div class="addrow"><button class="btn ghost cadd" data-act="vadd">+ إضافة جهة تواصل</button></div>` : ""}</div>`;
 }
 
 function vendorDialog(v) {
@@ -469,14 +473,13 @@ function vendorDialog(v) {
   const cc = v.cc || "966";
   openDlg(`<form method="dialog" id="vf"><h3>${isNew ? "إضافة جهة تواصل" : "تعديل الجهة"}</h3>
     <label class="f">اسم الجهة<input type="text" name="n" value="${esc(v.n)}" autocomplete="off"><small class="phint bad" id="nerr" hidden>اكتبي اسم الجهة</small></label>
-    <div class="f">نوع الخدمة<input type="text" name="s" value="${esc(v.s)}" autocomplete="off"><small class="phint bad" id="serr" hidden>اكتبي نوع الخدمة أو اختاري من الخيارات</small><div class="svcchips" role="group" aria-label="اقتراحات">${SVCS.map((s) => `<button type="button" class="chipb" data-svc="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>
+    <div class="f">نوع الخدمة<div class="svcchips" role="group" aria-label="نوع الخدمة">${SVCS.map((x) => `<button type="button" class="chipb" data-svc="${x}" aria-pressed="${v.s === x}">${x}</button>`).join("")}<button type="button" class="chipb" data-svc="" aria-pressed="${!!v.s && !SVCS.includes(v.s)}">+ أخرى</button></div><input type="text" name="s" value="${esc(v.s)}" maxlength="30" placeholder="اكتبي نوع الخدمة" aria-label="اكتبي نوع الخدمة" autocomplete="off" ${v.s && !SVCS.includes(v.s) ? "" : "hidden"}><small class="phint bad" id="serr" hidden>اختاري نوع الخدمة أو اكتبيه</small></div>
     <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="الرقم" aria-describedby="phint">
       <select name="cc" aria-label="مفتاح الدولة" dir="ltr">${CCS.map(([c]) => `<option value="${c}" ${c === cc ? "selected" : ""}>+${c}</option>`).join("")}</select></div><small id="phint" class="phint" role="alert"></small></div>
     <div class="f">الحالة<div class="vsts" role="group" aria-label="حالة الحجز">${V_ST.map(([k, t]) => `<button type="button" class="chipb" data-st="${k}" aria-pressed="${v.st === k}">${t}</button>`).join("")}</div><input type="text" name="stx" value="${esc(v.stx || "")}" maxlength="20" placeholder="اكتبي الحالة" aria-label="اكتبي الحالة" autocomplete="off" ${v.st === "other" ? "" : "hidden"}></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">${isNew ? "إضافة" : "حفظ"}</button></div></form>`);
   const f = $("#vf"), ph = $("#phint");
-  f.querySelector(".svcchips").onclick = (e) => { const b = e.target.closest("[data-svc]"); if (!b) return; f.s.value = b.dataset.svc; f.querySelectorAll(".chipb").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); };
-  f.s.addEventListener("input", () => f.querySelectorAll(".chipb").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.svc === f.s.value.trim()))));
+  f.querySelector(".svcchips").onclick = (e) => { const b = e.target.closest("[data-svc]"); if (!b) return; const other = !b.dataset.svc; f.s.value = other ? (SVCS.includes(f.s.value) ? "" : f.s.value) : b.dataset.svc; f.s.hidden = !other; f.querySelectorAll("[data-svc]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); if (other) f.s.focus(); };
   const loc = () => f.p.value.replace(/\D/g, "").replace(/^0+/, "");
   const check = (final) => {
     const p = loc(), cc = f.cc.value, [mn, mx] = LEN[cc] || [6, 12];
@@ -502,7 +505,7 @@ function vendorDialog(v) {
     const n = f.n.value.trim(), s = f.s.value.trim();
     $("#nerr").hidden = !!n; $("#serr").hidden = !!s;
     const pOk = check(true);
-    if (!n || !s || !pOk) { e.preventDefault(); (!n ? f.n : !s ? f.s : f.p).focus(); return; }
+    if (!n || !s || !pOk) { e.preventDefault(); (!n ? f.n : !s ? (f.s.hidden ? f.querySelector("[data-svc]") : f.s) : f.p).focus(); return; }
     v.n = n; v.s = s; v.cc = f.cc.value; v.p = loc(); v.st = st; v.stx = st === "other" ? f.stx.value.trim() : "";
     if (isNew) (ev.vendors ||= []).push(v);
     persist();

@@ -709,4 +709,11 @@ header.hero .brandmark{width:146px;height:52px}
 .btn.cadd{width:auto;margin-inline:auto;padding-inline:24px}
 .vsts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 #vf input[name="stx"][hidden]{display:none}
-@media (min-width:700px){.vlist{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}}
+.cwrap{max-width:620px;margin-inline:auto}
+.cwrap .vlist{grid-template-columns:minmax(0,1fr);gap:0}
+#vf input[name="s"][hidden]{display:none}
+@media (min-width:700px){
+  .cwrap .vlist:has(.crow){background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:2px 18px}
+  .cwrap .crow{padding:13px 0}
+  .cwrap .crow:last-child{border-bottom:0}
+}
