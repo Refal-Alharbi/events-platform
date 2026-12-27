@@ -613,7 +613,7 @@ function render() {
   app.innerHTML = `${banner}
   <header class="hero" data-type="${esc(ev.templateId || "")}"><div class="wrap">
     <div class="topbar">
-      ${editor ? `<button class="gear" data-act="settings" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}<img class="brandmark" src="logo-lockup.png?v=2" alt="RefMade" width="146" height="52"></div>
+      ${editor ? `<button class="gear" data-act="settings" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}<img class="brandmark" src="logo-lockup.png?v=3" alt="RefMade" width="146" height="52"></div>
     <h1 class="htitle">${esc(String(ev.title || "").replace(/^تجهيزات /, ""))}</h1>
     ${ev.eventDate ? `<div class="date">${esc(fmtDate(ev.eventDate))}</div>` : ""}
     ${ev.venue ? `<div class="venue">${esc(ev.venue)}</div>` : ""}
@@ -652,7 +652,7 @@ app.addEventListener("click", (e) => {
   if (a === "filter") { filter = b.dataset.k; render(); }
   else if (a === "itemsby") { itemsBy = b.dataset.k; openSec = null; openGroups.clear(); groupsInit = false; render(); }
   else if (a === "opensec") { openSec = b.dataset.g || null; filter = "all"; window.scrollTo(0, 0); render(); }
-  else if (a === "view") { if (b.dataset.k === "items" && view === "items") openSec = null; view = b.dataset.k; window.scrollTo(0, 0); render(); }
+  else if (a === "view") { if (b.dataset.k === "items" && view === "items") { openSec = null; render(); } else goView(b.dataset.k); }
   else if (a === "catpick") { const l = b.closest(".catpick").querySelector(".catlist"); l.hidden = !l.hidden; }
   else if (a === "catopt") {
     const cp = b.closest(".catpick"), c = allCats().find((x) => x.id === b.dataset.id); if (!c) return;
@@ -876,17 +876,54 @@ app.addEventListener("toggle", (e) => {
 
 
 
-/* ───────── التنقل بالسحب بين التبويبات ───────── */
+/* ───────── التنقل بين التبويبات: الصفحة تتبع الإصبع ثم تنزلق بهدوء ───────── */
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// لا ننتظر الحركة للأبد (المتصفح يوقفها لو الصفحة مو ظاهرة)
+const played = (anim, ms) => Promise.race([anim.finished.catch(() => {}), new Promise((r) => setTimeout(r, ms + 120))]);
+let sliding = false;
+// side: الجهة التي تخرج إليها الصفحة الحالية (1 يمين، -1 يسار). الأقسام مرتبة من اليمين لليسار
+async function goView(k, from = 0) {
+  const keys = VIEWS.map((x) => x[0]), i = keys.indexOf(view), n = keys.indexOf(k);
+  if (sliding || n < 0 || n === i) return;
+  const side = n > i ? 1 : -1, main = () => app.querySelector(".vmain");
+  sliding = true;
+  if (!calm() && main()) {
+    await played(main().animate([{ transform: `translateX(${from}px)`, opacity: 1 - Math.min(Math.abs(from) / 500, .5) }, { transform: `translateX(${side * 30}%)`, opacity: 0 }], { duration: 220, easing: "ease-in", fill: "forwards" }), 220);
+  }
+  view = k; if (view === "items") openSec = null;
+  const y = window.scrollY; render();
+  const nav = app.querySelector(".vnav"), top = app.querySelector("header.hero")?.offsetHeight ?? nav?.offsetTop ?? 0;
+  window.scrollTo(0, Math.min(y, top));
+  if (!calm() && main()) {
+    await played(main().animate([{ transform: `translateX(${-side * 30}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.22,.61,.36,1)" }), 380);
+  }
+  sliding = false;
+}
 {
-  let sx = 0, sy = 0, st = 0, ok = false;
+  let sx = 0, sy = 0, st = 0, dx = 0, axis = "", ok = false;
   const skip = "input,textarea,select,dialog,.grip,.cfilter,.imgview,[data-noswipe]";
-  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; ok = e.touches.length === 1 && !e.target.closest(skip) && !document.querySelector("dialog[open]"); sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
-  document.addEventListener("touchend", (e) => {
+  const main = () => app.querySelector(".vmain");
+  const rest = () => { const m = main(); if (!m || !m.style.transform) return; const from = { transform: m.style.transform, opacity: m.style.opacity }; m.style.transform = m.style.opacity = ""; m.animate([from, { transform: "none", opacity: 1 }], { duration: 260, easing: "ease-out" }); };
+  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (ok) rest(); ok = !sliding && e.touches.length === 1 && !e.target.closest(skip) && !document.querySelector("dialog[open]"); sx = t.clientX; sy = t.clientY; st = Date.now(); dx = 0; axis = ""; }, { passive: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!ok) return;
+    if (e.touches.length > 1) { ok = false; rest(); return; }
+    const t = e.touches[0], mx = t.clientX - sx, my = t.clientY - sy;
+    if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; axis = Math.abs(mx) > Math.abs(my) * 1.2 ? "x" : "y"; if (axis === "y") { ok = false; return; } }
+    if (e.cancelable) e.preventDefault();
+    dx = mx;
+    const keys = VIEWS.map((x) => x[0]), n = keys.indexOf(view) + (dx > 0 ? 1 : -1), m = main();
+    if (!m || calm()) return;
+    const move = n < 0 || n >= keys.length ? dx * .15 : dx * .8; // مقاومة عند أول وآخر قسم
+    m.style.transform = `translateX(${move}px)`; m.style.opacity = String(1 - Math.min(Math.abs(move) / 500, .5));
+  }, { passive: false });
+  const end = () => {
     if (!ok) return; ok = false;
-    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - st > 700) return;
-    const keys = VIEWS.map((x) => x[0]), i = keys.indexOf(view), n = i + (dx > 0 ? 1 : -1);
-    if (i < 0 || n < 0 || n >= keys.length) return;
-    view = keys[n]; if (view === "items") openSec = null; window.scrollTo(0, 0); render();
-  }, { passive: true });
+    if (axis !== "x") return;
+    const keys = VIEWS.map((x) => x[0]), k = keys[keys.indexOf(view) + (dx > 0 ? 1 : -1)];
+    const flick = Math.abs(dx) > 20 && Math.abs(dx) / (Date.now() - st || 1) > .3;
+    if (k && (Math.abs(dx) > 45 || flick)) goView(k, dx * .8); else rest();
+  };
+  document.addEventListener("touchend", end, { passive: true });
+  document.addEventListener("touchcancel", () => { ok = false; rest(); }, { passive: true });
 }

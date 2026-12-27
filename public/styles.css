@@ -716,3 +716,4 @@ header.hero .brandmark{width:146px;height:52px}
   .cwrap .crow:last-child{border-bottom:0}
 }
 h1,header.hero h1.htitle{font-weight:700}
+#app{overflow-x:clip}
