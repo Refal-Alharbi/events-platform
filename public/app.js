@@ -412,6 +412,20 @@ function addTaskDialog(draft = { t: "", time: "", cat: "rem", kind: "task" }) {
     const c = allCats().find((x) => x.id === r.value), sum = dd.querySelector("summary");
     sum.style.setProperty("--c", c.c); sum.querySelector("b").textContent = c.n; dd.open = false;
   }));
+  // القائمة تطفو فوق النافذة: ما تكبّرها ولا تحركها
+  if (dd) {
+    const list = dd.querySelector(".ddlist");
+    dd.addEventListener("toggle", () => {
+      if (!dd.open) return;
+      const r = dd.querySelector("summary").getBoundingClientRect();
+      list.style.maxHeight = "";
+      const h = list.scrollHeight + 2, below = innerHeight - r.bottom - 12, above = r.top - 12;
+      const up = h > below && above > below, max = Math.min(h, up ? above : below);
+      Object.assign(list.style, { left: r.left + "px", width: r.width + "px", maxHeight: max + "px", top: (up ? r.top - max - 6 : r.bottom + 6) + "px" });
+    });
+    form.addEventListener("click", (e) => { if (!dd.contains(e.target)) dd.open = false; });
+    dlg.onscroll = () => (dd.open = false);
+  }
   const cnew = form.querySelector(".cnew");
   if (cnew) cnew.onclick = () => { const d = read(); newCatDialog((cid) => addTaskDialog(cid ? { ...d, cat: cid } : d)); };
   form.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { const d = read(); delCatDialog(b.dataset.del, () => addTaskDialog({ ...d, cat: d.cat === b.dataset.del && !allCats().some((c) => c.id === d.cat) ? "rem" : d.cat })); }));
