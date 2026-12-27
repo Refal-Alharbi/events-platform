@@ -639,3 +639,12 @@ header.hero .heroprog{margin-top:18px;gap:8px}
 :root{--sage:var(--mauve);--done:var(--mauve);--done-soft:color-mix(in srgb,var(--mauve) 14%,var(--surface))}
 :root[data-theme="dark"]{--done:var(--mauve);--done-soft:color-mix(in srgb,var(--mauve) 22%,var(--surface))}
 .badge.done{background:var(--done);color:var(--surface)}
+
+/* الوضع الداكن: نفس اللون المختار بدرجة غامقة */
+:root[data-theme="dark"]{
+  --bg:color-mix(in srgb,var(--accent) 14%,#100e0f);--surface:color-mix(in srgb,var(--accent) 22%,#181516);
+  --hero:var(--surface);--ph:var(--surface);--line:color-mix(in srgb,var(--accent) 45%,#262224);
+  --ink:#f6eeee;--muted:color-mix(in srgb,var(--accent) 18%,#c9bfc2);
+  --todo-soft:color-mix(in srgb,var(--accent) 36%,#1c191a)}
+:root[data-theme="dark"] header.hero{background:color-mix(in srgb,var(--accent) 62%,#0c0a0b)!important}
+:root[data-theme="dark"]:not([data-brand]) header.hero{border-bottom-color:color-mix(in srgb,var(--accent) 60%,#fff)!important}

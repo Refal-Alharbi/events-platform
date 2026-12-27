@@ -6,13 +6,10 @@ export const BRAND_THEME = { accent: BRAND, font: "serif", v: 2 };
 const resolve = (t) => (!t || (!t.v && ["#9a6b85", "#c0607a"].includes(t.accent)) ? BRAND_THEME : { ...BRAND_THEME, ...t });
 export const PALETTES = [
   { c: BRAND, n: "عنابي RefMade" },
-  { c: "#9a6b85", n: "موف" },
   { c: "#c0607a", n: "وردي" },
-  { c: "#b8397a", n: "فوشي" },
-  { c: "#8a66b8", n: "ليلكي" },
-  { c: "#3f7f86", n: "تركوازي" },
-  { c: "#4f6f9a", n: "أزرق" },
+  { c: "#d9735f", n: "مرجاني" },
   { c: "#6d3f7a", n: "بنفسجي" },
+  { c: "#3f7f86", n: "تركوازي" },
   { c: "#2f3e5c", n: "كحلي" },
 ];
 
