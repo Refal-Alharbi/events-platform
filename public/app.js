@@ -889,7 +889,7 @@ async function goView(k, from = 0) {
   const keys = VIEWS.map((x) => x[0]), i = keys.indexOf(view), n = keys.indexOf(k);
   if (sliding || n < 0 || n === i) return;
   const side = n > i ? 1 : -1, main = () => app.querySelector(".vmain");
-  const wide = innerWidth >= 900, off = wide ? 90 : innerWidth * .3, t1 = wide ? 240 : 220, t2 = wide ? 480 : 380;
+  const wide = innerWidth >= 900, off = wide ? 60 : innerWidth * .22, t1 = 90, t2 = 220;
   sliding = true;
   if (!calm() && main()) {
     await played(main().animate([{ transform: `translateX(${from}px)`, opacity: 1 - Math.min(Math.abs(from) / 500, .5) }, { transform: `translateX(${side * off}px)`, opacity: 0 }], { duration: t1, easing: "ease-in", fill: "forwards" }), t1);
@@ -950,16 +950,17 @@ async function goView(k, from = 0) {
   document.addEventListener("click", (e) => { if (noClick) { noClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
 
   // لوحة اللمس بإصبعين: القرار لما توقف الأصابع، عشان تقدرين تهوّنين
-  let idle = 0, wheeling = false;
+  let idle = 0, wheeling = false, used = false;
   document.addEventListener("wheel", (e) => {
     if (e.ctrlKey || e.deltaMode || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2 || e.target.closest?.(skip) || document.querySelector("dialog[open]") || !main()) return;
     e.preventDefault(); clearTimeout(idle);
-    if (!wheeling) { wheeling = true; dx = 0; peak = 0; }
+    if (!wheeling) { wheeling = true; used = false; dx = 0; peak = 0; }
     idle = setTimeout(() => {
-      wheeling = false; if (sliding) return;
+      wheeling = false; if (used || sliding) return;
       const k = near(dx); if (k && !back() && Math.abs(dx) > 60) goView(k, dx * .6); else rest();
-    }, 140);
-    if (sliding) return;
-    track(dx - e.deltaX); follow(dx, .6);
+    }, 90);
+    if (used || sliding) return;
+    track(dx - e.deltaX); const move = follow(dx, .6);
+    if (near(dx) && !back() && Math.abs(dx) > 150) { used = true; goView(near(dx), move); } // سحبة واضحة: ننتقل فورًا
   }, { passive: false });
 }
