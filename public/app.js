@@ -588,11 +588,11 @@ function render() {
   <header class="hero" data-type="${esc(ev.templateId || "")}"><div class="wrap">
     <div class="topbar">
       ${editor ? `<button class="gear" data-act="settings" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}<span class="muted">${esc(ev.venue || "")}</span></div>
-    <img class="herologo" src="logo.png" alt="RefMade" width="84" height="84">
-    ${(() => { const t = TYPES.find((x) => x.id === ev.templateId); return ev.templateId === "melka" && t ? (ev.title && ev.title !== t.label ? `<h1 class="htitle"><span class="t1">${esc(String(ev.title).replace(/^تجهيزات /, ""))}</span><span class="t2">بكل تفاصيلها</span></h1>` : `<h1 class="htitle">${esc(t.tagline)}</h1>`) : `<h1>${esc(ev.title)}</h1>${t ? `<div class="tagline">${esc(t.tagline)}</div>` : ""}`; })()}
-    <div class="date">${ev.eventDate ? esc(fmtDate(ev.eventDate)) : ""}</div>
+    <img class="herologo" src="logo-mark.png" alt="RefMade" width="150" height="128">
+    <h1 class="htitle">${esc(String(ev.title || "").replace(/^تجهيزات /, ""))}</h1>
+    ${ev.eventDate ? `<div class="date">${esc(fmtDate(ev.eventDate))}</div>` : ""}
     <div class="count" id="count" aria-live="off"></div>
-    <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span><b>${pct}%</b> منجز · <b>${done}</b> من ${cards.length}</span></div>
+    <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span>أنجزتي <b>${done}</b> من <b>${cards.length}</b></span></div>
   </div></header>
   <nav class="vnav" aria-label="الأقسام"><div class="wrap">${VIEWS.map(([k, l]) => `<button data-act="view" data-k="${k}" aria-current="${view === k}">${l}</button>`).join("")}</div></nav>
   <main class="wrap vmain">${content}</main>
@@ -605,9 +605,9 @@ function updateCount() {
   const el = $("#count"); if (!el || !ev.eventDate) return;
   let ms = new Date(ev.eventDate) - Date.now();
   if (ms <= 0) { el.innerHTML = `<div class="unit days"><b>🎉</b><span>تمت المناسبة</span></div>`; return; }
-  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
   el.innerHTML = `<div class="unit days"><b>${d}</b><span>يوم</span></div>` +
-    [[h, "ساعة"], [m, "دقيقة"], [s, "ثانية"]].map(([n, l]) => `<div class="unit"><b>${String(n).padStart(2, "0")}</b><span>${l}</span></div>`).join("");
+    [[h, "ساعة"], [m, "دقيقة"]].map(([n, l]) => `<div class="unit"><b>${String(n).padStart(2, "0")}</b><span>${l}</span></div>`).join("");
 }
 
 /* ───────── الحفظ ───────── */
