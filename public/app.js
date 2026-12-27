@@ -889,16 +889,17 @@ async function goView(k, from = 0) {
   const keys = VIEWS.map((x) => x[0]), i = keys.indexOf(view), n = keys.indexOf(k);
   if (sliding || n < 0 || n === i) return;
   const side = n > i ? 1 : -1, main = () => app.querySelector(".vmain");
+  const wide = innerWidth >= 900, off = wide ? 90 : innerWidth * .3, t1 = wide ? 240 : 220, t2 = wide ? 480 : 380;
   sliding = true;
   if (!calm() && main()) {
-    await played(main().animate([{ transform: `translateX(${from}px)`, opacity: 1 - Math.min(Math.abs(from) / 500, .5) }, { transform: `translateX(${side * 30}%)`, opacity: 0 }], { duration: 220, easing: "ease-in", fill: "forwards" }), 220);
+    await played(main().animate([{ transform: `translateX(${from}px)`, opacity: 1 - Math.min(Math.abs(from) / 500, .5) }, { transform: `translateX(${side * off}px)`, opacity: 0 }], { duration: t1, easing: "ease-in", fill: "forwards" }), t1);
   }
   view = k; if (view === "items") openSec = null;
   const y = window.scrollY; render();
   const nav = app.querySelector(".vnav"), top = app.querySelector("header.hero")?.offsetHeight ?? nav?.offsetTop ?? 0;
   window.scrollTo(0, Math.min(y, top));
   if (!calm() && main()) {
-    await played(main().animate([{ transform: `translateX(${-side * 30}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.22,.61,.36,1)" }), 380);
+    await played(main().animate([{ transform: `translateX(${-side * off}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: t2, easing: "cubic-bezier(.22,.61,.36,1)" }), t2);
   }
   sliding = false;
 }
@@ -930,4 +931,15 @@ async function goView(k, from = 0) {
   };
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", () => { ok = false; rest(); }, { passive: true });
+  let acc = 0, idle = 0, used = false;
+  document.addEventListener("wheel", (e) => {
+    if (e.ctrlKey || e.deltaMode || Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.2 || e.target.closest?.(skip) || document.querySelector("dialog[open]") || !main()) return;
+    e.preventDefault(); clearTimeout(idle);
+    idle = setTimeout(() => { if (!used) rest(); acc = 0; used = false; }, 220); // وقفت الأصابع
+    if (used || sliding) return;
+    acc -= e.deltaX;
+    const keys = VIEWS.map((x) => x[0]), k = keys[keys.indexOf(view) + (acc > 0 ? 1 : -1)], move = acc * (k ? .6 : .12);
+    if (!calm()) { main().style.transform = `translateX(${move}px)`; main().style.opacity = String(1 - Math.min(Math.abs(move) / 500, .5)); }
+    if (k && Math.abs(acc) > 130) { used = true; goView(k, move); }
+  }, { passive: false });
 }

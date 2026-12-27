@@ -763,3 +763,15 @@ h1,header.hero h1.htitle{font-weight:700}
   .bsecs>.bcol{display:flex;flex-direction:column;gap:12px}
   .bsecs .bsec{margin:0}
 }
+/* الشعار وزر الإعدادات: أصغر وفي أعلى الصفحة */
+header.hero .wrap{padding-top:calc(env(safe-area-inset-top,0px) + 54px)}
+header.hero .topbar{top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;right:12px}
+header.hero .brandmark{width:101px;height:36px}
+header.hero .topbar .gear{width:34px;height:34px}
+header.hero .topbar .gear svg{width:18px;height:18px}
+@media (min-width:760px){
+  header.hero .wrap{padding-top:34px}
+  header.hero .topbar{top:8px;left:18px;right:18px}
+  header.hero .brandmark{width:112px;height:40px}
+}
+html,body{overscroll-behavior-x:none}
