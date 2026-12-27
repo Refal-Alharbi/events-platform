@@ -799,15 +799,21 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .sheet input[type=text],.sheet input[type=time],.sheet select{width:100%;font-size:16px}
 .sheet .btn.main{flex:1;padding:12px;font-weight:700}
 .sheet div.f{display:grid;gap:6px;margin-top:12px;font-size:14px;color:var(--muted)}
-.cchips{display:flex;flex-wrap:wrap;gap:8px;color:var(--ink)}
-.cch{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:99px;font-size:13.5px}
-.cch label{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;cursor:pointer;position:relative}
+.catdd summary{display:flex;align-items:center;gap:8px;box-sizing:border-box;min-height:46px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;cursor:pointer;list-style:none}
+.catdd summary::-webkit-details-marker{display:none}
+.catdd summary b{font-weight:400;flex:1}
+.catdd summary em{width:8px;height:8px;margin:0 4px 4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.catdd[open] summary em{transform:rotate(225deg);margin-bottom:-4px}
+.sheet input[type=text],.sheet input[type=time]{box-sizing:border-box;height:46px}
+.catdd summary i,.cch i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.ddlist{margin-top:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.cch{display:flex;align-items:center;border-radius:8px;font-size:15px}
+.cch label{display:flex;align-items:center;gap:8px;flex:1;padding:9px 10px;cursor:pointer;position:relative}
 .cch input,.swatches input[type=radio]{position:absolute;opacity:0;pointer-events:none}
-.cch i{width:10px;height:10px;border-radius:50%;background:var(--c)}
-.cch:has(input:checked){border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--surface));font-weight:700}
-.cch:has(input:focus-visible){outline:2px solid var(--mauve);outline-offset:2px}
-.cch button{border:0;background:none;color:var(--muted);font-size:17px;padding:4px 0 4px 10px;margin-inline-start:-6px}
-.cnew{border:1.5px dashed var(--line);background:none;border-radius:99px;padding:7px 12px;font-size:13.5px;color:var(--muted)}
+.cch:has(input:checked){background:color-mix(in srgb,var(--c) 14%,var(--surface));font-weight:700}
+.cch:has(input:focus-visible){outline:2px solid var(--mauve)}
+.cch button{border:0;background:none;color:var(--muted);font-size:19px;padding:4px 12px}
+.cnew{width:100%;border:0;background:none;text-align:start;padding:9px 10px;font-size:15px;font-weight:700;color:var(--mauve)}
 .swatches{display:flex;flex-wrap:wrap;gap:14px;padding:4px}
 .swatches label{width:40px;height:40px;border-radius:50%;background:var(--c);position:relative;cursor:pointer}
 .swatches label:has([type=radio]:checked){box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--mauve)}

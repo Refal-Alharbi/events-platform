@@ -397,7 +397,8 @@ const sheetHead = (title, sub) => `<div class="shd"><div><h3>${title}</h3>${sub 
 // draft يحفظ اللي كتبته لو راحت تضيف تصنيف ورجعت
 function addTaskDialog(draft = { t: "", time: "", cat: "rem", kind: "task" }) {
   const date = selDay;
-  const cats = isMelka() ? `<div class="f"><span>التصنيف</span><div class="cchips">${allCats().map((c) => `<span class="cch" style="--c:${c.c}"><label><input type="radio" name="cat" value="${c.id}" ${draft.cat === c.id ? "checked" : ""}><i></i>${esc(c.n)}</label>${c.id.startsWith("c_") ? `<button type="button" data-del="${c.id}" aria-label="حذف التصنيف ${esc(c.n)}">×</button>` : ""}</span>`).join("")}<button type="button" class="cnew">➕ تصنيف جديد</button></div></div>` : catFields(draft);
+  const cur = allCats().find((c) => c.id === draft.cat) || CATS[5];
+  const cats = isMelka() ? `<div class="f"><span>التصنيف</span><details class="catdd"><summary style="--c:${cur.c}"><i></i><b>${esc(cur.n)}</b><em aria-hidden="true"></em></summary><div class="ddlist">${allCats().map((c) => `<span class="cch" style="--c:${c.c}"><label><input type="radio" name="cat" value="${c.id}" ${draft.cat === c.id ? "checked" : ""}><i></i>${esc(c.n)}</label>${c.id.startsWith("c_") ? `<button type="button" data-del="${c.id}" aria-label="حذف التصنيف ${esc(c.n)}">×</button>` : ""}</span>`).join("")}<button type="button" class="cnew">➕ تصنيف جديد</button></div></details></div>` : catFields(draft);
   openDlg(`<form method="dialog" id="af" class="sheet">${sheetHead("موعد جديد", esc(fmtDay(date)))}
     <label class="f">وش الموعد؟<input type="text" name="t" value="${esc(draft.t)}" placeholder="مثال: تجربة الشعر" required></label>
     ${cats}
@@ -405,6 +406,12 @@ function addTaskDialog(draft = { t: "", time: "", cat: "rem", kind: "task" }) {
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn main">إضافة الموعد</button></div></form>`);
   const form = $("#af");
   const read = () => { const f = new FormData(form); return { t: f.get("t"), time: f.get("time"), cat: f.get("cat") || "rem", kind: f.get("kind") || "task" }; };
+  // اختيار تصنيف يحدّث الخانة ويقفل القائمة
+  const dd = form.querySelector(".catdd");
+  form.querySelectorAll(".ddlist [name=cat]").forEach((r) => r.addEventListener("click", () => {
+    const c = allCats().find((x) => x.id === r.value), sum = dd.querySelector("summary");
+    sum.style.setProperty("--c", c.c); sum.querySelector("b").textContent = c.n; dd.open = false;
+  }));
   const cnew = form.querySelector(".cnew");
   if (cnew) cnew.onclick = () => { const d = read(); newCatDialog((cid) => addTaskDialog(cid ? { ...d, cat: cid } : d)); };
   form.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { const d = read(); delCatDialog(b.dataset.del, () => addTaskDialog({ ...d, cat: d.cat === b.dataset.del && !allCats().some((c) => c.id === d.cat) ? "rem" : d.cat })); }));
