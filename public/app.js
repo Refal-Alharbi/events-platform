@@ -437,18 +437,6 @@ const vShow = (v) => (vLoc(v) ? `+${v.cc || "966"} ${vLoc(v)}` : "");
 const ICO_WA = "M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3L3 21zM9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2L9 9.5";
 const ICO_TEL = "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2";
 const V_ST = [["booked", "محجوز"], ["contacted", "تواصلت معهم"], ["price", "بانتظار السعر"], ["other", "أخرى"]];
-const V_ICONS = [
-  [/مصور|تصوير|فوتو/, "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7"],
-  [/قاعة|قاعه|كوش|فندق|استراحة/, "M3 21h18M5 21v-9a7 7 0 0 1 14 0v9M9 21v-5a3 3 0 0 1 6 0v5M12 5V3"],
-  [/ميك|مكياج/, "M9 21h6v-7H9zM10 14v-4h4v4M10 10V5l4-2v7"],
-  [/شعر|هير|كوافير/, "M6 9a3 3 0 1 0 0-6a3 3 0 0 0 0 6M6 21a3 3 0 1 0 0-6a3 3 0 0 0 0 6M8.5 7.5L20 18M8.5 16.5L20 6"],
-  [/ورد|مسك|زهور/, "M12 12a3 3 0 1 0 0-6a3 3 0 0 0 0 6M9 9C4 8 4 3 9 6M15 9c5-1 5-6 0-3M12 12v10M12 18c-4 0-5-3-5-3s4-1 5 3"],
-];
-V_ICONS.push(
-  [/ضياف|قهوة|بوفيه/, "M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 6V3M12 6V3M3 22h16"],
-  [/فستان|خياط|أزياء/, "M9 3l1 4h4l1-4M10 7l1 4-5 10h12l-5-10 1-4"],
-);
-const V_ICON_ANY = "M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M4 21c0-4 3.5-6 8-6s8 2 8 6";
 const V_PEN = "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3", V_X = "M6 6l12 12M18 6L6 18";
 let vFilter = "all";
 const vBooked = (v) => v.st === "booked";
@@ -459,7 +447,6 @@ function vendorsView() {
   const tabs = [["all", "الكل", list.length], ["booked", "محجوز", nb], ["free", "غير محجوز", list.length - nb]];
   return `<div class="cwrap">${list.length ? `<div class="vfil" role="group" aria-label="تصفية حسب الحجز">${tabs.map(([k, t, n]) => `<button type="button" data-act="vfil" data-k="${k}" aria-pressed="${vFilter === k}">${t} ${n}</button>`).join("")}</div><input type="search" id="vq" class="vq" placeholder="ابحثي بالاسم أو الخدمة" aria-label="بحث في جهات التواصل" autocomplete="off">` : ""}
     <div class="vlist">${list.map((v) => `<div class="crow" data-f="${vShown(v)}" data-q="${esc((v.n + " " + (v.s || "") + " " + (v.p || "")).toLowerCase())}" ${vShown(v) ? "" : "hidden"}>
-      <span class="cic">${svg(V_ICONS.find(([re]) => re.test(v.s || ""))?.[1] || V_ICON_ANY)}</span>
       <div class="ct"><strong>${esc(v.n)}</strong><small>${[esc(v.s || ""), vStatus(v)].filter(Boolean).join(" · ")}</small></div>
       ${vLoc(v) ? `<a class="cbtn" href="https://wa.me/${esc(vFull(v))}" target="_blank" rel="noopener" aria-label="واتساب ${esc(v.n)}" title="واتساب">${svg(ICO_WA)}</a><a class="cbtn" href="tel:+${esc(vFull(v))}" aria-label="اتصال ${esc(v.n)}" title="اتصال">${svg(ICO_TEL)}</a>` : ""}
       ${editor ? `<span class="cedit"><button type="button" data-act="vedit" data-id="${v.id}" aria-label="تعديل ${esc(v.n)}" title="تعديل">${svg(V_PEN)}</button><button type="button" data-act="vdel" data-id="${v.id}" aria-label="حذف ${esc(v.n)}" title="حذف">${svg(V_X)}</button></span>` : ""}</div>`).join("") || emptyBox(EI.book, "أرقام جهاتك في مكان واحد", "أضيفي أرقام المصففة، التصوير، القاعة، وكل من تتعاملين معهم عشان توصليلهم بضغطة واتساب أو اتصال بدون بحث.")}</div>
@@ -473,7 +460,7 @@ function vendorDialog(v) {
   const cc = v.cc || "966";
   openDlg(`<form method="dialog" id="vf"><h3>${isNew ? "إضافة جهة تواصل" : "تعديل الجهة"}</h3>
     <label class="f">اسم الجهة<input type="text" name="n" value="${esc(v.n)}" autocomplete="off"><small class="phint bad" id="nerr" hidden>اكتبي اسم الجهة</small></label>
-    <div class="f">نوع الخدمة<div class="svcchips" role="group" aria-label="نوع الخدمة">${SVCS.map((x) => `<button type="button" class="chipb" data-svc="${x}" aria-pressed="${v.s === x}">${x}</button>`).join("")}<button type="button" class="chipb" data-svc="" aria-pressed="${!!v.s && !SVCS.includes(v.s)}">+ أخرى</button></div><input type="text" name="s" value="${esc(v.s)}" maxlength="30" placeholder="اكتبي نوع الخدمة" aria-label="اكتبي نوع الخدمة" autocomplete="off" ${v.s && !SVCS.includes(v.s) ? "" : "hidden"}><small class="phint bad" id="serr" hidden>اختاري نوع الخدمة أو اكتبيه</small></div>
+    <div class="f">نوع الخدمة<div class="svcchips" role="group" aria-label="نوع الخدمة">${SVCS.map((x) => `<button type="button" class="chipb" data-svc="${x}" aria-pressed="${v.s === x}">${x}</button>`).join("")}<button type="button" class="chipb" data-svc="" aria-pressed="${!!v.s && !SVCS.includes(v.s)}">+ أخرى</button></div><input type="text" name="s" value="${esc(v.s)}" maxlength="30" placeholder="اكتبي نوع الخدمة، وتقدرين تضيفين إيموجي" aria-label="اكتبي نوع الخدمة" autocomplete="off" ${v.s && !SVCS.includes(v.s) ? "" : "hidden"}><small class="phint bad" id="serr" hidden>اختاري نوع الخدمة أو اكتبيه</small></div>
     <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="الرقم" aria-describedby="phint">
       <select name="cc" aria-label="مفتاح الدولة" dir="ltr">${CCS.map(([c]) => `<option value="${c}" ${c === cc ? "selected" : ""}>+${c}</option>`).join("")}</select></div><small id="phint" class="phint" role="alert"></small></div>
     <div class="f">الحالة<div class="vsts" role="group" aria-label="حالة الحجز">${V_ST.map(([k, t]) => `<button type="button" class="chipb" data-st="${k}" aria-pressed="${v.st === k}">${t}</button>`).join("")}</div><input type="text" name="stx" value="${esc(v.stx || "")}" maxlength="20" placeholder="اكتبي الحالة" aria-label="اكتبي الحالة" autocomplete="off" ${v.st === "other" ? "" : "hidden"}></div>

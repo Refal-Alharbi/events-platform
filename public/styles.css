@@ -3,7 +3,7 @@
   --bg:color-mix(in srgb,var(--accent) 6%,#fffdf9);--line:color-mix(in srgb,var(--accent) 20%,#fff);
   --mauve:var(--accent);--sage:#8fa786;--hero:color-mix(in srgb,var(--accent) 13%,#fffdf9);
   --done:#587650;--done-soft:#e4ecdd;--todo:var(--accent);--todo-soft:color-mix(in srgb,var(--accent) 14%,#fffdf9);--ph:color-mix(in srgb,var(--accent) 10%,#fffdf9);--danger:#b4453f;
-  --display:'Amiri','Traditional Arabic',Georgia,serif;
+  --display:var(--body);
   --body:'Twemoji Country Flags','Tajawal','Segoe UI',Tahoma,sans-serif;
 }
 :root[data-theme="dark"]{
@@ -450,7 +450,7 @@ input[type=time],input[type=date]{min-height:42px;font:inherit;color:inherit;tex
 .dpbtn{margin-top:0;font-size:16px;color:var(--text,#3a2c33)}
 .dppop{inset-inline-start:0;inset-inline-end:auto;width:min(100%,330px)}
 .dpd{aspect-ratio:auto;height:38px;padding:0}
-.setup h1.wel{font-family:'Aref Ruqaa','Amiri',serif;font-weight:700;font-size:38px;margin:0}
+.setup h1.wel{font-family:var(--body);font-weight:700;font-size:38px;margin:0}
 .setup .f,.setup label.f,.setup .dpf{display:grid;gap:6px;margin-top:14px;font-family:var(--body);font-size:14px;font-weight:400;line-height:1.4;color:var(--muted)}
 .dpbtn{font-family:var(--body);font-size:16px;color:var(--ink)}
 .setup input[type=text],.setup .dpbtn,#sf input[type=text],#sf .dpbtn{box-sizing:border-box;width:100%;height:50px;padding:0 14px;margin:0;border-radius:12px;font-family:var(--body);font-size:16px;line-height:1.2}
@@ -696,8 +696,6 @@ header.hero .brandmark{width:146px;height:52px}
 .vlist{gap:0}
 .crow{display:flex;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line);min-width:0}
 .crow[hidden]{display:none}
-.cic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--mauve) 12%,var(--surface));color:var(--mauve)}
-.cic svg{width:19px;height:19px}
 .ct{flex:1;min-width:0;overflow-wrap:anywhere}.ct strong{display:block;font-size:14.5px;line-height:1.6}
 .ct small{display:block;font-size:12px;color:var(--muted)}.ct small b{color:var(--mauve)}
 .cbtn{--bl:color-mix(in srgb,var(--mauve) 35%,var(--surface));width:36px;height:36px;border-radius:50%;border:1px solid var(--bl);display:grid;place-items:center;flex:none;color:var(--mauve);background:color-mix(in srgb,var(--mauve) 6%,var(--surface))}
@@ -717,3 +715,4 @@ header.hero .brandmark{width:146px;height:52px}
   .cwrap .crow{padding:13px 0}
   .cwrap .crow:last-child{border-bottom:0}
 }
+h1,header.hero h1.htitle{font-weight:700}
