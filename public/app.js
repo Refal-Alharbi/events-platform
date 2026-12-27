@@ -180,6 +180,14 @@ const costOf = (c) => Number(c.cost || c.budget) || 0;
 const paidOf = (c) => Math.min(Number(c.paid) || 0, costOf(c));
 const payState = (c) => (paidOf(c) >= costOf(c) ? "full" : paidOf(c) > 0 ? "part" : "none");
 const payText = (c) => ({ full: "✓ مدفوع", part: `باقي ${nf(costOf(c) - paidOf(c))}`, none: "ما اندفع" })[payState(c)];
+const HINT_KEY = "rm_edithint";
+const HINT_ICONS = [
+  ["التكلفة", "M3 7c0-1.7 2.7-3 6-3s6 1.3 6 3s-2.7 3-6 3s-6-1.3-6-3zM3 7v4c0 1.7 2.7 3 6 3M3 11v4c0 1.7 2.7 3 6 3M9 14c0-1.7 2.7-3 6-3s6 1.3 6 3s-2.7 3-6 3s-6-1.3-6-3zM9 14v4c0 1.7 2.7 3 6 3s6-1.3 6-3v-4"],
+  ["الموعد", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"],
+  ["ملاحظات", "M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2M8 8h6M8 12h3M20 7a1.8 1.8 0 0 1 2 3l-7 7-3 1 1-3z"],
+  ["صور", "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7"],
+];
+const hintSeen = () => { try { return !!localStorage.getItem(HINT_KEY); } catch { return false; } };
 function itemHtml(c) {
   const isDone = c.status === "done";
   const subs = (c.subs?.length ? `<ul class="subs">${c.subs.map((x) => `<li data-s="${x.id}">${editor ? `<button type="button" class="grip" aria-label="اسحبي لإعادة الترتيب" title="اسحبي لإعادة الترتيب">⠿</button>` : ""}<label><input type="checkbox" ${x.done ? "checked" : ""} ${editor ? "" : "disabled"} data-act="sub" data-c="${c.id}" data-s="${x.id}">${esc(x.t)}</label>${editor ? `<button class="x" data-act="subdel" data-c="${c.id}" data-s="${x.id}" aria-label="حذف الخطوة">×</button>` : ""}</li>`).join("")}</ul>` : "") + (editor ? `<form class="subadd" data-act="subadd" data-c="${c.id}"><input type="text" name="t" placeholder="إضافة خطوة" aria-label="إضافة خطوة" enterkeyhint="done"></form>` : "");
@@ -202,6 +210,7 @@ function itemHtml(c) {
       ${subs}
       ${rows.map(([i, v]) => `<div class="meta">${i} ${v}</div>`).join("")}
       ${c.tip ? `<div class="tip">💡 ${esc(c.tip)}</div>` : ""}
+      ${editor && !hintSeen() ? `<div class="edbubble">${HINT_ICONS.map(([t, d]) => `<span>${svg(d)}<small>${t}</small></span>`).join("")}</div>` : ""}
       ${editor ? `<div class="iact"><button class="ibtn icon" data-act="edit" data-c="${c.id}" aria-label="تعديل وإضافة التفاصيل" title="تعديل وإضافة التفاصيل">${svg(IC.note)}</button><button class="ibtn icon del" data-act="delcard" data-c="${c.id}" aria-label="حذف" title="حذف">${svg(IC.trash)}</button></div>` : ""}
     </div></details>`;
 }
@@ -234,7 +243,6 @@ function itemsView(cards) {
       <div class="sechead2"><h2>${secIcon(cur.g)}${esc(cur.g)}</h2><span class="gcount">${d} من ${cur.all.length} منجز</span></div>
       <div class="bar" aria-label="تقدم القسم"><i style="width:${pc}%"></i></div>
       
-      ${editor && cur.list.length && !cards.some(costOf) ? `<p class="edithint">افتحي أي تجهيز واضغطي ${svg(IC.note)} لإضافة التكلفة والموعد والملاحظات والصور</p>` : ""}
       <div class="list" style="margin-top:10px">${cur.list.map(itemHtml).join("") || `<p class="muted" style="text-align:center;margin:24px 0">القسم فاضي، أضيفي أول شي هنا.</p>`}</div>
       ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ أضيفي للقسم</button></div>` : ""}`;
   }
@@ -654,7 +662,7 @@ app.addEventListener("click", (e) => {
     justDone = c.status === "done" ? c.id : null; justAt = Date.now(); persist(); render(); if (justDone) { burst(document.querySelector(".tick.pop")); setTimeout(() => { justDone = null; }, 1000); }
     if (c.status === "done") { const grp = ev.cards.filter((x) => keyOf(x) === keyOf(c)); if (grp.length > 1 && grp.every((x) => x.status === "done")) setTimeout(bigBurst, 250); }
   }
-  else if (a === "edit") { e.preventDefault(); cardDialog(card(b.dataset.c)); }
+  else if (a === "edit") { e.preventDefault(); try { localStorage.setItem(HINT_KEY, "1"); } catch {} document.querySelectorAll(".edbubble").forEach((x) => x.remove()); cardDialog(card(b.dataset.c)); }
   else if (a === "subdel") { const c = card(b.dataset.c), s = c.subs.find((x) => x.id === b.dataset.s); confirmDlg("حذف الخطوة", `سيتم حذف الخطوة «${s?.t || ""}».`, "حذف الخطوة", () => { c.subs = c.subs.filter((x) => x.id !== b.dataset.s); persist(); }); }
   else if (a === "viewimg") { e.preventDefault(); const c = card(b.dataset.c); openDlg(`<div class="imgview">${imgsOf(c).map((u) => `<img src="${esc(u)}" alt="${esc(c.title)}">`).join("")}<div class="actions" style="margin-top:12px"><button type="button" class="btn ghost" data-close>إغلاق</button></div></div>`); }
   else if (a === "vadd") vendorDialog();

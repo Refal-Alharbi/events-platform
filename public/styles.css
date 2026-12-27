@@ -685,5 +685,8 @@ header.hero .brandmark{width:146px;height:52px}
 #cf details.more{margin-bottom:12px}
 .iact .ibtn.icon{width:46px;height:46px;min-height:46px;border-radius:50%;padding:0;display:grid;place-items:center}
 .iact .ibtn.icon svg{width:22px;height:22px}.iact .ibtn.icon.del{color:var(--danger)}
-.edithint{margin:10px 0 0;font-size:13px;color:var(--muted);text-align:center;line-height:1.9}
-.edithint svg{width:17px;height:17px;vertical-align:-3px;color:var(--mauve);display:inline-block}
+.edbubble{position:relative;width:fit-content;max-width:100%;display:flex;gap:18px;margin:12px 0 11px;padding:8px 16px;background:var(--surface);--bl:color-mix(in srgb,var(--mauve) 40%,var(--surface));border:1.5px solid var(--bl);border-radius:14px;color:var(--mauve)}
+:root[data-brand] .edbubble{--bl:#e8b49a}
+.edbubble span{display:flex;flex-direction:column;align-items:center;line-height:1.4}.edbubble small{font-size:11px;color:var(--muted)}
+.edbubble::after{content:"";position:absolute;bottom:-7px;inset-inline-start:16px;width:12px;height:12px;background:var(--surface);border:solid var(--bl);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.edbubble+.iact{margin-top:0;padding-top:0;border-top:0}
