@@ -876,3 +876,12 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
   .calside .caladd{margin-top:auto}
   .calpage .legend{grid-area:leg;margin:12px 4px 0}
 }
+/* يوم مزدحم على الكمبيوتر: البطاقة بطول التقويم والقائمة تتمرر داخلها */
+.dcount{display:none}
+@media (min-width:900px){
+  .calpage>.calside{contain:size;min-height:0}
+  .calside .bk{display:flex;align-items:center;justify-content:center;gap:8px}
+  .dcount{display:inline-block;font-size:12px;font-weight:500;background:var(--line);border-radius:99px;padding:1px 9px}
+  .calside .daylist{flex:1 1 0;min-height:0;overflow-y:auto;align-content:start;margin:12px 0;padding-inline-end:6px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cdb9ae transparent}
+  .calside .daylist>li{flex-shrink:0}
+}

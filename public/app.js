@@ -333,8 +333,8 @@ function tasksView() {
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
     <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div></div>
     <div class="calside">
-    <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}</h3>
-    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : all.some((k) => k.date) ? `<p class="quietday">يوم رايق بدون مواعيد</p>` : emptyBox(EI.cal, "يوم هادئ بدون مواعيد", "ما عندك مهام مسجلة لهذا اليوم، تقدري تضيفين أي موعد أو مهمة من زر «أضيفي موعد».")}
+    <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}${dayItems.length > 1 ? `<span class="dcount">${dayItems.length === 2 ? "موعدين" : `${dayItems.length} ${dayItems.length < 11 ? "مواعيد" : "موعد"}`}</span>` : ""}</h3>
+    ${dayItems.length ? `<ul class="check daylist" data-day="${esc(selDay)}">${dayItems.map(taskRow).join("")}</ul>` : all.some((k) => k.date) ? `<p class="quietday">يوم رايق بدون مواعيد</p>` : emptyBox(EI.cal, "يوم هادئ بدون مواعيد", "ما عندك مهام مسجلة لهذا اليوم، تقدري تضيفين أي موعد أو مهمة من زر «أضيفي موعد».")}
     ${editor ? `<button type="button" class="btn caladd" data-act="addtask">+ أضيفي موعد</button>` : ""}</div></div>`;
 }
 
@@ -740,6 +740,7 @@ function render() {
   const pct = cards.length ? Math.round((done / cards.length) * 100) : 0;
   const content = view === "items" ? itemsView(cards) : view === "tasks" ? tasksView() : view === "budget" ? budgetView(cards) : vendorsView();
   const scroll = window.scrollY;
+  const dl = app.querySelector("main.vmain .daylist"), dlDay = dl?.dataset.day, dlTop = dl?.scrollTop || 0;
 
   app.innerHTML = `${banner}
   <header class="hero" data-type="${esc(ev.templateId || "")}"><div class="wrap">
@@ -755,6 +756,8 @@ function render() {
   <main class="wrap vmain">${content}</main>
   ${editor ? "" : `<footer>عرض فقط</footer>`}`;
   window.scrollTo(0, scroll);
+  const ndl = app.querySelector("main.vmain .daylist");
+  if (ndl && ndl.dataset.day === dlDay) ndl.scrollTop = dlTop;
   updateCount();
 }
 
