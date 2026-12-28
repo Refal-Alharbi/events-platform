@@ -717,13 +717,13 @@ function budgetView(cards) {
   const pct = cap ? Math.min(100, Math.round((spent / cap) * 100)) : 0;
   const secName = (c) => (isMelka() ? secOf(c) : (c.group === LEGACY_GROUP ? GROUP_DEFAULT : c.group) || GROUP_DEFAULT);
   const order = isMelka() ? allSecs() : [];
-  const names = [...new Set(cards.map(secName))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  const names = [...new Set(cards.filter(costOf).map(secName))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   const m = (n) => `${nf(n)}<small class="cur">${cs()}</small>`;
   const row = (c) => `<li><${editor ? `button type="button" data-act="edit" data-c="${c.id}"` : "div"} class="brow"><span><b>${esc(c.title)}</b><em class="bdg pay-${payState(c)}">${payText(c)}</em></span><strong>${nf(costOf(c))}${editor ? " ‹" : ""}</strong></${editor ? "button" : "div"}></li>`;
   const secList = names.map((n, i) => {
     const list = cards.filter((c) => secName(c) === n && costOf(c)).sort((a, b) => costOf(b) - costOf(a)), t = sum(list, costOf);
     return `<details class="bsec" style="order:${i}" data-g="${esc(n)}" ${openBud.has(n) ? "open" : ""}><summary><span class="bsh"><b>${esc(n)} <i>${list.length}</i></b><strong>${nf(t)}</strong></span><span class="bar"><i style="width:${spent ? Math.round((t / spent) * 100) : 0}%"></i></span></summary>
-      ${list.length ? `<ul>${list.map(row).join("")}</ul>` : `<p class="bnone">ما فيه أسعار في هذا القسم للحين</p>`}</details>`;
+      <ul>${list.map(row).join("")}</ul></details>`;
   });
   // عمودين مستقلين على الكمبيوتر، عشان فتح قسم ما يترك فراغ في العمود الثاني
   const secs = `<div class="bsecs">${[0, 1].map((k) => `<div class="bcol">${secList.filter((_, i) => i % 2 === k).join("")}</div>`).join("")}</div>`;
@@ -732,8 +732,8 @@ function budgetView(cards) {
     <div class="bleft ${over ? "over" : ""}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span><b>${m(Math.abs(left))}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
     <div class="bsum"><div class="bsum-t"><span>إجمالي التزاماتك المسجلة</span><b>${m(spent)}</b></div>
       <div class="bsum-s"><div><span><i class="d1"></i>المدفوع فعلًا</span><b>${nf(paid)}</b></div><u>+</u><div><span><i class="d2"></i>التزامات باقية</span><b>${nf(spent - paid)}</b></div></div></div>
-    <h2 class="vh">وين راحت فلوسك؟</h2>${secs}
-    <p class="bhint">الأسعار تنضاف من <button type="button" data-act="view" data-k="items">قائمة التجهيزات</button> وتنحسب هنا تلقائيًا</p>
+    <h2 class="vh">وين راحت فلوسك؟</h2>${names.length ? `${secs}
+    <p class="bhint">الأسعار تنضاف من <button type="button" data-act="view" data-k="items">قائمة التجهيزات</button> وتنحسب هنا تلقائيًا</p>` : `<div class="bempty"><b>لسا ما سجلتي أي سعر</b><p>أضيفي السعر لأي شي في قائمة التجهيزات ويطلع قسمه هنا</p><button type="button" class="btn" data-act="view" data-k="items">قائمة التجهيزات</button></div>`}
 </div>`;
 }
 
