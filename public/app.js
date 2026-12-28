@@ -748,7 +748,10 @@ function render() {
   const scroll = window.scrollY;
   const dl = app.querySelector("main.vmain .daylist"), dlDay = dl?.dataset.day, dlTop = dl?.scrollTop || 0;
 
-  app.innerHTML = `${banner}
+  const gearIco = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>`;
+  const mini = `<div class="minihead">${editor ? `<button class="mh-gear" data-act="settings" aria-label="الإعدادات">${gearIco}</button>` : `<button class="mh-gear" data-act="unlock" aria-label="تعديل">🔒</button>`}<button class="mh-mid" data-act="totop" aria-label="العودة للأعلى"><b>${esc(String(ev.title || "").replace(/^تجهيزات /, ""))}</b><small><i></i><span id="minidays"></span><i></i></small></button><span class="mh-mark" aria-hidden="true"><img src="logo-lockup.png?v=4" alt=""></span><span class="mh-prog"><i style="width:${pct}%"></i></span></div>`;
+
+  app.innerHTML = `${banner}${mini}
   <header class="hero" data-type="${esc(ev.templateId || "")}"><div class="wrap">
     <div class="topbar">
       ${editor ? `<button class="gear" data-act="settings" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}<img class="brandmark" src="logo-lockup.png?v=4" alt="RefMade" width="146" height="52"></div>
@@ -765,11 +768,23 @@ function render() {
   const ndl = app.querySelector("main.vmain .daylist");
   if (ndl && ndl.dataset.day === dlDay) ndl.scrollTop = dlTop;
   updateCount();
+  miniSync(true);
 }
+
+// الجوال: لما يختفي الرأس الكبير يطلع رأس صغير
+function miniSync(instant) {
+  const hero = app.querySelector("header.hero"), bar = app.querySelector(".minihead"); if (!hero || !bar) return;
+  const on = hero.getBoundingClientRect().bottom <= 70;
+  if (instant === true) app.classList.add("noanim");
+  app.classList.toggle("headmini", on);
+  if (instant === true) { bar.offsetHeight; app.classList.remove("noanim"); }
+}
+window.addEventListener("scroll", miniSync, { passive: true });
 
 function updateCount() {
   const el = $("#count"); if (!el || !ev.eventDate) return;
   let ms = new Date(ev.eventDate) - Date.now();
+  const md = $("#minidays"); if (md) md.textContent = ms <= 0 ? "تمت المناسبة" : ms < 864e5 ? "أقل من يوم" : `باقي ${Math.floor(ms / 864e5)} يوم`;
   if (ms <= 0) { el.innerHTML = `<div class="unit days"><b>🎉</b><span>تمت المناسبة</span></div>`; return; }
   const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
   el.innerHTML = `<div class="unit days"><b>${d}</b><span>يوم</span></div>` +
@@ -798,6 +813,7 @@ app.addEventListener("click", (e) => {
   else if (a === "cfilter") { calFilter = b.dataset.k; render(); }
   else if (a === "calnav") { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(b.dataset.k), 1); render(); }
   else if (a === "calday") { selDay = b.dataset.d; render(); }
+  else if (a === "totop") window.scrollTo({ top: 0, behavior: "smooth" });
   else if (a === "edittask") taskDialog(ev.checklist.find((k) => k.id === b.dataset.id))
   else if (a === "unlock") unlockDialog();
   else if (a === "settings") settingsDialog();

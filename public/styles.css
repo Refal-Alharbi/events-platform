@@ -901,3 +901,21 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 /* القسم المكتمل: علامة صح في الزاوية */
 .seccard{position:relative}
 .seccard .sdone{position:absolute;top:12px;inset-inline-end:12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--mauve);color:#fff;font-size:15px;font-weight:700}
+/* الجوال: الرأس المصغّر بعد النزول (أ٢ · خطين) */
+.minihead{display:none}
+@media (max-width:599px){
+  .minihead{display:flex;align-items:center;justify-content:space-between;position:fixed;top:0;left:0;right:0;height:70px;padding:0 16px;z-index:8;background:var(--mauve);color:#fdf8f4;transform:translateY(-100%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s}
+  .headmini .minihead{transform:none;visibility:visible;transition:transform .28s ease}
+  .noanim .minihead{transition:none}
+  .headmini .vnav{top:70px}
+  .minihead button{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer}
+  .minihead .mh-gear{width:36px;height:36px;display:grid;place-items:center;position:relative;z-index:1}
+  .mh-mid{position:absolute;left:60px;right:60px;text-align:center;line-height:1.35}
+  .mh-mid b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mh-mid small{display:flex;justify-content:center;align-items:center;gap:8px;font-size:12px;color:color-mix(in srgb,var(--accent) 40%,#fff)}
+  .mh-mid small i{width:26px;height:1px;background:currentColor;opacity:.55}
+  .mh-mark{width:31px;height:36px;overflow:hidden;direction:ltr;margin-right:auto}
+  .mh-mark img{height:36px;width:auto;max-width:none;display:block}
+  .mh-prog{position:absolute;left:0;right:0;bottom:0;height:2px;background:#ffffff26}
+  .mh-prog i{display:block;height:100%;background:color-mix(in srgb,var(--accent) 40%,#fff)}
+}
