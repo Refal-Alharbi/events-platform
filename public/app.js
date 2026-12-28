@@ -382,10 +382,10 @@ function delCatDialog(cid, back) {
 function newSecDialog(editName) {
   const cur = editName ? (ev.secCustom || []).find((x) => x.n === editName) : null;
   if (editName && !cur) return;
-  let ic = cur ? cur.ic : "star";
+  let ic = cur ? cur.ic : "heart";
   openDlg(`<form method="dialog" id="nsf"><h3>${cur ? "تعديل القسم" : "إضافة قسم"}</h3>
     <label class="f">اسم القسم<input type="text" id="nsname" value="${esc(cur ? cur.n : "")}" required></label>
-    <div class="f">الأيقونة<div class="iconpick" role="radiogroup" aria-label="الأيقونة">${Object.entries(LIB).map(([k, d]) => `<button type="button" class="ipk" role="radio" data-ic="${k}" aria-checked="${k === ic}">${svg(d)}</button>`).join("")}</div></div>
+    <div class="f">الأيقونة<div class="iconpick" role="radiogroup" aria-label="الأيقونة">${Object.entries(LIB).sort(([a], [b]) => (b === "heart") - (a === "heart")).map(([k, d]) => `<button type="button" class="ipk" role="radio" data-ic="${k}" aria-checked="${k === ic}">${svg(d)}</button>`).join("")}</div></div>
     <div class="actions">${cur ? `<button type="button" class="btn danger" id="delsec">حذف</button>` : ""}<button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">${cur ? "حفظ" : "إضافة"}</button></div></form>`);
   $("#nsf").querySelector(".iconpick").onclick = (e) => { const b = e.target.closest(".ipk"); if (!b) return; ic = b.dataset.ic; $("#nsf").querySelectorAll(".ipk").forEach((x) => x.setAttribute("aria-checked", String(x === b))); };
   $("#nsf").addEventListener("submit", (e) => {
