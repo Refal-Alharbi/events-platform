@@ -863,7 +863,7 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .quietday{text-align:center;color:var(--muted);font-size:15px;margin:14px 0 0}
 /* الكمبيوتر: التقويم ومواعيد اليوم في بطاقة وحدة، و«معنى الألوان» تحتها */
 @media (min-width:900px){
-  .calpage{column-gap:0;grid-template-areas:"fil fil" "head side" "cal side" "leg leg";grid-template-rows:auto auto 1fr auto;align-items:stretch}
+  .calpage{column-gap:0;grid-template-areas:"fil fil" "leg leg" "head side" "cal side";grid-template-rows:auto auto auto 1fr;align-items:stretch}
   .calpage>.cfilter{grid-area:fil}
   .calpage>.calmain{display:contents}
   .calpage .calhead{grid-area:head;margin:0;padding:8px 12px 4px;background:var(--surface);border:0 solid var(--line);border-block-start-width:1px;border-inline-start-width:1px;border-start-start-radius:16px}
@@ -874,7 +874,7 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
   .calside .vempty{background:none;border:0}
   .calside .check{margin-bottom:12px}
   .calside .caladd{margin-top:auto}
-  .calpage .legend{grid-area:leg;margin:12px 4px 0}
+  .calpage .legend{grid-area:leg;margin:0 4px 12px}
 }
 /* يوم مزدحم على الكمبيوتر: البطاقة بطول التقويم والقائمة تتمرر داخلها */
 .dcount{display:none}
