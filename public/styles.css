@@ -855,3 +855,8 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .tsel .ddlist button{display:block;width:100%;border:0;background:none;color:var(--ink);border-radius:8px;padding:8px 4px;font-size:15px;text-align:center}
 .tsel .ddlist button:hover{background:color-mix(in srgb,var(--mauve) 8%,var(--surface))}
 .tsel .ddlist button[aria-pressed=true]{background:color-mix(in srgb,var(--mauve) 16%,var(--surface));font-weight:700}
+/* الجوال: زر + بحجم دوائر الألوان وفي نفس السطر */
+@media (max-width:899px){
+  .calpage>.cfilter{gap:7px}
+  .calpage>.cfilter button.addcat{width:32px;height:32px;padding:0;border-radius:50%;justify-content:center;border:2px dashed var(--line);font-size:20px;line-height:1;color:var(--mauve)}
+}
