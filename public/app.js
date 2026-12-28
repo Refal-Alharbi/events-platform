@@ -323,18 +323,23 @@ function tasksView() {
       <b>${d}</b>${chips}${a.length > 2 ? `<small>+${a.length - 2}</small>` : ""}</button>`);
   }
   const dayItems = [...(byDay[selDay] || [])];
-  if (T && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
+  const bigDay = isMelka() && !!evDay && selDay === evDay;
+  if (T && !bigDay && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
   const filters = isMelka() ? `<div class="cfilter" role="group" aria-label="تصفية حسب التصنيف">
       <button data-act="cfilter" data-k="all" aria-pressed="${calFilter === "all"}">الكل</button>
       ${allCats().map((c) => `<button class="cdot" data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}" aria-label="${esc(c.n)}" title="${esc(c.n)}"><span class="dot" style="background:${c.c}"></span><span class="cn">${esc(c.n)}</span></button>`).join("")}<button data-act="newcatopen" class="addcat" aria-label="تصنيف جديد" title="تصنيف جديد"><span aria-hidden="true">+</span><span class="cn">تصنيف جديد</span></button></div>` : "";
   const legend = isMelka() ? `<details class="legend"><summary>ما معنى الألوان؟</summary><div class="lgrid">${allCats().map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${esc(c.n)}</b>${c.ex ? ` — <span class="muted">${c.ex}</span>` : ""}</p>`).join("")}<p class="muted">لون خاص بك؟ اختاري «➕ تصنيف جديد».</p></div></details>` : "";
+  const HRT = "M12 21C5.5 15.6 2 12.1 2 8a5 5 0 0 1 10-1.2A5 5 0 0 1 22 8c0 4.1-3.5 7.6-10 13z";
+  const evSay = bigDay ? `<p class="evsay"><span>يوم ملكتك</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HRT}"/></svg></p>` : "";
+  const evWish = `<div class="evwish"><svg viewBox="0 0 34 30" aria-hidden="true"><g transform="translate(3 5)"><path d="${HRT}"/></g><path d="M28 1l1.2 3.3L32.5 5.5l-3.3 1.2L28 10l-1.2-3.3L23.5 5.5l3.3-1.2zM6 17l.9 2.6 2.6.9-2.6.9L6 24l-.9-2.6-2.6-.9 2.6-.9z"/></svg><b>الله يتمم لك على خير</b><p>رتبي مواعيد يومك</p></div>`;
   return `<div class="calpage">${filters}<div class="calmain">${legend}<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
       <b>${esc(first.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric" }))}</b>
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>
     <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div></div>
     <div class="calside">
     <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}${dayItems.length > 1 ? `<span class="dcount">${dayItems.length === 2 ? "موعدين" : `${dayItems.length} ${dayItems.length < 11 ? "مواعيد" : "موعد"}`}</span>` : ""}</h3>
-    ${dayItems.length ? `<ul class="check daylist" data-day="${esc(selDay)}">${dayItems.map(taskRow).join("")}</ul>` : all.some((k) => k.date) ? `<p class="quietday">يوم رايق بدون مواعيد</p>` : emptyBox(EI.cal, "يوم هادئ بدون مواعيد", "ما عندك مهام مسجلة لهذا اليوم، تقدري تضيفين أي موعد أو مهمة من زر «أضيفي موعد».")}
+    ${evSay}
+    ${dayItems.length ? `<ul class="check daylist" data-day="${esc(selDay)}">${dayItems.map(taskRow).join("")}</ul>` : bigDay ? evWish : all.some((k) => k.date) ? `<p class="quietday">يوم رايق بدون مواعيد</p>` : emptyBox(EI.cal, "يوم هادئ بدون مواعيد", "ما عندك مهام مسجلة لهذا اليوم، تقدري تضيفين أي موعد أو مهمة من زر «أضيفي موعد».")}
     ${editor ? `<button type="button" class="btn caladd" data-act="addtask">+ أضيفي موعد</button>` : ""}</div></div>`;
 }
 
