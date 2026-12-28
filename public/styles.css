@@ -921,4 +921,5 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 }
 /* رأس القسم: رجوع وتعديل بأيقونات */
 .secnav{justify-content:space-between}
-.secbtn{width:42px;height:42px;border:1px solid var(--line);background:transparent;border-radius:12px;display:grid;place-items:center;color:var(--mauve);padding:0;cursor:pointer}
+.secbtn{width:32px;height:32px;border:1px solid var(--line);background:transparent;border-radius:9px;display:grid;place-items:center;color:var(--mauve);padding:0;cursor:pointer}
+.secbtn svg{width:17px;height:17px}
