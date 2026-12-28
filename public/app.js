@@ -145,7 +145,7 @@ const pickSaved = () => ({ templateId: ev.templateId || "",
   title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0, currency: ev.currency || "SAR",
   address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
   notes: ev.notes || "", officiant: ev.officiant || "", officiantPhone: ev.officiantPhone || "", schedule: ev.schedule || [], theme: ev.theme || { ...BRAND_THEME },
-  setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist, catsCustom: ev.catsCustom || [], secCustom: ev.secCustom || [], vendors: ev.vendors || [],
+  setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist, catsCustom: ev.catsCustom || [], secCustom: ev.secCustom || [], secEdit: ev.secEdit || {}, vendors: ev.vendors || [],
 });
 
 let view = "items";
@@ -179,8 +179,12 @@ const LIB = { dress: IC.dress, venue: IC.venue, cup: IC.cup, camera: IC.camera, 
   suitcase: "M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1M9 8V5h6v3M8 8v12M16 8v12",
   leaf: "M5 19C4 10 10 4 20 4c0 10-6 16-15 15zM5 19c3-5 6-8 10-10",
   people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.500c2.500.8 4 2.700 4 5.500" };
-const secIcon = (g) => SEC_ICON[g] || (() => { const s = (ev.secCustom || []).find((x) => x.n === g); return svg(LIB[s?.ic] || LIB.list); })();
-const allSecs = () => [...MELKA_SECTIONS, ...(ev.secCustom || []).map((x) => x.n)];
+// الأقسام الأساسية يقدر يتغير اسمها وأيقونتها أو تنحذف (التعديلات في secEdit)
+const BASE_IC = ["dress", "venue", "cup", "camera", "bag", "user"];
+const baseSecs = () => MELKA_SECTIONS.map((b, i) => ({ base: b, n: ev.secEdit?.[b]?.n || b, ic: ev.secEdit?.[b]?.ic || BASE_IC[i], off: !!ev.secEdit?.[b]?.off })).filter((x) => !x.off);
+const findSec = (n) => (ev.secCustom || []).find((x) => x.n === n) || baseSecs().find((x) => x.n === n);
+const secIcon = (g) => { const x = findSec(g); return x ? svg(LIB[x.ic] || LIB.list) : SEC_ICON[g] || svg(LIB.list); };
+const allSecs = () => [...baseSecs().map((x) => x.n), ...(ev.secCustom || []).map((x) => x.n)];
 const picOf = () => true;
 const secOf = (c) => c.sec || MELKA_SEC[c.id] || (c.id.startsWith("b_") ? "شنطة الملكة" : "") || c.cat || (c.group === LEGACY_GROUP ? GROUP_DEFAULT : c.group) || GROUP_DEFAULT;
 const keyOf = (c) => (itemsBy === "sec" ? secOf(c) : (c.group === LEGACY_GROUP ? GROUP_DEFAULT : c.group) || GROUP_DEFAULT);
@@ -233,7 +237,7 @@ function itemsView(cards) {
   const shown = cards;
   const groups = [];
   cards.forEach((c) => { const g = keyOf(c); if (!groups.find((x) => x.g === g)) groups.push({ g, all: [], list: [] }); });
-  if (itemsBy === "sec" && isMelka()) (ev.secCustom || []).forEach((s) => { if (!groups.find((x) => x.g === s.n)) groups.push({ g: s.n, all: [], list: [] }); });
+  if (itemsBy === "sec" && isMelka()) [...baseSecs().filter((x) => ev.secEdit?.[x.base]), ...(ev.secCustom || [])].forEach((s) => { if (!groups.find((x) => x.g === s.n)) groups.push({ g: s.n, all: [], list: [] }); });
   if (itemsBy === "sec" && isMelka()) groups.sort((a, b) => { const i = allSecs().indexOf(a.g), j = allSecs().indexOf(b.g); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
   cards.forEach((c) => { const o = groups.find((x) => x.g === keyOf(c)); o.all.push(c); if (shown.includes(c)) o.list.push(c); });
   if (!groupsInit) { // أول مرة: نفتح أول قسم فيه عناصر باقية
@@ -253,7 +257,7 @@ function itemsView(cards) {
     }
     const d = cur.all.filter((c) => c.status === "done").length;
     const pc = cur.all.length ? Math.round((d / cur.all.length) * 100) : 0;
-    return `<div class="sechead"><button class="sbtn" data-act="opensec" data-g="">→ رجوع للأقسام</button>${editor && (ev.secCustom || []).some((x) => x.n === cur.g) ? `<button class="sbtn" data-act="editsec" data-g="${esc(cur.g)}">✎ تعديل القسم</button>` : ""}</div>
+    return `<div class="sechead secnav"><button class="secbtn" data-act="opensec" data-g="" aria-label="رجوع للأقسام" title="رجوع للأقسام">${svg("M5 12h14M13 6l6 6-6 6")}</button>${editor && findSec(cur.g) ? `<button class="secbtn" data-act="editsec" data-g="${esc(cur.g)}" aria-label="تعديل القسم" title="تعديل القسم">${svg("M4 20h4L19 9l-4-4L4 16zM13 7l4 4")}</button>` : ""}</div>
       <div class="sechead2"><h2>${secIcon(cur.g)}${esc(cur.g)}</h2><span class="gcount">${d} من ${cur.all.length} منجز</span></div>
       <div class="bar" aria-label="تقدم القسم"><i style="width:${pc}%"></i></div>
       
@@ -380,7 +384,7 @@ function delCatDialog(cid, back) {
 }
 
 function newSecDialog(editName) {
-  const cur = editName ? (ev.secCustom || []).find((x) => x.n === editName) : null;
+  const cur = editName ? findSec(editName) : null;
   if (editName && !cur) return;
   let ic = cur ? cur.ic : "heart";
   openDlg(`<form method="dialog" id="nsf"><h3>${cur ? "تعديل القسم" : "إضافة قسم"}</h3>
@@ -393,18 +397,24 @@ function newSecDialog(editName) {
     if (!n) { e.preventDefault(); return toast("اكتبي اسم القسم"); }
     if (allSecs().includes(n) && (!cur || n !== cur.n)) { e.preventDefault(); return toast("هذا القسم موجود"); }
     if (cur) {
-      if (n !== cur.n) { ev.cards.forEach((c) => { if (secOf(c) === cur.n) c.sec = n; }); if (openSec === cur.n) openSec = n; cur.n = n; }
-      cur.ic = ic; persist(); toast("تم حفظ القسم ✓");
+      if (n !== cur.n) { ev.cards.forEach((c) => { if (secOf(c) === cur.n) c.sec = n; }); if (openSec === cur.n) openSec = n; }
+      if (cur.base) (ev.secEdit ||= {})[cur.base] = { n, ic };
+      else { cur.n = n; cur.ic = ic; }
+      persist(); toast("تم حفظ القسم ✓");
     } else { (ev.secCustom ||= []).push({ id: "s_" + uid(), n, ic }); persist(); toast("تمت إضافة القسم ✓"); }
   });
   if (cur) $("#delsec").onclick = () => {
-    const k = ev.cards.filter((c) => secOf(c) === cur.n).length, to = MELKA_SECTIONS[1];
+    const k = ev.cards.filter((c) => secOf(c) === cur.n).length, rest = allSecs().filter((x) => x !== cur.n);
+    if (!rest.length) return toast("لازم يبقى قسم واحد على الأقل");
+    const venue = baseSecs().find((x) => x.base === MELKA_SECTIONS[1] && x.n !== cur.n), to = venue ? venue.n : rest[0];
     openDlg(`<form method="dialog" id="dsf"><h3>حذف القسم</h3>
       <p>سيتم حذف قسم «${esc(cur.n)}».${k ? ` ما فيه (${k}) سينتقل إلى «${to}» ولن يُحذف.` : ""}</p>
       <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn danger">حذف القسم</button></div></form>`);
     $("#dsf").addEventListener("submit", () => {
       ev.cards.forEach((c) => { if (secOf(c) === cur.n) c.sec = to; });
-      ev.secCustom = ev.secCustom.filter((x) => x !== cur); openSec = null;
+      if (cur.base) (ev.secEdit ||= {})[cur.base] = { off: true };
+      else ev.secCustom = ev.secCustom.filter((x) => x !== cur);
+      openSec = null;
       persist(); toast("تم حذف القسم");
     });
   };
@@ -844,7 +854,7 @@ app.addEventListener("click", (e) => {
   else if (a === "vdel") { const v = (ev.vendors || []).find((x) => x.id === b.dataset.id); confirmDlg("حذف الجهة", `سيتم حذف «${v?.n || ""}» من جهات التواصل.`, "حذف الجهة", () => { ev.vendors = ev.vendors.filter((x) => x.id !== b.dataset.id); persist(); }); }
   else if (a === "addsec") newSecDialog();
   else if (a === "editsec") newSecDialog(b.dataset.g);
-  else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: GROUP_DEFAULT, sec: openSec || allSecs()[1], isNew: true });
+  else if (a === "addcard") cardDialog({ id: "c_" + uid(), title: "", status: "todo", note: "", subs: [], group: GROUP_DEFAULT, sec: openSec || allSecs()[1] || allSecs()[0], isNew: true });
   else if (a === "delcard") {
     e.preventDefault(); const c = card(b.dataset.c);
     openDlg(`<form method="dialog" id="dcd"><h3>حذف من القائمة</h3><p>سيتم حذف «${esc(c.title)}» نهائيًا.</p><div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn danger">حذف</button></div></form>`);

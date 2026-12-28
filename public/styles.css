@@ -919,3 +919,6 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
   .mh-prog{position:absolute;left:0;right:0;bottom:0;height:2px;background:#ffffff26}
   .mh-prog i{display:block;height:100%;background:color-mix(in srgb,var(--accent) 40%,#fff)}
 }
+/* رأس القسم: رجوع وتعديل بأيقونات */
+.secnav{justify-content:space-between}
+.secbtn{width:42px;height:42px;border:1px solid var(--line);background:transparent;border-radius:12px;display:grid;place-items:center;color:var(--mauve);padding:0;cursor:pointer}
