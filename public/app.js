@@ -234,7 +234,8 @@ function itemsView(cards) {
       const anyDone = cards.some((c) => c.status === "done");
       return `${by0}${anyDone ? "" : `<p class="starthint">خذيها خطوة خطوة. افتحي أي قسم وابدئي ترتيبك.</p>`}<div class="seccards">${groups.map(({ g, all }) => {
         const d = all.filter((c) => c.status === "done").length, p = all.length ? Math.round((d / all.length) * 100) : 0;
-        return `<button class="seccard" data-act="opensec" data-g="${esc(g)}"><span class="sico">${secIcon(g)}</span><b>${esc(g)}</b><span class="mini"><i style="width:${p}%"></i></span><small>${d} من ${all.length}</small></button>`;
+        const full = all.length > 0 && d === all.length;
+        return `<button class="seccard" data-act="opensec" data-g="${esc(g)}">${full ? `<span class="sdone" aria-label="القسم مكتمل">✓</span>` : ""}<span class="sico">${secIcon(g)}</span><b>${esc(g)}</b><span class="mini"><i style="width:${p}%"></i></span><small>${d} من ${all.length}</small></button>`;
       }).join("")}</div>${editor ? `<div class="addrow"><button class="btn" data-act="addsec">+ إضافة قسم</button></div>` : ""}`;
     }
     const d = cur.all.filter((c) => c.status === "done").length;
@@ -243,7 +244,7 @@ function itemsView(cards) {
       <div class="sechead2"><h2>${secIcon(cur.g)}${esc(cur.g)}</h2><span class="gcount">${d} من ${cur.all.length} منجز</span></div>
       <div class="bar" aria-label="تقدم القسم"><i style="width:${pc}%"></i></div>
       
-      <div class="list" style="margin-top:10px">${cur.list.map(itemHtml).join("") || `<p class="muted" style="text-align:center;margin:24px 0">القسم فاضي، أضيفي أول شي هنا.</p>`}</div>
+      <div class="list" style="margin-top:10px">${[...cur.list].sort((a, b) => (a.status === "done") - (b.status === "done")).map(itemHtml).join("") || `<p class="muted" style="text-align:center;margin:24px 0">القسم فاضي، أضيفي أول شي هنا.</p>`}</div>
       ${editor ? `<div class="addrow"><button class="btn" data-act="addcard">+ أضيفي للقسم</button></div>` : ""}`;
   }
   const only = groups.length === 1;

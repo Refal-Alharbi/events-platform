@@ -898,3 +898,6 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
   .evwish svg{width:44px;height:39px}
   .evwish b{margin-top:6px;font-size:16px}
 }
+/* القسم المكتمل: علامة صح في الزاوية */
+.seccard{position:relative}
+.seccard .sdone{position:absolute;top:12px;inset-inline-end:12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--mauve);color:#fff;font-size:15px;font-weight:700}
