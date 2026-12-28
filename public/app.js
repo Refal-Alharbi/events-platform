@@ -268,12 +268,12 @@ let taskMode = "agenda", calMonth = new Date(), selDay = null;
 const DAYS = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 
 const CATS = [
-  { id: "care", ph: "جلسة تنظيف بشرة", n: "عناية وجمال", c: "#c0518a", ex: "ليزر، حمام مغربي، منكير وبدكير، تنظيف البشرة" },
+  { id: "care", ph: "جلسة تنظيف بشرة", n: "عناية وجمال", c: "#8450ad", ex: "ليزر، حمام مغربي، منكير وبدكير، تنظيف البشرة" },
   { id: "fit", ph: "بروفة الفستان", n: "بروفات وتعديل", c: "#d33f49", ex: "قياس الفستان، تجربة الكعب، بروفة الميك أب" },
   { id: "pick", ph: "استلام المسكة", n: "استلام وتسليم", c: "#3a78c2", ex: "استلام الفستان، المسكة، التوزيعات" },
   { id: "book", ph: "تأكيد حجز المصورة", n: "حجوزات وتأكيدات", c: "#2f9461", ex: "حجز المصورة، الكوشة، الضيافة، تأكيد المواعيد" },
-  { id: "pay", ph: "عربون الكوشة", n: "دفعات ومستحقات", c: "#e07b1f", ex: "عربون الفستان أو المصورة، تصفية الحساب" },
-  { id: "rem", ph: "تجهيز شنطة الملكة", n: "تذكيرات وتحضيرات", c: "#a8812f", ex: "شنطة يوم الملكة، عدد الضيوف، الأغاني" },
+  { id: "pay", ph: "عربون الكوشة", n: "دفعات ومستحقات", c: "#b85c0e", ex: "عربون الفستان أو المصورة، تصفية الحساب" },
+  { id: "rem", ph: "تجهيز شنطة الملكة", n: "تذكيرات وتحضيرات", c: "#6f6873", ex: "شنطة يوم الملكة، عدد الضيوف، الأغاني" },
 ];
 let calFilter = "all";
 const isMelka = () => ev.templateId === "melka";
@@ -298,7 +298,7 @@ function readCat(f, k) {
   if (isMelka()) k.cat = f.get("cat") || "rem"; else k.kind = f.get("kind") || "task";
 }
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const colorTaken = (h) => allCats().some((c) => { const a = rgb(c.c), b = rgb(h); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 70; });
+const colorTaken = (h) => allCats().some((c) => { const a = rgb(c.c), b = rgb(h); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 40; });
 const hex = (h, sat, l) => { const a = sat * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
 const minDist = (h) => Math.min(...allCats().map((c) => { const a = rgb(c.c), b = rgb(h); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }));
 const freeColor = () => { let best = "#444444", bd = -1; for (const l of [0.42, 0.55]) for (let h = 0; h < 360; h += 10) { const c = hex(h, 0.65, l), d = minDist(c); if (d > bd) { bd = d; best = c; } } return best; };
@@ -523,7 +523,7 @@ function addTaskDialog(draft = { t: "", time: "", cat: "rem", kind: "task" }) {
 }
 
 function newCatDialog(back) {
-  const presets = ["#1f8f8f", "#7a55b5", "#8a5a3c", "#4a5a6a", "#8aa02c", "#2bb3c9", "#8c2f7a"].filter((c) => !colorTaken(c)).slice(0, 5);
+  const presets = ["#c0518a", "#2c3e8f", "#14a3a3", "#5ec4e6", "#93b82f", "#e6b800", "#ef8fb1", "#b59be0", "#7e1f3a", "#7b4a2e", "#4a4a52"].filter((c) => !colorTaken(c));
   const first = presets[0] || freeColor();
   openDlg(`<form method="dialog" id="ncf" class="sheet">${sheetHead("تصنيف جديد", "")}
     <label class="f">اسم التصنيف<input type="text" id="ncname" required></label>

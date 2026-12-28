@@ -814,7 +814,7 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .cch:has(input:focus-visible){outline:2px solid var(--mauve)}
 .cch button{border:0;background:none;color:var(--muted);font-size:19px;padding:4px 12px}
 .cnew{width:100%;border:0;background:none;text-align:start;padding:9px 10px;font-size:15px;font-weight:700;color:var(--mauve)}
-.swatches{display:flex;flex-wrap:wrap;gap:14px;padding:4px}
+.swatches{display:grid;grid-template-columns:repeat(6,40px);justify-content:space-between;gap:14px 6px;padding:5px}
 .swatches label{width:40px;height:40px;border-radius:50%;background:var(--c);position:relative;cursor:pointer}
 .swatches label:has([type=radio]:checked){box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--mauve)}
 .swatches label:has(:focus-visible){outline:2px solid var(--mauve);outline-offset:5px}
@@ -858,5 +858,5 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 /* الجوال: زر + بحجم دوائر الألوان وفي نفس السطر */
 @media (max-width:899px){
   .calpage>.cfilter{gap:7px}
-  .calpage>.cfilter button.addcat{width:32px;height:32px;padding:0;border-radius:50%;justify-content:center;border:2px dashed var(--line);font-size:20px;line-height:1;color:var(--mauve)}
+  .calpage>.cfilter button.addcat{width:32px;height:32px;padding:0;border-radius:50%;justify-content:center;border:2px solid #c9a24b;font-size:21px;font-weight:700;line-height:1;color:#c9a24b}
 }
