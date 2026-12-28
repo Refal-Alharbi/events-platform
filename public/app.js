@@ -334,7 +334,7 @@ function tasksView() {
     <div class="cal"><div class="cw">${DAYS.map((d) => `<span>${d}</span>`).join("")}</div><div class="cg">${cells.join("")}</div></div></div>
     <div class="calside">
     <h3 class="bk">${esc(fmtDay(selDay))}${selDay === today ? " · اليوم" : ""}</h3>
-    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : emptyBox(EI.cal, "يوم هادئ بدون مواعيد", "ما عندك مهام مسجلة لهذا اليوم، تقدري تضيفين أي موعد أو مهمة من زر «أضيفي موعد».")}
+    ${dayItems.length ? `<ul class="check">${dayItems.map(taskRow).join("")}</ul>` : all.some((k) => k.date) ? `<p class="quietday">يوم رايق بدون مواعيد</p>` : emptyBox(EI.cal, "يوم هادئ بدون مواعيد", "ما عندك مهام مسجلة لهذا اليوم، تقدري تضيفين أي موعد أو مهمة من زر «أضيفي موعد».")}
     ${editor ? `<button type="button" class="btn caladd" data-act="addtask">+ أضيفي موعد</button>` : ""}</div></div>`;
 }
 

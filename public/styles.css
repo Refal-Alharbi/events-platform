@@ -860,3 +860,4 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
   .calpage>.cfilter{gap:7px}
   .calpage>.cfilter button.addcat{width:32px;height:32px;padding:0;border-radius:50%;justify-content:center;border:2px solid #c9a24b;font-size:21px;font-weight:700;line-height:1;color:#c9a24b}
 }
+.quietday{text-align:center;color:var(--muted);font-size:15px;margin:14px 0 0}
