@@ -893,3 +893,10 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .evwish b{display:block;margin-top:10px;font-size:17px;color:var(--mauve)}
 .evwish p{margin:6px 0 0;color:var(--muted);font-size:14px}
 .calside .evwish{margin-block:auto}
+/* يوم الملكة على الجوال: بطاقة وحدة مختصرة بدون قلب ولا رسمة */
+@media (max-width:899px){
+  .evsay svg,.evwish svg,.evwish p{display:none}
+  .calside .evwish{margin:0;padding:0 11px 12px;border-radius:0 0 14px 14px;background:color-mix(in srgb,var(--mauve) 10%,var(--surface))}
+  .calside .evwish b{margin:0;font-size:14px;font-weight:400;color:var(--muted)}
+  .calside:has(.evwish) .evsay{border-radius:14px 14px 0 0;padding-bottom:4px}
+}
