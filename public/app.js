@@ -331,7 +331,7 @@ function tasksView() {
   const legend = isMelka() ? `<details class="legend"><summary>ما معنى الألوان؟</summary><div class="lgrid">${allCats().map((c) => `<p><span class="dot" style="background:${c.c}"></span><b>${esc(c.n)}</b>${c.ex ? ` — <span class="muted">${c.ex}</span>` : ""}</p>`).join("")}<p class="muted">لون خاص بك؟ اختاري «➕ تصنيف جديد».</p></div></details>` : "";
   const HRT = "M12 21C5.5 15.6 2 12.1 2 8a5 5 0 0 1 10-1.2A5 5 0 0 1 22 8c0 4.1-3.5 7.6-10 13z";
   const evSay = bigDay ? `<p class="evsay"><span>يوم ملكتك</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HRT}"/></svg></p>` : "";
-  const evWish = `<div class="evwish"><svg viewBox="0 0 34 30" aria-hidden="true"><g transform="translate(3 5)"><path d="${HRT}"/></g><path d="M28 1l1.2 3.3L32.5 5.5l-3.3 1.2L28 10l-1.2-3.3L23.5 5.5l3.3-1.2zM6 17l.9 2.6 2.6.9-2.6.9L6 24l-.9-2.6-2.6-.9 2.6-.9z"/></svg><b>الله يتمم لك على خير</b><p>رتبي مواعيد يومك</p></div>`;
+  const evWish = `<div class="evwish"><svg viewBox="0 0 34 30" aria-hidden="true"><g transform="translate(3 5)"><path d="${HRT}"/></g><path d="M28 1l1.2 3.3L32.5 5.5l-3.3 1.2L28 10l-1.2-3.3L23.5 5.5l3.3-1.2zM6 17l.9 2.6 2.6.9-2.6.9L6 24l-.9-2.6-2.6-.9 2.6-.9z"/></svg><b>الله يتمم لك على خير</b></div>`;
   return `<div class="calpage">${filters}<div class="calmain">${legend}<div class="calhead"><button class="x" data-act="calnav" data-k="1" aria-label="الشهر التالي" style="color:var(--ink)">›</button>
       <b>${esc(first.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric" }))}</b>
       <button class="x" data-act="calnav" data-k="-1" aria-label="الشهر السابق" style="color:var(--ink)">‹</button></div>

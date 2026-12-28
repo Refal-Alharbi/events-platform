@@ -891,12 +891,10 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .evwish{text-align:center;padding:22px 8px}
 .evwish svg{width:60px;height:53px;fill:none;stroke:var(--mauve);stroke-width:1.2;stroke-linejoin:round;opacity:.55}
 .evwish b{display:block;margin-top:10px;font-size:17px;color:var(--mauve)}
-.evwish p{margin:6px 0 0;color:var(--muted);font-size:14px}
 .calside .evwish{margin-block:auto}
-/* يوم الملكة على الجوال: بطاقة وحدة مختصرة بدون قلب ولا رسمة */
+/* يوم الملكة على الجوال: نفس الكمبيوتر برسمة وفراغات أصغر */
 @media (max-width:899px){
-  .evsay svg,.evwish svg,.evwish p{display:none}
-  .calside .evwish{margin:0;padding:0 11px 12px;border-radius:0 0 14px 14px;background:color-mix(in srgb,var(--mauve) 10%,var(--surface))}
-  .calside .evwish b{margin:0;font-size:14px;font-weight:400;color:var(--muted)}
-  .calside:has(.evwish) .evsay{border-radius:14px 14px 0 0;padding-bottom:4px}
+  .calside .evwish{padding:12px 8px 10px}
+  .evwish svg{width:44px;height:39px}
+  .evwish b{margin-top:6px;font-size:16px}
 }
