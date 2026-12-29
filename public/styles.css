@@ -943,4 +943,13 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .bleft.nocap .bar.bar{display:none}
 .bside>.bleft .bneed{margin:6px 0 14px;font-weight:700}
 .bpage .bcap input:placeholder-shown{font-size:15px;font-weight:400}
-@media (min-width:900px){.bside>label.f .cinp input:placeholder-shown{width:11ch}}
+.bhere{display:none}
+@media (min-width:900px){
+  .bside>label.f{flex-wrap:wrap;column-gap:6px;padding-inline:10px}
+  .bside.nocap>label.f{display:block;background:none;border-radius:0;padding:0;margin:0;text-align:right;white-space:normal;font-weight:700;color:var(--mauve)}
+  .bside.nocap>label.f .cinp{display:block;position:relative;margin-top:6px}
+  .bside.nocap>label.f .cinp input{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 14px;padding-inline-end:56px;text-align:right}
+  .bside.nocap>label.f .cinp em{position:absolute}
+  .bside.nocap .bhere{display:block;margin:8px 0 14px;font-size:13px;color:var(--muted)}
+  .bside.nocap>.bleft>span,.bside.nocap .bneed{display:none}
+}

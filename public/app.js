@@ -729,7 +729,7 @@ function budgetView(cards) {
   // عمودين مستقلين على الكمبيوتر، عشان فتح قسم ما يترك فراغ في العمود الثاني
   const secs = `<div class="bsecs">${[0, 1].map((k) => `<div class="bcol">${secList.filter((_, i) => i % 2 === k).join("")}</div>`).join("")}</div>`;
   return `<div class="bpage">
-    <div class="bside"><label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="اكتبيها هنا" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>
+    <div class="bside ${cap ? "" : "nocap"}"><label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="اكتبي المبلغ" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>${cap ? "" : `<p class="bhere">بعدها يطلع لك المتبقي هنا</p>`}
     <div class="bleft ${over ? "over" : ""} ${cap ? "" : "nocap"}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span>${cap ? `<b>${m(Math.abs(left))}</b>` : `<p class="bneed">اكتبي ميزانيتك فوق عشان يطلع لك المتبقي</p>`}<div class="bar bone"><i style="width:${pct}%"></i></div><div class="bar bsplit"><i class="d1" style="width:${share(paid)}%"></i><i class="d2" style="width:${share(spent - paid)}%"></i></div><div class="bin"><div><span>التزاماتك</span><strong>${nf(spent)}</strong></div><div><span><i class="d1"></i>المدفوع</span><strong>${nf(paid)}</strong></div><div><span><i class="d2"></i>الباقي</span><strong>${nf(spent - paid)}</strong></div></div></div></div>
     <div class="bmain">
     <h2 class="vh">وين راحت فلوسك؟</h2>${names.length ? `${secs}
