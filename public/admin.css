@@ -37,3 +37,7 @@ body.adm{--accent:#5a1a2b;--mauve:#5a1a2b;--bg:#fbf4ec;--surface:#fffdfa;--ink:#
 .adm .rlink{border-top:1px solid var(--line);padding:10px 0;margin-top:8px;display:grid;gap:6px}
 .adm .rlink small{color:var(--muted)}
 .adm textarea{width:100%;box-sizing:border-box}
+.adm .extf{display:flex;gap:8px;align-items:flex-end}
+.adm .extf[hidden]{display:none}
+.adm .extf label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.adm .extf input{width:100px;height:36px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font:inherit;font-size:16px}

@@ -37,7 +37,7 @@ async function dashboard() {
   const soon = brides.filter((e) => e.expiresAt > now && until(e.expiresAt, now) <= 14).length;
   const over = brides.filter((e) => e.expiresAt <= now).length;
   const acts = (e, on) => `<div class="acts"><button class="sbtn main" data-a="link" data-id="${e.id}" data-pin="${esc(e.pin)}">نسخ الرابط</button><button class="sbtn" data-a="copy" data-id="${e.id}" data-pin="${esc(e.pin)}">رسالة واتساب</button>
-    ${on ? `<button class="sbtn" data-a="ext" data-id="${e.id}">تمديد 30 يوم</button>` : ""}<button class="sbtn del" data-a="del" data-id="${e.id}">حذف</button></div>`;
+    ${on ? `<button class="sbtn" data-a="ext" data-id="${e.id}" aria-expanded="false">تمديد</button>` : ""}<button class="sbtn del" data-a="del" data-id="${e.id}">حذف</button></div>`;
   const linkLine = (e) => `<div class="alink" dir="ltr">${esc(`${linkFor(e.id)}&k=${e.pin}`)}</div>`;
   const card = (e) => {
     const left = until(e.expiresAt, now), dead = e.expiresAt <= now;
@@ -49,7 +49,8 @@ async function dashboard() {
         ${fact("تاريخ الملكة", e.setupDone ? day(e.eventDate) : "—", toEvent === null ? "" : toEvent > 0 ? `باقي ${toEvent} يوم` : toEvent === 0 ? "اليوم" : "تمت")}
         ${fact("أول فتح", day(e.activatedAt), e.createdAt ? `انعمل ${day(e.createdAt)}` : "")}
         ${fact("ينتهي رابطها", day(e.expiresAt), dead ? "انتهى" : `باقي ${left} يوم`)}
-      </div>${linkLine(e)}${acts(e, true)}</article>`;
+      </div>${linkLine(e)}${acts(e, true)}
+      <form class="extf" data-id="${e.id}" hidden><label>كم يوم؟<input type="number" name="d" value="30" min="1" max="730" inputmode="numeric" required></label><button class="sbtn main">تمديد</button></form></article>`;
   };
 
   app.innerHTML = `${demoMode ? `<div class="banner">وضع التجربة</div>` : ""}
@@ -116,12 +117,23 @@ async function dashboard() {
     dashboard();
   };
 
+  // التمديد: من تاريخ الانتهاء الحالي، أو من اليوم لو الرابط منتهي
+  app.onsubmit = async (e) => {
+    const f = e.target.closest(".extf"); if (!f) return;
+    e.preventDefault();
+    const n = Math.round(Number(f.d.value)), ev = events.find((x) => x.id === f.dataset.id);
+    if (!(n > 0)) return;
+    const to = Math.max(ev.expiresAt, Date.now()) + n * 864e5;
+    await store.updateMeta(ev.id, { expiresAt: to, extendedTo: to });
+    toast(`تم التمديد ${n} يوم`); dashboard();
+  };
+
   app.onclick = async (e) => {
     const b = e.target.closest("[data-a]"); if (!b) return;
     const { a, id, pin } = b.dataset;
     if (a === "copy") copy(whatsapp(id, pin));
     if (a === "link") copy(`${linkFor(id)}&k=${pin}`);
-    if (a === "ext") { const ev = events.find((x) => x.id === id); await store.updateMeta(id, { expiresAt: Math.max(ev.expiresAt, Date.now()) + 30 * 864e5 }); dashboard(); }
+    if (a === "ext") { const f = b.closest(".bride").querySelector(".extf"); f.hidden = !f.hidden; b.setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) f.d.select(); }
     if (a === "del" && confirm("حذف المناسبة نهائيًا مع بياناتها؟ لا يمكن التراجع.")) { await store.deleteEvent(id); dashboard(); }
   };
 }

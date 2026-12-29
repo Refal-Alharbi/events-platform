@@ -84,6 +84,7 @@ function localStore() {
     async scheduleExpiry(id, eventDate) {
       const all = events(), d = all[id]?.data;
       if (!d || !d.activatedAt || !eventDate) return;
+      if (d.extendedTo >= expiryFor(eventDate, d.activatedAt)) return;
       d.eventAt = new Date(eventDate).getTime(); d.expiresAt = expiryFor(eventDate, d.activatedAt); set("tm_events", all);
     },
     async updateMeta(id, patch) { const all = events(); Object.assign(all[id].data, patch); set("tm_events", all); },
@@ -172,12 +173,13 @@ async function firebaseStore() {
       const d = (await getDoc(doc(db, "events", id))).data();
       if (!d || !d.activatedAt || !eventDate) return;
       const act = ms(d.activatedAt), t = new Date(eventDate).getTime();
-      if (!Number.isFinite(t)) return;
+      if (!Number.isFinite(t) || ms(d.extendedTo) >= expiryFor(eventDate, act)) return;
       await updateDoc(doc(db, "events", id), { eventAt: Timestamp.fromMillis(t), expiresAt: Timestamp.fromMillis(expiryFor(eventDate, act)) });
     },
     async updateMeta(id, patch) {
       const p = { ...patch };
       if (p.expiresAt) p.expiresAt = Timestamp.fromMillis(p.expiresAt);
+      if (p.extendedTo) p.extendedTo = Timestamp.fromMillis(p.extendedTo);
       await updateDoc(doc(db, "events", id), p);
     },
     async deleteEvent(id) {
