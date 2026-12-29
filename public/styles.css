@@ -948,3 +948,7 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .entry .dppop{position:fixed;top:0;bottom:0;inset-inline:0;margin:auto;width:min(92vw,360px);height:fit-content;max-height:calc(100dvh - 16px);box-sizing:border-box;overflow:hidden auto}
 .entry .dpf:has(.dppop:not([hidden]))::before{content:"";position:fixed;inset:0;z-index:29;background:rgba(40,12,22,.45)}
 .dpd:disabled{pointer-events:none}
+.dpseg{display:flex;gap:4px;padding:4px;margin-bottom:12px;border-radius:99px;background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.dpseg button{flex:1;border:0;background:none;border-radius:99px;padding:7px;font:700 14px var(--body);color:var(--mauve);cursor:pointer}
+.dpseg button[aria-pressed="true"]{background:var(--mauve);color:#fffdf9}
+.dpeq{display:block}.dpeq:empty{display:none}

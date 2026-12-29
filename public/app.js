@@ -90,29 +90,43 @@ const curName = (c) => (CURS.find((x) => x[0] === c) || [c, c])[1];
 
 /* ───────── منتقي التاريخ ───────── */
 const DP_DAYS = ["ح", "ن", "ث", "ر", "خ", "ج", "س"];
+// التقويم: ميلادي أو هجري (أم القرى). التاريخ ينحفظ ميلادي دائمًا، والاختيار للعرض فقط
+const HIJRI = "ar-SA-u-ca-islamic-umalqura-nu-latn";
+const calMode = () => { try { return localStorage.getItem("rm_cal") === "h" ? "h" : "g"; } catch { return "g"; } };
+const HDAY = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day: "numeric" });
+const hDay = (d) => parseInt(HDAY.format(d), 10);
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const fmtPick = (v) => (calMode() === "h" ? new Date(v + "T00:00").toLocaleDateString(HIJRI, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) : fmtDate(v + "T00:00"));
+const eqText = (v) => (v && calMode() === "h" ? `يوافق ${new Date(v + "T00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { year: "numeric", month: "long", day: "numeric" })}` : "");
 function dateField(name, val, label = "تاريخ المناسبة", past = false) {
-  return `<div class="f dpf" ${past ? "data-past" : ""}>${label}<button type="button" class="dpbtn" data-dp aria-haspopup="dialog"><span class="${val ? "" : "ph"}">${val ? esc(fmtDate(val + "T00:00")) : "اختاري التاريخ"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type="hidden" name="${name}" value="${esc(val || "")}"><div class="dppop" hidden></div></div>`;
+  return `<div class="f dpf" ${past ? "data-past" : ""}>${label}<button type="button" class="dpbtn" data-dp aria-haspopup="dialog"><span class="${val ? "" : "ph"}">${val ? esc(fmtPick(val)) : "اختاري التاريخ"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type="hidden" name="${name}" value="${esc(val || "")}"><div class="dppop" hidden></div></div>`;
 }
 function bindDate(root) {
   const wrap = root.querySelector(".dpf"), btn = wrap.querySelector(".dpbtn"), inp = wrap.querySelector("input"), pop = wrap.querySelector(".dppop");
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  let cur = inp.value ? new Date(inp.value + "T00:00") : new Date(today);
-  cur = new Date(cur.getFullYear(), cur.getMonth(), 1);
+  const monthStart = (d) => (calMode() === "h" ? addDays(d, 1 - hDay(d)) : new Date(d.getFullYear(), d.getMonth(), 1));
+  const step = (n) => (calMode() === "h" ? monthStart(addDays(cur, n > 0 ? 31 : -1)) : new Date(cur.getFullYear(), cur.getMonth() + n, 1));
+  let cur = monthStart(inp.value ? new Date(inp.value + "T00:00") : today);
+  const eq = document.createElement("small");
+  eq.className = "phint dpeq"; eq.textContent = eqText(inp.value); btn.after(eq);
   const draw = () => {
-    const first = cur.getDay(), days = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
-    const title = cur.toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric" });
+    const hj = calMode() === "h", first = cur.getDay();
+    let days = new Date(cur.getFullYear(), cur.getMonth() + 1, 0).getDate();
+    if (hj) { days = 28; while (hDay(addDays(cur, days)) !== 1) days++; }
+    const title = cur.toLocaleDateString(hj ? HIJRI : "ar-SA-u-ca-gregory-nu-latn", { month: "long", year: "numeric" });
     let cells = "";
     for (let i = 0; i < first; i++) cells += "<span></span>";
     for (let d = 1; d <= days; d++) {
-      const dt = new Date(cur.getFullYear(), cur.getMonth(), d), v = iso(dt);
+      const dt = addDays(cur, d - 1), v = iso(dt);
       cells += `<button type="button" class="dpd${v === inp.value ? " sel" : ""}${dt.getTime() === today.getTime() ? " now" : ""}" data-d="${v}" ${dt < today && !wrap.hasAttribute("data-past") ? "disabled" : ""}>${d}</button>`;
     }
-    pop.innerHTML = `<div class="dph"><button type="button" class="dpn" data-n="-1" aria-label="الشهر السابق">›</button><b>${title}</b><button type="button" class="dpn" data-n="1" aria-label="الشهر التالي">‹</button></div><div class="dpg dpw">${DP_DAYS.map((x) => `<span>${x}</span>`).join("")}</div><div class="dpg">${cells}</div>`;
+    const seg = [["g", "ميلادي"], ["h", "هجري"]].map(([k, l]) => `<button type="button" data-cal="${k}" aria-pressed="${calMode() === k}">${l}</button>`).join("");
+    pop.innerHTML = `<div class="dpseg">${seg}</div><div class="dph"><button type="button" class="dpn" data-n="-1" aria-label="الشهر السابق">›</button><b>${title}</b><button type="button" class="dpn" data-n="1" aria-label="الشهر التالي">‹</button></div><div class="dpg dpw">${DP_DAYS.map((x) => `<span>${x}</span>`).join("")}</div><div class="dpg">${cells}</div>`;
   };
   // تقليب الشهور: سحب بالإصبع أو الماوس، وعجلة الماوس. السحب لليمين = الشهر التالي
   const shift = (n) => {
-    cur = new Date(cur.getFullYear(), cur.getMonth() + n, 1); draw();
+    cur = step(n); draw();
     pop.querySelector(":scope > :last-child")?.animate([{ transform: `translateX(${-n * 40}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "ease-out" });
   };
   let sx = null, sy = 0, swiped = false, wheelAt = 0;
@@ -135,9 +149,18 @@ function bindDate(root) {
   wrap.addEventListener("click", (e) => { if (e.target === wrap) pop.hidden = true; }); // ضغطة على التعتيم تقفله
   btn.addEventListener("click", () => { pop.hidden = !pop.hidden; if (!pop.hidden) { draw(); pop.scrollIntoView({ block: "nearest", behavior: "smooth" }); } });
   pop.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-cal]");
+    if (c) {
+      const ref = inp.value ? new Date(inp.value + "T00:00") : addDays(cur, 14);
+      try { localStorage.setItem("rm_cal", c.dataset.cal); } catch {}
+      cur = monthStart(ref); draw();
+      if (inp.value) btn.querySelector("span").textContent = fmtPick(inp.value);
+      eq.textContent = eqText(inp.value);
+      return;
+    }
     const n = e.target.closest("[data-n]"), d = e.target.closest("[data-d]");
-    if (n) { cur = new Date(cur.getFullYear(), cur.getMonth() + Number(n.dataset.n), 1); draw(); }
-    if (d && !d.disabled) { inp.value = d.dataset.d; const s = btn.querySelector("span"); s.textContent = fmtDate(inp.value + "T00:00"); s.className = ""; pop.hidden = true; }
+    if (n) { cur = step(Number(n.dataset.n)); draw(); }
+    if (d && !d.disabled) { inp.value = d.dataset.d; const s = btn.querySelector("span"); s.textContent = fmtPick(inp.value); s.className = ""; eq.textContent = eqText(inp.value); pop.hidden = true; }
   });
   document.addEventListener("click", (e) => { if (!e.composedPath().includes(wrap)) pop.hidden = true; });
 }
