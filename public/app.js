@@ -729,7 +729,7 @@ function budgetView(cards) {
   const secs = `<div class="bsecs">${[0, 1].map((k) => `<div class="bcol">${secList.filter((_, i) => i % 2 === k).join("")}</div>`).join("")}</div>`;
   return `<div class="bpage">
     <label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="اكتبي ميزانيتك" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>
-    <div class="bleft ${over ? "over" : ""}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span><b>${m(Math.abs(left))}</b><div class="bar"><i style="width:${pct}%"></i></div></div>
+    <div class="bleft ${over ? "over" : ""}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span><b>${m(Math.abs(left))}</b><div class="bar"><i style="width:${pct}%"></i></div><div class="bin"><div><span>التزاماتك</span><strong>${nf(spent)}</strong></div><div><span><i class="d1"></i>المدفوع</span><strong>${nf(paid)}</strong></div><div><span><i class="d2"></i>الباقي</span><strong>${nf(spent - paid)}</strong></div></div></div>
     <div class="bsum"><div class="bsum-t"><span>إجمالي التزاماتك المسجلة</span><b>${m(spent)}</b></div>
       <div class="bsum-s"><div><span><i class="d1"></i>المدفوع فعلًا</span><b>${nf(paid)}</b></div><u>+</u><div><span><i class="d2"></i>التزامات باقية</span><b>${nf(spent - paid)}</b></div></div></div>
     <h2 class="vh">وين راحت فلوسك؟</h2>${names.length ? `${secs}
