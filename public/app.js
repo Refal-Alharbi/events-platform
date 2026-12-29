@@ -175,8 +175,8 @@ function setupScreen() {
     <p class="welsub">مبروك، من هنا تبدأ تجهيزات ملكتك</p>
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <input type="hidden" name="type" value="${esc(startType)}">
-    <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
-    <label class="f">رقم جوالكِ<input type="tel" name="phone" dir="ltr" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="05xxxxxxxx" value="${esc(ev.bridePhone || "")}"></label>
+    <label class="f">اسمك<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
+    <label class="f">رقم جوالك<input type="tel" name="phone" dir="ltr" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="05xxxxxxxx" value="${esc(ev.bridePhone || "")}"></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
@@ -185,10 +185,10 @@ function setupScreen() {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(form);
-    if (!String(f.get("bride") || "").trim()) { form.bride.focus(); return ($("#err").textContent = "اكتبي اسمكِ"); }
+    if (!String(f.get("bride") || "").trim()) { form.bride.focus(); return ($("#err").textContent = "اكتبي اسمك"); }
     // أرقام عربية أو إنجليزية، وتُحفظ 05xxxxxxxx أو بمفتاح الدولة
     const phone = toLatin(String(f.get("phone") || "")).replace(/[^\d+]/g, "").replace(/^(\+|00)?966/, "0").replace(/^0{2}/, "").replace(/^5(?=\d{8}$)/, "05");
-    if (!/^(05\d{8}|\+?[1-9]\d{8,14})$/.test(phone)) { form.phone.focus(); return ($("#err").textContent = "اكتبي رقم جوالكِ صحيح"); }
+    if (!/^(05\d{8}|\+?[1-9]\d{8,14})$/.test(phone)) { form.phone.focus(); return ($("#err").textContent = "اكتبي رقم جوالك صحيح"); }
     if (!f.get("date")) return ($("#err").textContent = "اختاري تاريخ المناسبة");
     if (!editor) {
       const ok = await store.unlock(id, String(f.get("pin") || "").trim()).catch(() => false);
@@ -963,7 +963,7 @@ function settingsDialog() {
   const ttl = String(ev.title || "").replace(/^تجهيزات /, "");
   const nm0 = ev.title === (t && t.label) ? "" : ttl.startsWith(pre) ? ttl.slice(pre.length) : ttl.startsWith(pre2) ? ttl.slice(pre2.length) : "";
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
-    <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمكِ</small></label>
+    <label class="f">اسمك<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمك</small></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${curLabel(k)}</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
     ${themeHtml(ev)}
