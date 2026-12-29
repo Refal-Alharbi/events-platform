@@ -110,6 +110,29 @@ function bindDate(root) {
     }
     pop.innerHTML = `<div class="dph"><button type="button" class="dpn" data-n="-1" aria-label="الشهر السابق">›</button><b>${title}</b><button type="button" class="dpn" data-n="1" aria-label="الشهر التالي">‹</button></div><div class="dpg dpw">${DP_DAYS.map((x) => `<span>${x}</span>`).join("")}</div><div class="dpg">${cells}</div>`;
   };
+  // تقليب الشهور: سحب بالإصبع أو الماوس، وعجلة الماوس. السحب لليمين = الشهر التالي
+  const shift = (n) => {
+    cur = new Date(cur.getFullYear(), cur.getMonth() + n, 1); draw();
+    pop.querySelector(":scope > :last-child")?.animate([{ transform: `translateX(${-n * 40}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "ease-out" });
+  };
+  let sx = null, sy = 0, swiped = false, wheelAt = 0;
+  pop.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; swiped = false; });
+  pop.addEventListener("pointermove", (e) => {
+    if (sx === null) return;
+    const mx = e.clientX - sx;
+    if (Math.abs(mx) > 40 && Math.abs(mx) > Math.abs(e.clientY - sy)) { sx = null; swiped = true; shift(mx > 0 ? 1 : -1); }
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => pop.addEventListener(t, () => (sx = null)));
+  pop.addEventListener("click", (e) => { if (swiped) { swiped = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  pop.addEventListener("wheel", (e) => {
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? -e.deltaX : e.deltaY;
+    e.preventDefault();
+    const now = Date.now(), fresh = now - wheelAt > 250;
+    if (Math.abs(d) < 8) return;
+    wheelAt = now; // سحبة اللمس الطويلة تقلب شهرًا واحدًا
+    if (fresh) shift(d > 0 ? 1 : -1);
+  }, { passive: false });
+  wrap.addEventListener("click", (e) => { if (e.target === wrap) pop.hidden = true; }); // ضغطة على التعتيم تقفله
   btn.addEventListener("click", () => { pop.hidden = !pop.hidden; if (!pop.hidden) { draw(); pop.scrollIntoView({ block: "nearest", behavior: "smooth" }); } });
   pop.addEventListener("click", (e) => {
     const n = e.target.closest("[data-n]"), d = e.target.closest("[data-d]");
@@ -1070,7 +1093,7 @@ async function goView(k, from = 0) {
 }
 {
   let sx = 0, sy = 0, st = 0, dx = 0, peak = 0, axis = "", ok = false, byMouse = false, noClick = false;
-  const skip = "input,textarea,select,dialog,.grip,.cfilter,[data-noswipe]";
+  const skip = "input,textarea,select,dialog,.grip,.cfilter,.dppop,[data-noswipe]";
   const main = () => app.querySelector(".vmain");
   const rest = () => { const m = main(); if (!m || !m.style.transform) return; const from = { transform: m.style.transform, opacity: m.style.opacity }; m.style.transform = m.style.opacity = ""; m.animate([from, { transform: "none", opacity: 1 }], { duration: 260, easing: "ease-out" }); };
   const near = (d) => { const keys = VIEWS.map((x) => x[0]); return keys[keys.indexOf(view) + (d > 0 ? 1 : -1)]; };
@@ -1078,7 +1101,7 @@ async function goView(k, from = 0) {
   const track = (d) => { dx = d; if (Math.abs(d) > Math.abs(peak)) peak = d; };
   const back = () => Math.abs(peak - dx) > 18; // رجّعتي = هوّنتي
   // الإصبع على الجوال والماوس على الكمبيوتر يمشون بنفس الطريقة
-  const begin = (target, x, y) => { if (ok) rest(); ok = !sliding && !target.closest(skip) && !document.querySelector("dialog[open]"); sx = x; sy = y; st = Date.now(); dx = 0; peak = 0; axis = ""; };
+  const begin = (target, x, y) => { if (ok) rest(); ok = !sliding && !!main() && !target.closest(skip) && !document.querySelector("dialog[open]"); sx = x; sy = y; st = Date.now(); dx = 0; peak = 0; axis = ""; };
   const moveTo = (x, y) => {
     const mx = x - sx, my = y - sy;
     if (!axis) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return false; axis = Math.abs(mx) > Math.abs(my) * 1.2 ? "x" : "y"; if (axis === "y") { ok = false; return false; } }
