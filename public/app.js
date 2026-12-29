@@ -730,8 +730,6 @@ function budgetView(cards) {
   return `<div class="bpage">
     <label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="اكتبي ميزانيتك" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>
     <div class="bleft ${over ? "over" : ""}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span><b>${m(Math.abs(left))}</b><div class="bar"><i style="width:${pct}%"></i></div><div class="bin"><div><span>التزاماتك</span><strong>${nf(spent)}</strong></div><div><span><i class="d1"></i>المدفوع</span><strong>${nf(paid)}</strong></div><div><span><i class="d2"></i>الباقي</span><strong>${nf(spent - paid)}</strong></div></div></div>
-    <div class="bsum"><div class="bsum-t"><span>إجمالي التزاماتك المسجلة</span><b>${m(spent)}</b></div>
-      <div class="bsum-s"><div><span><i class="d1"></i>المدفوع</span><b>${nf(paid)}</b></div><u>+</u><div><span><i class="d2"></i>الباقي</span><b>${nf(spent - paid)}</b></div></div></div>
     <h2 class="vh">وين راحت فلوسك؟</h2>${names.length ? `${secs}
     <p class="bhint">الأسعار تنضاف من <button type="button" data-act="view" data-k="items">قائمة التجهيزات</button> وتنحسب هنا تلقائيًا</p>` : `<div class="bempty"><b>لسا ما سجلتي أي سعر</b><p>أضيفي السعر لأي شي في قائمة التجهيزات ويطلع قسمه هنا</p><button type="button" class="btn" data-act="view" data-k="items">قائمة التجهيزات</button></div>`}
 </div>`;

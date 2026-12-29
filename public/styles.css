@@ -661,11 +661,7 @@ header.hero .brandmark{width:146px;height:52px}
 .bleft>span{font-size:13px;color:var(--hl)}.bleft>b{display:block;font-family:var(--display);font-size:40px;line-height:1.3}.bleft .cur{color:#fbf4ec;margin-inline-start:6px}
 .bleft .bar{background:color-mix(in srgb,#fbf4ec 22%,transparent)}.bleft .bar i{background:var(--hl)}.bleft.over{background:var(--danger)}
 :root[data-theme="dark"] .bleft:not(.over){background:color-mix(in srgb,var(--accent) 62%,#0c0a0b)}
-.bsum,.bsec{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin-top:10px;padding:10px 14px}
-.bsum-t{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px;font-size:14px}
-.bsum b{font-family:var(--display);font-size:20px;color:var(--mauve)}
-.bsum-s{display:flex;align-items:center;text-align:center;padding-top:6px;font-size:13px}.bsum-s>div{flex:1}.bsum-s b{display:block}.bsum-s u{text-decoration:none;color:var(--muted)}
-.bsum-s i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px;background:var(--mauve)}.bsum-s i.d2{background:#e8b49a}
+.bsec{background:var(--surface);border:1px solid var(--line);border-radius:16px;margin-top:10px;padding:10px 14px}
 .bsec summary{list-style:none;cursor:pointer;display:block}.bsec summary::-webkit-details-marker{display:none}
 .bsh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.bsh i{font-style:normal;font-size:12px;background:var(--todo-soft);border-radius:99px;padding:0 8px}
 .bsh strong::after{content:" ▾";font-size:12px}.bsec[open] .bsh strong::after{content:" ▴"}
@@ -746,12 +742,6 @@ h1,header.hero h1.htitle{font-weight:700}
   .bpage>label.f{display:flex;flex-direction:column;justify-content:center;background:var(--surface);border:1px solid var(--line)}
   .bpage>.bleft{display:flex;flex-direction:column;justify-content:center}
   .bpage>.bleft>b{font-size:28px}
-  .bpage>.bsum{background:none;border:0;padding:0;align-self:stretch;display:grid}
-  .bpage>.bsum .bsum-t{display:none}
-  .bpage>.bsum .bsum-s{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;padding:0;text-align:start}
-  .bpage>.bsum .bsum-s>div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;justify-content:center}
-  .bpage>.bsum .bsum-s b{font-size:28px}
-  .bpage>.bsum u{display:none}
   .bpage>.vh,.bpage>.bhint{grid-column:1/-1}
   .bpage>.vh{margin-top:10px}
 }
@@ -927,12 +917,18 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 /* الميزانية قبل تسجيل أي سعر */
 .bempty{text-align:center;background:var(--surface);border:1px dashed var(--line);border-radius:18px;padding:20px 16px}
 .bempty p{margin:6px 0 14px;color:var(--muted);font-size:14px;line-height:1.8}
-/* الميزانية على الجوال: الالتزامات والمدفوع والباقي داخل بطاقة المتبقي */
+/* الميزانية: الالتزامات والمدفوع والباقي داخل بطاقة المتبقي */
 .bin{display:flex;gap:8px;margin-top:12px}
 .bin>div{flex:1;min-width:0;background:var(--surface);color:var(--mauve);border-radius:12px;padding:8px 2px}
 .bin span{display:block;font-size:12px;color:var(--muted)}
 .bin strong{display:block;font-family:var(--display);font-size:19px}
 .bin i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px}
 .bin i.d1{background:#2f9461}.bin i.d2{background:#e8b49a}
-@media (max-width:899px){.bpage>.bsum{display:none}}
-@media (min-width:900px){.bin{display:none}}
+@media (min-width:900px){
+  .bpage>.bleft{grid-column:span 3;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,3fr);align-content:center;column-gap:14px;padding:10px 10px 10px 10px}
+  .bpage>.bleft>span,.bpage>.bleft>b,.bpage>.bleft>.bar{grid-column:1;padding-inline-start:8px;box-sizing:border-box}
+  .bpage>.bleft>.bar{padding:0;margin-inline-start:8px}
+  .bpage>.bleft>.bin{grid-column:2;grid-row:1/span 3;margin:0;gap:10px;text-align:center}
+  .bin>div{display:flex;flex-direction:column;justify-content:center}
+  .bin strong{font-size:28px}
+}
