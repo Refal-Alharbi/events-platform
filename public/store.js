@@ -9,8 +9,8 @@ const rid = (n = 10) => {
   return [...r].map((x) => a[x % a.length]).join("");
 };
 // بيانات مناسبة جديدة قبل أن يعبّئها العميل
-// الانتهاء: بعد المناسبة بـ 7 أيام، وبحد أقصى 365 يومًا من أول فتح (القواعد تتحقق من نفس الأرقام)
-const GRACE = 7, MAXD = 365;
+// الانتهاء: بعد المناسبة بأسبوعين (+ تعديل الإدارة adjust بالأيام)، وبحد أقصى 365 يومًا من أول فتح (القواعد تتحقق من نفس الأرقام)
+const GRACE = 14, MAXD = 365;
 export const expiryFor = (eventDate, activatedAt, now = Date.now()) => {
   const t = new Date(eventDate).getTime();
   const base = Number.isFinite(t) ? Math.max(t + GRACE * 864e5, now + GRACE * 864e5) : now + GRACE * 864e5;
@@ -84,8 +84,7 @@ function localStore() {
     async scheduleExpiry(id, eventDate) {
       const all = events(), d = all[id]?.data;
       if (!d || !d.activatedAt || !eventDate) return;
-      if (d.extendedTo >= expiryFor(eventDate, d.activatedAt)) return;
-      d.eventAt = new Date(eventDate).getTime(); d.expiresAt = expiryFor(eventDate, d.activatedAt); set("tm_events", all);
+      d.eventAt = new Date(eventDate).getTime(); d.expiresAt = expiryFor(eventDate, d.activatedAt) + (d.adjust || 0) * 864e5; set("tm_events", all);
     },
     async updateMeta(id, patch) { const all = events(); Object.assign(all[id].data, patch); set("tm_events", all); },
     async deleteEvent(id) { const all = events(); delete all[id]; set("tm_events", all); },
@@ -173,13 +172,12 @@ async function firebaseStore() {
       const d = (await getDoc(doc(db, "events", id))).data();
       if (!d || !d.activatedAt || !eventDate) return;
       const act = ms(d.activatedAt), t = new Date(eventDate).getTime();
-      if (!Number.isFinite(t) || ms(d.extendedTo) >= expiryFor(eventDate, act)) return;
-      await updateDoc(doc(db, "events", id), { eventAt: Timestamp.fromMillis(t), expiresAt: Timestamp.fromMillis(expiryFor(eventDate, act)) });
+      if (!Number.isFinite(t)) return;
+      await updateDoc(doc(db, "events", id), { eventAt: Timestamp.fromMillis(t), expiresAt: Timestamp.fromMillis(expiryFor(eventDate, act) + (d.adjust || 0) * 864e5) });
     },
     async updateMeta(id, patch) {
       const p = { ...patch };
       if (p.expiresAt) p.expiresAt = Timestamp.fromMillis(p.expiresAt);
-      if (p.extendedTo) p.extendedTo = Timestamp.fromMillis(p.extendedTo);
       await updateDoc(doc(db, "events", id), p);
     },
     async deleteEvent(id) {

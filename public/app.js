@@ -177,6 +177,7 @@ function setupScreen() {
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
+    <label class="f">رقم جوالكِ<input type="tel" name="phone" dir="ltr" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="05xxxxxxxx" value="${esc(ev.bridePhone || "")}"></label>
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
   const form = $("#s0");
@@ -186,6 +187,9 @@ function setupScreen() {
     const f = new FormData(form);
     if (!String(f.get("bride") || "").trim()) { form.bride.focus(); return ($("#err").textContent = "اكتبي اسمكِ"); }
     if (!f.get("date")) return ($("#err").textContent = "اختاري تاريخ المناسبة");
+    // أرقام عربية أو إنجليزية، وتُحفظ 05xxxxxxxx أو بمفتاح الدولة
+    const phone = toLatin(String(f.get("phone") || "")).replace(/[^\d+]/g, "").replace(/^(\+|00)?966/, "0").replace(/^0{2}/, "").replace(/^5(?=\d{8}$)/, "05");
+    if (!/^(05\d{8}|\+?[1-9]\d{8,14})$/.test(phone)) { form.phone.focus(); return ($("#err").textContent = "اكتبي رقم جوالكِ صحيح"); }
     if (!editor) {
       const ok = await store.unlock(id, String(f.get("pin") || "").trim()).catch(() => false);
       if (!ok) return ($("#err").textContent = "رمز التعديل غير صحيح");
@@ -193,7 +197,7 @@ function setupScreen() {
     }
     const t = TYPES.find((x) => x.id === f.get("type")), tpl = TEMPLATES.find((x) => x.id === t.id);
     const bride = String(f.get("bride") || "").trim();
-    Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, templateId: t.id, eventDate: f.get("date") + "T00:00", theme: { ...BRAND_THEME }, setupDone: true, ...instantiate(tpl) });
+    Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, bridePhone: phone, templateId: t.id, eventDate: f.get("date") + "T00:00", theme: { ...BRAND_THEME }, setupDone: true, ...instantiate(tpl) });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
     syncExpiry();
     render();
@@ -204,7 +208,7 @@ let lastSched = "";
 const syncExpiry = () => { if (!ev.eventDate || ev.eventDate === lastSched) return; lastSched = ev.eventDate; store.scheduleExpiry(id, ev.eventDate).catch(() => { lastSched = ""; }); };
 const pickSaved = () => ({ templateId: ev.templateId || "",
   title: ev.title, subtitle: ev.subtitle || "", eventDate: ev.eventDate, venue: ev.venue || "", guests: ev.guests || 0, budgetTotal: ev.budgetTotal || 0, currency: ev.currency || "SAR",
-  address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", dressCode: ev.dressCode || "",
+  address: ev.address || "", mapUrl: ev.mapUrl || "", contactName: ev.contactName || "", contactPhone: ev.contactPhone || "", bridePhone: ev.bridePhone || "", dressCode: ev.dressCode || "",
   notes: ev.notes || "", officiant: ev.officiant || "", officiantPhone: ev.officiantPhone || "", schedule: ev.schedule || [], theme: ev.theme || { ...BRAND_THEME },
   setupDone: !!ev.setupDone, cards: ev.cards, checklist: ev.checklist, catsCustom: ev.catsCustom || [], secCustom: ev.secCustom || [], secEdit: ev.secEdit || {}, vendors: ev.vendors || [],
 });

@@ -21,7 +21,7 @@ service cloud.firestore {
         isEditor(id)
         && resource.data.expiresAt > request.time
         && (
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'subtitle', 'eventDate', 'venue', 'guests', 'budgetTotal', 'currency', 'address', 'mapUrl', 'contactName', 'contactPhone', 'officiant', 'officiantPhone', 'dressCode', 'notes', 'schedule', 'theme', 'templateId', 'setupDone', 'cards', 'checklist', 'catsCustom', 'secCustom', 'secEdit', 'vendors'])
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'subtitle', 'eventDate', 'venue', 'guests', 'budgetTotal', 'currency', 'address', 'mapUrl', 'contactName', 'contactPhone', 'officiant', 'officiantPhone', 'dressCode', 'notes', 'schedule', 'theme', 'templateId', 'setupDone', 'cards', 'checklist', 'catsCustom', 'secCustom', 'secEdit', 'vendors', 'bridePhone'])
           // أول استخدام للرابط: تبدأ المدة من الآن مرة واحدة فقط وبالعدد المحدد مسبقًا
           || (
             resource.data.get('activatedAt', null) == null
@@ -31,14 +31,14 @@ service cloud.firestore {
             && request.resource.data.expiresAt >= request.time + duration.value(resource.data.days, 'd') - duration.value(10, 'm')
             && request.resource.data.expiresAt <= request.time + duration.value(resource.data.days, 'd') + duration.value(10, 'm')
           )
-          // ربط الانتهاء بموعد المناسبة: بعدها بـ 7 أيام، وبحد أقصى 365 يومًا من أول فتح
+          // ربط الانتهاء بموعد المناسبة: بعدها بأسبوعين، مع تعديل الإدارة (adjust)، وبحد أقصى 365 يومًا من أول فتح
           || (
             resource.data.get('activatedAt', null) != null
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eventAt', 'expiresAt'])
-            && request.resource.data.expiresAt <= resource.data.activatedAt + duration.value(365, 'd')
+            && request.resource.data.expiresAt <= resource.data.activatedAt + duration.value(365, 'd') + duration.value(resource.data.get('adjust', 0), 'd')
             && (
-              request.resource.data.expiresAt <= request.resource.data.eventAt + duration.value(7, 'd') + duration.value(1, 'm')
-              || request.resource.data.expiresAt <= request.time + duration.value(7, 'd') + duration.value(10, 'm')
+              request.resource.data.expiresAt <= request.resource.data.eventAt + duration.value(14, 'd') + duration.value(resource.data.get('adjust', 0), 'd') + duration.value(1, 'm')
+              || request.resource.data.expiresAt <= request.time + duration.value(14, 'd') + duration.value(resource.data.get('adjust', 0), 'd') + duration.value(10, 'm')
             )
           )
         )
