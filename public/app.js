@@ -176,8 +176,8 @@ function setupScreen() {
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
-    ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     <label class="f">رقم جوالكِ<input type="tel" name="phone" dir="ltr" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="05xxxxxxxx" value="${esc(ev.bridePhone || "")}"></label>
+    ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
   const form = $("#s0");
@@ -186,10 +186,10 @@ function setupScreen() {
     e.preventDefault();
     const f = new FormData(form);
     if (!String(f.get("bride") || "").trim()) { form.bride.focus(); return ($("#err").textContent = "اكتبي اسمكِ"); }
-    if (!f.get("date")) return ($("#err").textContent = "اختاري تاريخ المناسبة");
     // أرقام عربية أو إنجليزية، وتُحفظ 05xxxxxxxx أو بمفتاح الدولة
     const phone = toLatin(String(f.get("phone") || "")).replace(/[^\d+]/g, "").replace(/^(\+|00)?966/, "0").replace(/^0{2}/, "").replace(/^5(?=\d{8}$)/, "05");
     if (!/^(05\d{8}|\+?[1-9]\d{8,14})$/.test(phone)) { form.phone.focus(); return ($("#err").textContent = "اكتبي رقم جوالكِ صحيح"); }
+    if (!f.get("date")) return ($("#err").textContent = "اختاري تاريخ المناسبة");
     if (!editor) {
       const ok = await store.unlock(id, String(f.get("pin") || "").trim()).catch(() => false);
       if (!ok) return ($("#err").textContent = "رمز التعديل غير صحيح");
