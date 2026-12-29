@@ -116,7 +116,7 @@ function bindDate(root) {
     if (n) { cur = new Date(cur.getFullYear(), cur.getMonth() + Number(n.dataset.n), 1); draw(); }
     if (d && !d.disabled) { inp.value = d.dataset.d; const s = btn.querySelector("span"); s.textContent = fmtDate(inp.value + "T00:00"); s.className = ""; pop.hidden = true; }
   });
-  document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) pop.hidden = true; });
+  document.addEventListener("click", (e) => { if (!e.composedPath().includes(wrap)) pop.hidden = true; });
 }
 
 /* ───────── العرض ───────── */
