@@ -732,8 +732,8 @@ function budgetView(cards) {
     <div class="bside ${cap ? "" : "nocap"}">${cap ? "" : `<p class="bneed">حدّدي ميزانيتك، والحساب علينا</p>`}<label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="${cap ? "" : "اكتبي المبلغ"}" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>${cap ? "" : `<p class="bhere">حدّدي ميزانيتك، والحساب علينا</p>`}
     <div class="bleft ${over ? "over" : ""} ${cap ? "" : "nocap"}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span>${cap ? `<b>${m(Math.abs(left))}</b>` : ""}<div class="bar bone"><i style="width:${pct}%"></i></div><div class="bar bsplit"><i class="d1" style="width:${share(paid)}%"></i><i class="d2" style="width:${share(spent - paid)}%"></i></div><div class="bin"><div><span>التزاماتك</span><strong>${nf(spent)}</strong></div><div><span><i class="d1"></i>المدفوع</span><strong>${nf(paid)}</strong></div><div><span><i class="d2"></i>الباقي</span><strong>${nf(spent - paid)}</strong></div></div></div></div>
     <div class="bmain">
-    <h2 class="vh">وين راحت فلوسك؟</h2>${names.length ? `${secs}
-    <p class="bhint">الأسعار تنضاف من <button type="button" data-act="view" data-k="items">قائمة التجهيزات</button> وتنحسب هنا تلقائيًا</p>` : `<div class="bempty"><b>لسا ما سجلتي أي سعر</b><p>أضيفي السعر لأي شي في قائمة التجهيزات ويطلع قسمه هنا</p><button type="button" class="btn" data-act="view" data-k="items">قائمة التجهيزات</button></div>`}</div>
+    <h2 class="vh">تفاصيل المصاريف</h2>${names.length ? `${secs}
+    <p class="bhint">الأسعار تنضاف من <button type="button" data-act="view" data-k="items">قائمة التجهيزات</button> وتنحسب هنا تلقائيًا</p>` : `<div class="bempty"><b>لسا ما ضفتي أي سعر</b><p>كل سعر تضيفينه في قائمة التجهيزات يطلع لك هنا</p><button type="button" class="btn" data-act="view" data-k="items">قائمة التجهيزات</button></div>`}</div>
 </div>`;
 }
 
