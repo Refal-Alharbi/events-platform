@@ -110,7 +110,7 @@ function bindDate(root) {
     }
     pop.innerHTML = `<div class="dph"><button type="button" class="dpn" data-n="-1" aria-label="الشهر السابق">›</button><b>${title}</b><button type="button" class="dpn" data-n="1" aria-label="الشهر التالي">‹</button></div><div class="dpg dpw">${DP_DAYS.map((x) => `<span>${x}</span>`).join("")}</div><div class="dpg">${cells}</div>`;
   };
-  btn.addEventListener("click", () => { pop.hidden = !pop.hidden; if (!pop.hidden) draw(); });
+  btn.addEventListener("click", () => { pop.hidden = !pop.hidden; if (!pop.hidden) { draw(); pop.scrollIntoView({ block: "nearest", behavior: "smooth" }); } });
   pop.addEventListener("click", (e) => {
     const n = e.target.closest("[data-n]"), d = e.target.closest("[data-d]");
     if (n) { cur = new Date(cur.getFullYear(), cur.getMonth() + Number(n.dataset.n), 1); draw(); }

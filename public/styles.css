@@ -412,7 +412,7 @@ input[type=time],input[type=date]{min-height:42px;font:inherit;color:inherit;tex
 .dpbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink,inherit);font:inherit;text-align:start;cursor:pointer;margin-top:6px}
 .dpbtn .ph{color:var(--muted)}
 .dpbtn svg{flex:none;color:var(--accent)}
-.dppop{position:absolute;inset-inline:0;top:100%;z-index:30;margin-top:6px;padding:12px;border-radius:16px;background:var(--card,#fffdf9);border:1px solid var(--line);box-shadow:0 12px 32px rgba(60,30,40,.18)}
+.dppop{position:absolute;inset-inline:0;top:100%;z-index:30;margin-top:6px;scroll-margin-bottom:16px;padding:12px;border-radius:16px;background:var(--card,#fffdf9);border:1px solid var(--line);box-shadow:0 12px 32px rgba(60,30,40,.18)}
 .dppop[hidden]{display:none}
 .dph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .dpn{width:36px;height:36px;border-radius:50%;border:0;background:var(--todo-soft,#f6e8ec);color:var(--mauve);font-size:20px;cursor:pointer}
@@ -943,3 +943,5 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .entry.arched h1.wel{font-size:30px}
 .entry.arched .welsub{margin:4px 0 8px;font-size:15px;color:var(--muted)}
 @media (min-width:700px){.center.entry.arched{grid-template-rows:auto auto;align-content:center;padding:16px}.entry.arched .setup.panel{align-self:auto;border-radius:230px 230px 28px 28px;padding:34px 34px}}
+
+body:has(main.entry){background:#5a1a2b}
