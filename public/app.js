@@ -17,25 +17,40 @@ function screen(title, text, extra = "") {
   app.innerHTML = `${banner}<main class="center entry"><div>${LOGO}<h1>${title}</h1><p class="muted">${text}</p>${extra}</div></main>`;
 }
 
+function lockScreen() {
+  screen("هذه الصفحة خاصة", "افتحيها من رابطك الخاص اللي وصلك، أو الصقيه هنا.",
+    `<form id="lk" class="panel"><label class="f">رابطك الخاص<input type="text" name="k" dir="ltr" autocomplete="off" required></label>
+    <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p><div class="actions"><button class="btn">دخول</button></div></form>`);
+  $("#lk").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    let k = String(new FormData(e.target).get("k") || "").trim();
+    try { k = new URL(k).searchParams.get("k") || k; } catch {}
+    if (await store.unlock(id, k).catch(() => false)) location.reload();
+    else $("#err").textContent = "الرابط غير صحيح";
+  });
+}
+
 async function boot() {
   if (!id) {
     const demo = demoMode ? `<a class="demo" href="#ev_demo" onclick="setTimeout(()=>location.reload(),0)">افتحي المناسبة التجريبية (رمز التعديل 123456)</a>` : "";
     return screen("وصيفتكِ الرقمية", "كل ترتيبات مناسبتك في مكان واحد. افتحي الرابط الخاص الذي وصلك من المنظّمة.", demo);
   }
+  // الصفحة خاصة بصاحبتها: ما يُقرأ أي شي قبل التحقق من الرابط الخاص
+  try { editor = await store.isEditor(id); } catch { editor = false; }
+  const key = new URLSearchParams(location.search).get("k");
+  if (demoMode && id === "ev_demo" && !editor) editor = await store.unlock(id, "123456"); // التجربة: بدون رمز
+  if (key) { // الرابط الخاص: يفتح الصفحة تلقائيًا ثم يُخفي المفتاح من العنوان
+    if (!editor) editor = await store.unlock(id, key).catch(() => false);
+    history.replaceState(null, "", location.pathname + "?id=" + id);
+  }
+  if (!editor) return lockScreen();
   try {
     ev = await store.getEvent(id);
   } catch (e) {
     if (e.code === "expired" || e.code === "not-found") return screen("الرابط غير متاح", "هذا الرابط غير صحيح أو انتهت مدة الاشتراك. تواصلي مع المنظّمة للتجديد.");
     return screen("تعذر التحميل", "تحققي من الاتصال وأعيدي المحاولة.");
   }
-  try { editor = await store.isEditor(id); } catch { editor = false; }
-  const key = new URLSearchParams(location.search).get("k");
-  if (demoMode && id === "ev_demo" && !editor) editor = await store.unlock(id, "123456"); // التجربة: بدون رمز
-  if (key) { // رابط التعديل الخاص: يفتح التعديل تلقائيًا ثم يُخفي الرمز من العنوان
-    if (!editor) editor = await store.unlock(id, key).catch(() => false);
-    if (editor) { try { await store.activate(id); ev = await store.getEvent(id); } catch {} }
-    history.replaceState(null, "", location.pathname + "?id=" + id);
-  }
+  if (ev.days && !ev.activatedAt) { try { await store.activate(id); ev = await store.getEvent(id); } catch {} }
   store.subscribe(id, (d) => { ev = d; if (!dlg.open) render(); });
   render();
   timer = setInterval(updateCount, 1000);

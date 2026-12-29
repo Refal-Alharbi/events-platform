@@ -17,7 +17,8 @@ export const expiryFor = (eventDate, activatedAt, now = Date.now()) => {
   return Math.min(base, activatedAt + MAXD * 864e5);
 };
 const BLANK = { title: "", subtitle: "", eventDate: "", venue: "", guests: 0, budgetTotal: 0, setupDone: false, templateId: "", cards: [], checklist: [] };
-export const genPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+// مفتاح الرابط الخاص: طويل وعشوائي، ما ينخمن
+export const genPin = () => rid(20);
 
 /* ───────────────────────── وضع التجربة المحلي ───────────────────────── */
 function localStore() {
