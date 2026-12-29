@@ -70,7 +70,7 @@ function localStore() {
     async createEvent({ label, expiresAt, pin, days, batch }) {
       const id = "ev_" + rid(10);
       const all = events();
-      all[id] = { data: { ...BLANK, label, expiresAt, ...(days ? { days, activatedAt: null, batch: batch || "" } : {}) }, pin };
+      all[id] = { data: { ...BLANK, label, expiresAt, createdAt: Date.now(), ...(days ? { days, activatedAt: null, batch: batch || "" } : {}) }, pin };
       set("tm_events", all);
       return { id, pin };
     },

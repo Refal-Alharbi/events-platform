@@ -3,6 +3,10 @@ import { $, esc, toast } from "./util.js";
 
 const app = $("#app");
 let user = null;
+let readyOpen = false;
+const LOGO = `<img class="alogo" src="logo.png" alt="RefMade">`;
+const day = (t) => (t ? new Date(t).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" }) : "—");
+const until = (t, now) => Math.ceil((t - now) / 864e5);
 
 const base = () => location.origin + location.pathname.replace(/[^/]*$/, "");
 const linkFor = (id) => `${base()}?id=${id}`;
@@ -11,10 +15,10 @@ store.onAdmin((u) => { user = u; u ? dashboard() : loginView(); });
 
 function loginView() {
   app.innerHTML = `${demoMode ? `<div class="banner">وضع التجربة — أي بيانات دخول تعمل.</div>` : ""}
-  <div class="panel" style="max-width:420px;margin:60px auto"><h1 style="font-size:32px">لوحة الإدارة</h1>
+  <div class="alogin">${LOGO}<div class="panel"><h1>لوحة الإدارة</h1>
   <form id="lf"><label class="f">البريد<input type="email" name="e" required autocomplete="username"></label>
   <label class="f">كلمة المرور<input type="password" name="p" autocomplete="current-password" ${demoMode ? "" : "required"}></label>
-  <p id="err" style="color:var(--danger)" role="alert"></p><div class="actions"><button class="btn">دخول</button></div></form></div>`;
+  <p id="err" style="color:var(--danger)" role="alert"></p><div class="actions"><button class="btn">دخول</button></div></form></div></div>`;
   $("#lf").onsubmit = async (e) => {
     e.preventDefault(); const f = new FormData(e.target);
     try { await store.adminLogin(f.get("e"), f.get("p")); } catch { $("#err").textContent = "بيانات الدخول غير صحيحة"; }
@@ -25,38 +29,57 @@ async function dashboard() {
   const events = await store.listEvents();
   const now = Date.now();
   const unused = events.filter((e) => e.batch !== undefined && e.days && !e.activatedAt && e.expiresAt > now); // روابط جاهزة لم تُباع بعد
-  // اللي فتحت رابطها أولًا، وبعدها الروابط اللي ما انفتحت
+  // اللي فتحت رابطها تطلع كبطاقة، واللي ما انفتح في قائمة مطوية
   const opened = (e) => !!(e.setupDone || e.activatedAt || !e.days);
-  const shown = [...events].sort((a, b) => opened(b) - opened(a));
-  app.innerHTML = `${demoMode ? `<div class="banner">وضع التجربة</div>` : ""}
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h1 style="font-size:34px;margin:0">إدارة المناسبات</h1>
-    <div class="acts"><button class="btn ghost" id="out">خروج</button></div></div>
+  const brides = events.filter(opened).sort((a, b) => a.expiresAt - b.expiresAt);
+  brides.sort((a, b) => (b.expiresAt > now) - (a.expiresAt > now)); // المنتهية آخر شي
+  const ready = events.filter((e) => !opened(e));
+  const soon = brides.filter((e) => e.expiresAt > now && until(e.expiresAt, now) <= 14).length;
+  const over = brides.filter((e) => e.expiresAt <= now).length;
+  const acts = (e, on) => `<div class="acts"><button class="sbtn main" data-a="link" data-id="${e.id}" data-pin="${esc(e.pin)}">نسخ الرابط</button><button class="sbtn" data-a="copy" data-id="${e.id}" data-pin="${esc(e.pin)}">رسالة واتساب</button>
+    ${on ? `<button class="sbtn" data-a="ext" data-id="${e.id}">تمديد 30 يوم</button>` : ""}<button class="sbtn del" data-a="del" data-id="${e.id}">حذف</button></div>`;
+  const linkLine = (e) => `<div class="alink" dir="ltr">${esc(`${linkFor(e.id)}&k=${e.pin}`)}</div>`;
+  const card = (e) => {
+    const left = until(e.expiresAt, now), dead = e.expiresAt <= now;
+    const [cls, tag] = dead ? ["end", "منتهي"] : left <= 14 ? ["soon", "ينتهي قريبًا"] : !e.setupDone ? ["wait", "فتحته وما عبّت بياناتها"] : ["ok", "فعّال"];
+    const toEvent = e.setupDone && e.eventDate ? until(new Date(e.eventDate).getTime(), now) : null;
+    const fact = (k, v, small = "") => `<div><small>${k}</small><b>${v}</b>${small ? `<em>${small}</em>` : ""}</div>`;
+    return `<article class="bride ${cls}"><header><h3>${esc(e.title || e.label || "بدون اسم")}</h3><span class="tag">${tag}</span></header>
+      <div class="facts">
+        ${fact("تاريخ الملكة", e.setupDone ? day(e.eventDate) : "—", toEvent === null ? "" : toEvent > 0 ? `باقي ${toEvent} يوم` : toEvent === 0 ? "اليوم" : "تمت")}
+        ${fact("أول فتح", day(e.activatedAt), e.createdAt ? `انعمل ${day(e.createdAt)}` : "")}
+        ${fact("ينتهي رابطها", day(e.expiresAt), dead ? "انتهى" : `باقي ${left} يوم`)}
+      </div>${linkLine(e)}${acts(e, true)}</article>`;
+  };
 
-  <section class="panel"><h2 style="font-family:var(--display);margin:0;color:var(--mauve)">رابط لعميلة جديدة</h2>
+  app.innerHTML = `${demoMode ? `<div class="banner">وضع التجربة</div>` : ""}
+  <div class="ahead">${LOGO}<h1>لوحة الإدارة</h1><button class="btn ghost" id="out">خروج</button></div>
+  <div class="astats">
+    <div><b>${brides.length - over}</b><small>عروس فعّالة</small></div>
+    <div><b>${soon}</b><small>تنتهي خلال 14 يوم</small></div>
+    <div><b>${over}</b><small>منتهية</small></div>
+    <div><b id="left">${unused.length}</b><small>روابط جاهزة</small></div>
+  </div>
+
+  <section class="panel"><h2>رابط لعميلة جديدة</h2>
     <p class="muted" style="margin:8px 0">ما تحتاجين تكتبين شي: هي تكتب اسمها وتاريخها لما تفتحه، ومدته تنحسب لحالها (تنتهي بعد مناسبتها بـ 7 أيام، وبحد أقصى 12 شهرًا من أول فتح).</p>
     <div class="actions"><button class="btn" id="one">إنشاء رابط ونسخه</button></div>
     <div id="made"></div></section>
 
-  <section class="panel"><h2 style="font-family:var(--display);margin:0;color:var(--mauve)">روابط جاهزة للبيع (سلة)</h2>
-    <p style="font-size:18px;margin:8px 0">المتبقي غير المستخدم: <b id="left">${unused.length}</b></p>
-    <form id="bf"><div class="row2">
-      <label class="f">عدد الروابط<input type="number" name="n" value="50" min="1" max="500" required></label>
-    </div><div class="actions"><button class="btn">توليد وتنزيل ملف CSV</button>
-    <button class="btn ghost" type="button" id="dl" ${unused.length ? "" : "disabled"}>تنزيل غير المستخدمة (${unused.length})</button></div></form>
-    <p id="bmsg" class="muted"></p></section>
+  <section class="alist"><h2>العرايس (${brides.length})</h2>
+    <div class="brides">${brides.map(card).join("") || `<p class="panel muted">ما فيه عروس فتحت رابطها للحين.</p>`}</div></section>
 
-  <section class="panel"><h2 style="font-family:var(--display);margin:0 0 8px;color:var(--mauve)">العرايس والروابط (${shown.length})</h2>
-    <div style="overflow-x:auto"><table><thead><tr><th>العروس ورابطها</th><th>تاريخ المناسبة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
-    ${shown.map((e) => {
-      const live = e.expiresAt > now, on = opened(e), link = `${linkFor(e.id)}&k=${e.pin}`;
-      return `<tr><td><b>${esc(e.title || (on ? "فتحته وما كتبت اسمها" : "ما انفتح بعد"))}</b><br><span class="muted" dir="ltr" style="display:inline-block;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-size:12px" title="${esc(link)}">${esc(link)}</span></td>
-      <td>${e.setupDone ? esc((e.eventDate || "").slice(0, 10)) : "<span class=muted>—</span>"}</td>
-      <td class="${live ? "st-ok" : "st-end"}">${live ? (on ? "فعّال" : "جاهز") : "منتهي"}${on ? `<br><span class="muted">حتى ${new Date(e.expiresAt).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn")}</span>` : ""}</td>
-      <td><div class="acts"><button class="sbtn" data-a="link" data-id="${e.id}" data-pin="${esc(e.pin)}">نسخ الرابط</button><button class="sbtn" data-a="copy" data-id="${e.id}" data-pin="${esc(e.pin)}">رسالة واتساب</button>
-      ${on ? `<button class="sbtn" data-a="ext" data-id="${e.id}">+30 يوم</button>` : ""}<button class="sbtn" data-a="del" data-id="${e.id}">حذف</button></div></td></tr>`;
-    }).join("") || `<tr><td colspan="4" class="muted">ما فيه روابط بعد.</td></tr>`}</tbody></table></div></section>`;
+  <details class="panel" id="ready" ${readyOpen ? "open" : ""}><summary>روابط جاهزة ما انفتحت (${ready.length})</summary>
+    ${ready.map((e) => `<div class="rlink"><small>انعمل ${day(e.createdAt)}</small>${linkLine(e)}${acts(e, false)}</div>`).join("") || `<p class="muted">ما فيه.</p>`}</details>
+
+  <section class="panel"><h2>دفعة روابط للبيع (سلة)</h2>
+    <form id="bf"><label class="f">عدد الروابط<input type="number" name="n" value="50" min="1" max="500" required></label>
+    <div class="actions"><button class="btn">توليد وتنزيل ملف CSV</button>
+    <button class="btn ghost" type="button" id="dl" ${unused.length ? "" : "disabled"}>تنزيل غير المستخدمة (${unused.length})</button></div></form>
+    <p id="bmsg" class="muted"></p></section>`;
 
   $("#out").onclick = () => store.adminLogout();
+  $("#ready").ontoggle = (e) => (readyOpen = e.target.open);
 
   // رابط جديد: مهلة 30 يومًا من أول فتح لين تدخل تاريخها، ويحتفظ به سنتين لو ما انفتح
   const newLink = (batch) => store.createEvent({ label: "", expiresAt: Date.now() + 730 * 864e5, pin: genPin(), days: 30, batch });
