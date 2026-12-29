@@ -836,7 +836,7 @@ function render() {
     <div class="topbar">
       ${editor ? `<button class="gear" data-act="settings" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>` : `<button class="pill" data-act="unlock">🔒 تعديل</button>`}<img class="brandmark" src="logo-lockup.png?v=4" alt="RefMade" width="146" height="52"></div>
     <h1 class="htitle">${esc(String(ev.title || "").replace(/^تجهيزات /, ""))}</h1>
-    ${ev.eventDate ? `<div class="date">${esc(fmtDate(ev.eventDate))}</div>` : ""}
+    ${ev.eventDate ? `<div class="date">${esc(fmtPick(ev.eventDate.slice(0, 10)))}</div>` : ""}
     ${ev.venue ? `<div class="venue">${esc(ev.venue)}</div>` : ""}
     <div class="count" id="count" aria-live="off"></div>
     <div class="heroprog"><div class="bar"><i style="width:${pct}%"></i></div><span>أنجزتي <b>${done}</b> من <b>${cards.length}</b></span></div>
