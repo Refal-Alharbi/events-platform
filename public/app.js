@@ -715,6 +715,7 @@ function budgetView(cards) {
   const spent = sum(cards, costOf), paid = sum(cards, paidOf);
   const cap = Number(ev.budgetTotal) || 0, left = cap ? cap - spent : 0, over = left < 0;
   const pct = cap ? Math.min(100, Math.round((spent / cap) * 100)) : 0;
+  const share = (n) => (cap ? Math.min(100, (n / cap) * 100) : 0);
   const secName = (c) => (isMelka() ? secOf(c) : (c.group === LEGACY_GROUP ? GROUP_DEFAULT : c.group) || GROUP_DEFAULT);
   const order = isMelka() ? allSecs() : [];
   const names = [...new Set(cards.filter(costOf).map(secName))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
@@ -728,10 +729,11 @@ function budgetView(cards) {
   // عمودين مستقلين على الكمبيوتر، عشان فتح قسم ما يترك فراغ في العمود الثاني
   const secs = `<div class="bsecs">${[0, 1].map((k) => `<div class="bcol">${secList.filter((_, i) => i % 2 === k).join("")}</div>`).join("")}</div>`;
   return `<div class="bpage">
-    <label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="اكتبي ميزانيتك" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>
-    <div class="bleft ${over ? "over" : ""}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span><b>${m(Math.abs(left))}</b><div class="bar"><i style="width:${pct}%"></i></div><div class="bin"><div><span>التزاماتك</span><strong>${nf(spent)}</strong></div><div><span><i class="d1"></i>المدفوع</span><strong>${nf(paid)}</strong></div><div><span><i class="d2"></i>الباقي</span><strong>${nf(spent - paid)}</strong></div></div></div>
+    <div class="bside"><label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="اكتبي ميزانيتك" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>
+    <div class="bleft ${over ? "over" : ""}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span><b>${m(Math.abs(left))}</b><div class="bar bone"><i style="width:${pct}%"></i></div><div class="bar bsplit"><i class="d1" style="width:${share(paid)}%"></i><i class="d2" style="width:${share(spent - paid)}%"></i></div><div class="bin"><div><span>التزاماتك</span><strong>${nf(spent)}</strong></div><div><span><i class="d1"></i>المدفوع</span><strong>${nf(paid)}</strong></div><div><span><i class="d2"></i>الباقي</span><strong>${nf(spent - paid)}</strong></div></div></div></div>
+    <div class="bmain">
     <h2 class="vh">وين راحت فلوسك؟</h2>${names.length ? `${secs}
-    <p class="bhint">الأسعار تنضاف من <button type="button" data-act="view" data-k="items">قائمة التجهيزات</button> وتنحسب هنا تلقائيًا</p>` : `<div class="bempty"><b>لسا ما سجلتي أي سعر</b><p>أضيفي السعر لأي شي في قائمة التجهيزات ويطلع قسمه هنا</p><button type="button" class="btn" data-act="view" data-k="items">قائمة التجهيزات</button></div>`}
+    <p class="bhint">الأسعار تنضاف من <button type="button" data-act="view" data-k="items">قائمة التجهيزات</button> وتنحسب هنا تلقائيًا</p>` : `<div class="bempty"><b>لسا ما سجلتي أي سعر</b><p>أضيفي السعر لأي شي في قائمة التجهيزات ويطلع قسمه هنا</p><button type="button" class="btn" data-act="view" data-k="items">قائمة التجهيزات</button></div>`}</div>
 </div>`;
 }
 
