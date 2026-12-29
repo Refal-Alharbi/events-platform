@@ -935,3 +935,11 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
   .bside.nocap>.bleft>span{display:none}
   .bside.nocap>.bleft>.bin{margin-top:0}
 }
+/* الصفحة الأولى: ورقة بقوس تطلع من تحت */
+.center.entry.arched{grid-template-rows:auto 1fr;align-content:stretch;padding:8px 0 0}
+.entry.arched .setup.panel{width:min(100%,460px);box-sizing:border-box;align-self:stretch;margin:0;border:0;box-shadow:none;border-radius:50% 50% 0 0/190px 190px 0 0;padding:30px 24px 32px}
+.entry.arched .bow{display:block;margin:0 auto 4px;fill:none;stroke:#c98a70;stroke-width:2;stroke-linecap:round}
+.entry.arched h1.wel,.entry.arched .welsub,.entry.arched #err{text-align:center}
+.entry.arched h1.wel{font-size:30px}
+.entry.arched .welsub{margin:4px 0 8px;font-size:15px;color:var(--muted)}
+@media (min-width:700px){.center.entry.arched{grid-template-rows:auto auto;align-content:center;padding:16px}.entry.arched .setup.panel{align-self:auto;border-radius:230px 230px 28px 28px;padding:34px 34px}}

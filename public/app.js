@@ -123,9 +123,10 @@ function bindDate(root) {
 function setupScreen() {
   const startType = "melka"; // الزواج مخفي حاليًا حتى تجهز أقسامه
   applyTheme();
-  app.innerHTML = `${banner}<main class="center entry">${LOGO}<form id="s0" class="panel setup" novalidate>
+  app.innerHTML = `${banner}<main class="center entry arched">${LOGO}<form id="s0" class="panel setup" novalidate>
+    <svg class="bow" viewBox="70 -20 60 40" width="62" height="40" aria-hidden="true"><path d="M100 0C84-18 66-12 71-1C76 9 91 4 100 0C109 4 124 9 129-1C134-12 116-18 100 0M100 0Q93 9 83 14M100 0Q107 9 117 14"/></svg>
     <h1 class="wel">أهلًا بكِ</h1>
-    <p class="muted" style="margin-top:4px">أدخلي اسمكِ وموعد ملكتكِ لنجهّز لكِ مساحتكِ.</p>
+    <p class="welsub">مبروك، من هنا تبدأ تجهيزات ملكتك</p>
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمكِ<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
