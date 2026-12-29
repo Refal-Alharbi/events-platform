@@ -953,3 +953,8 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
   .bside.nocap .bhere{display:block;margin:8px 0 14px;font-size:13px;color:var(--muted)}
   .bside.nocap>.bleft>span,.bside.nocap .bneed{display:none}
 }
+@media (max-width:899px){
+  .bneed{margin:0 0 10px;text-align:center;font-weight:700;color:var(--mauve)}
+  .bside.nocap>.bleft>span{display:none}
+  .bside.nocap>.bleft>.bin{margin-top:0}
+}
