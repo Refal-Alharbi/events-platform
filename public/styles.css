@@ -938,3 +938,9 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
   .bmain .bcol{display:contents}
   .bmain .bsec{margin:0 0 10px}
 }
+/* قبل ما تنكتب الميزانية الكلية */
+.bneed{margin:8px 0 2px;font-size:15px;line-height:1.7}
+.bleft.nocap .bar.bar{display:none}
+.bside>.bleft .bneed{margin:6px 0 14px;font-weight:700}
+.bpage .bcap input:placeholder-shown{font-size:15px;font-weight:400}
+@media (min-width:900px){.bside>label.f .cinp input:placeholder-shown{width:11ch}}
