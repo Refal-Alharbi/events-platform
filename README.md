@@ -11,7 +11,7 @@ python -m http.server 8080
 (مناسبة تجريبية جاهزة: `?id=ev_demo` والرمز `123456`.)
 
 ## التشغيل الحقيقي
-1. Firebase Console ▸ مشروع جديد ▸ فعّلي **Firestore** و**Storage** و**Authentication** (Anonymous + Email/Password).
+1. Firebase Console ▸ مشروع جديد ▸ فعّلي **Firestore** و**Authentication** (Anonymous + Email/Password).
 2. Authentication ▸ Users ▸ أضيفي حسابك (بريدك + باسورد) — هذا حساب الإدارة.
 3. ضعي بريدك في `firestore.rules` مكان `ADMIN@EXAMPLE.COM`.
 4. Project settings ▸ Web app ▸ انسخي الإعدادات إلى `public/firebase-config.js`.
@@ -33,7 +33,6 @@ python -m http.server 8080
 | تعديل | إدخال الرمز ينشئ مستند `editors/{uid}` — القواعد تقارنه بالرمز السري `private/secret` الذي لا يقرؤه أحد غيرك |
 | الحقول | العميل لا يستطيع تغيير `expiresAt` أو القالب؛ فقط العنوان والتاريخ والبنود والقائمة |
 | الانتهاء | بعد `expiresAt` تُرفض القراءة والكتابة تلقائيًا |
-| الصور | مجلد لكل مناسبة، صور فقط، أقل من 2MB، وتُضغط في المتصفح إلى ~300KB |
 
 **ملاحظات صريحة**
 - رمز من 6 أرقام يتحمّل المحاولة العشوائية لكنه ليس منيعًا أمام هجوم آلي مكثف؛ فعّلي **App Check** (reCAPTCHA) من Firebase لتقليل ذلك.

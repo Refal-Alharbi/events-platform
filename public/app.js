@@ -1,6 +1,6 @@
 import { store, demoMode } from "./store.js?v=20261216f";
-import { $, esc, uid, toast, compressImage, fmtDate } from "./util.js";
-import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, PIC_IDS, LIGHT_IDS } from "./templates.js";
+import { $, esc, uid, toast, fmtDate } from "./util.js";
+import { TYPES, TEMPLATES, instantiate, MELKA_SECTIONS, MELKA_SEC, LIGHT_IDS } from "./templates.js";
 import { applyTheme, themeHtml, bindTheme, detailsHtml, readDetails, readTheme, BRAND_THEME } from "./fields.js";
 
 const app = $("#app");
@@ -39,9 +39,8 @@ async function boot() {
   try { editor = await store.isEditor(id); } catch { editor = false; }
   const key = new URLSearchParams(location.search).get("k");
   if (demoMode && id === "ev_demo" && !editor) editor = await store.unlock(id, "123456"); // التجربة: بدون رمز
-  if (key) { // الرابط الخاص: يفتح الصفحة تلقائيًا ثم يُخفي المفتاح من العنوان
+  if (key) { // الرابط الخاص: يفتح الصفحة تلقائيًا ويبقى المفتاح في العنوان عشان المفضلة تشتغل
     if (!editor) editor = await store.unlock(id, key).catch(() => false);
-    history.replaceState(null, "", location.pathname + "?id=" + id);
   }
   if (!editor) return lockScreen();
   try {
@@ -206,8 +205,6 @@ const keyOf = (c) => (itemsBy === "sec" ? secOf(c) : (c.group === LEGACY_GROUP ?
 const nf = (n) => Number(n || 0).toLocaleString("ar-SA-u-nu-latn");
 const GROUP_DEFAULT = "إضافات", LEGACY_GROUP = "عناصر إضافية";
 
-const MAXIMG = 3;
-const imgsOf = (c) => (c.imgs?.length ? c.imgs : c.img ? [c.img] : []);
 const costOf = (c) => Number(c.cost || c.budget) || 0;
 const paidOf = (c) => Math.min(Number(c.paid) || 0, costOf(c));
 const payState = (c) => (paidOf(c) >= costOf(c) ? "full" : paidOf(c) > 0 ? "part" : "none");
@@ -217,7 +214,6 @@ const HINT_ICONS = [
   ["التكلفة", "M3 7c0-1.7 2.7-3 6-3s6 1.3 6 3s-2.7 3-6 3s-6-1.3-6-3zM3 7v4c0 1.7 2.7 3 6 3M3 11v4c0 1.7 2.7 3 6 3M9 14c0-1.7 2.7-3 6-3s6 1.3 6 3s-2.7 3-6 3s-6-1.3-6-3zM9 14v4c0 1.7 2.7 3 6 3s6-1.3 6-3v-4"],
   ["الموعد", "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"],
   ["ملاحظات", "M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2M8 8h6M8 12h3M20 7a1.8 1.8 0 0 1 2 3l-7 7-3 1 1-3z"],
-  ["صور", "M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7"],
 ];
 const hintSeen = () => { try { return !!localStorage.getItem(HINT_KEY); } catch { return false; } };
 function itemHtml(c) {
@@ -235,7 +231,6 @@ function itemHtml(c) {
       ${editor ? `<button class="tick ${isDone ? "" : "off"}${c.id === justDone ? " pop" : ""}"${c.id === justDone ? ` style="animation-delay:-${Date.now() - justAt}ms"` : ""} data-act="toggle" data-c="${c.id}" aria-label="تبديل الحالة" aria-pressed="${isDone}">✓</button>` : `<span class="tick ${isDone ? "" : "off"}" aria-hidden="true">✓</span>`}
       <span class="it"><b>${esc(c.title)}</b><span class="badges">${c.when ? `<em class="bdg">${esc(c.when)}</em>` : ""}${costOf(c) ? `<em class="bdg pay-${payState(c)}">${nf(costOf(c))} ${cs()} · ${payText(c)}${c.fx ? ` <small>(${nf(c.fx.amt)} ${esc(c.fx.cur)})</small>` : ""}</em>` : ""}${itemsBy === "time" ? `<em class="bdg sec">${esc(secOf(c))}</em>` : ""}</span></span>
       ${subDone ? `<span class="chip">${subDone}</span>` : ""}
-      ${imgsOf(c)[0] ? `<button class="thumbb" data-act="viewimg" data-c="${c.id}" aria-label="عرض الصور" title="عرض الصور"><img class="thumb" src="${esc(imgsOf(c)[0])}" alt="" loading="lazy">${imgsOf(c).length > 1 ? `<i class="imgn">${imgsOf(c).length}</i>` : ""}</button>` : ""}
       <span class="chev" aria-hidden="true">‹</span>
     </summary>
     <div class="idet">
@@ -862,7 +857,6 @@ app.addEventListener("click", (e) => {
   }
   else if (a === "edit") { e.preventDefault(); try { localStorage.setItem(HINT_KEY, "1"); } catch {} document.querySelectorAll(".edbubble").forEach((x) => x.remove()); cardDialog(card(b.dataset.c)); }
   else if (a === "subdel") { const c = card(b.dataset.c), s = c.subs.find((x) => x.id === b.dataset.s); confirmDlg("حذف الخطوة", `سيتم حذف الخطوة «${s?.t || ""}».`, "حذف الخطوة", () => { c.subs = c.subs.filter((x) => x.id !== b.dataset.s); persist(); }); }
-  else if (a === "viewimg") { e.preventDefault(); const c = card(b.dataset.c); openDlg(`<div class="imgview">${imgsOf(c).map((u) => `<img src="${esc(u)}" alt="${esc(c.title)}">`).join("")}<div class="actions" style="margin-top:12px"><button type="button" class="btn ghost" data-close>إغلاق</button></div></div>`); }
   else if (a === "vadd") vendorDialog();
   else if (a === "vfil") { vFilter = b.dataset.k; render(); }
   else if (a === "vedit") vendorDialog((ev.vendors || []).find((x) => x.id === b.dataset.id));
@@ -950,7 +944,6 @@ function settingsDialog() {
 }
 
 function cardDialog(c) {
-  let imgs = imgsOf(c).slice(0, MAXIMG), delIdx = -1;
   const subRow = (s) => `<div class="subedit"><input type="text" value="${esc(s.t)}" data-sid="${s.id}" data-done="${s.done ? 1 : 0}" placeholder="خطوة"><button type="button" class="grip" aria-label="اسحبي لإعادة الترتيب" title="اسحبي لإعادة الترتيب">⠿</button><button type="button" class="x" data-rm aria-label="حذف الخطوة">×</button></div>`;
   openDlg(`<form method="dialog" id="cf"><h3>${c.isNew ? "إضافة جديدة" : "التفاصيل"}</h3>
     <label class="f">العنوان<input type="text" name="title" value="${esc(c.title)}" required></label>
@@ -960,10 +953,9 @@ function cardDialog(c) {
     <div class="f">الدفع<div class="seg">${[["none", "ما دفعت"], ["part", "دفعت عربون"], ["full", "دفعت كامل"]].map(([k, n]) => `<label><input type="radio" name="pay" value="${k}" ${(costOf(c) ? payState(c) : "none") === k ? "checked" : ""}><span>${n}</span></label>`).join("")}</div></div>
     <label class="f" id="paidf">كم دفعتي؟<span class="cinp"><input type="text" name="paid" inputmode="decimal" autocomplete="off" value="${paidOf(c) && payState(c) === "part" ? paidOf(c) : ""}"><em>${cs()}</em></span></label>
     <div class="paycalc" id="paycalc"></div>
-    <details class="more" ${c.note || c.when || imgs.length ? "open" : ""}><summary>مزيد من التفاصيل (التاريخ، ملاحظات، صورة)</summary>
+    <details class="more" ${c.note || c.when ? "open" : ""}><summary>مزيد من التفاصيل (التاريخ، ملاحظات)</summary>
     <label class="f">تاريخ الإنجاز المطلوب<span class="whenrow"><span class="pre">قبل المناسبة بـ</span><input type="text" name="when" value="${esc(String(c.when || "").replace(/^قبل المناسبة بـ\s*/, ""))}"></span></label>
     <label class="f">ملاحظات<textarea name="note">${esc(c.note || "")}</textarea></label>
-    <div class="f pvf">صورة<div id="pv"></div></div><input type="file" accept="image/*" id="file" hidden>
     </details>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn" id="savebtn">حفظ</button></div></form>`);
 
@@ -990,32 +982,11 @@ function cardDialog(c) {
   loadRates().then((r) => { rates = r; if ($("#cf")) { fxHint(); payHint(); } });
   $("#cf [name=cost]").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"); fxHint(); });
   $("#cf [name=cur]").addEventListener("change", fxHint); fxHint();
-  const showPv = () => {
-    if (delIdx >= 0) { $("#pv").innerHTML = `<div class="pvrow"><img class="prev" src="${esc(imgs[delIdx])}" alt=""><span>حذف الصورة؟</span><div class="pvbtns"><button type="button" class="sbtn danger" data-pv="yes">نعم، احذف</button><button type="button" class="sbtn" data-pv="no">إلغاء</button></div></div>`; return; }
-    $("#pv").innerHTML = `<div class="pvgrid">${imgs.map((u, k) => `<div class="pvi"><img class="prev" src="${esc(u)}" alt=""><button type="button" class="pvx" data-pv="del" data-k="${k}" aria-label="حذف الصورة">×</button></div>`).join("")}${imgs.length < MAXIMG ? `<button type="button" class="sbtn camonly" data-pv="add" aria-label="إضافة صورة" title="إضافة صورة">${svg(IC.camera)}</button>` : ""}</div><small class="muted">${imgs.length} من ${MAXIMG} صور</small>`;
-  };
-  showPv();
-  $("#pv").onclick = (e) => {
-    const b = e.target.closest("[data-pv]"); if (!b) return; const k = b.dataset.pv;
-    if (k === "del") { delIdx = Number(b.dataset.k); showPv(); }
-    else if (k === "yes") { imgs.splice(delIdx, 1); delIdx = -1; showPv(); }
-    else if (k === "no") { delIdx = -1; showPv(); }
-    else if (k === "add") $("#file").click();
-  };
-  $("#file").onchange = async (e) => {
-    const f = e.target.files[0]; if (!f || imgs.length >= MAXIMG) return;
-    $("#savebtn").disabled = true; toast("جاري ضغط الصورة ورفعها…");
-    try {
-      const blob = await compressImage(f);
-      imgs.push(await store.uploadImage(id, c.id + "_" + uid(), blob)); showPv();
-    } catch { toast("تعذر رفع الصورة"); }
-    $("#savebtn").disabled = false; e.target.value = "";
-  };
   $("#cf").addEventListener("submit", (e) => {
     const f = new FormData(e.target);
     { const cu0 = f.get("cur") || baseCur(), a0 = parseFloat(f.get("cost")) || 0; if (a0 && cu0 !== baseCur() && !hasRate(cu0, rates)) { e.preventDefault(); const h = $("#fxh"); h.textContent = rates ? "تعذر جلب سعر هذه العملة الآن، جربي لاحقًا" : "انتظري لحظة لين يوصل سعر العملة"; h.className = "phint bad"; return; } }
     c.title = f.get("title").trim(); c.status = f.get("status"); c.date = f.get("date").trim();
-    c.group = f.get("group").trim() || GROUP_DEFAULT; if (f.get("sec")) c.sec = f.get("sec"); { const amt = parseFloat(f.get("cost")) || 0, cu = f.get("cur") || "SAR"; if (cu === baseCur() || !amt) { c.cost = Math.round(amt); delete c.fx; } else { const rt = rateTo(cu, baseCur(), rates); c.cost = Math.round(amt * rt); c.fx = { cur: cu, amt, rate: rt }; } } c.budget = 0; c.when = f.get("when").trim() ? "قبل المناسبة بـ " + f.get("when").trim() : "";  c.note = f.get("note").trim(); c.paid = f.get("pay") === "full" ? c.cost : f.get("pay") === "part" ? Math.min(Math.round(paidNow()), c.cost) : 0; c.imgs = imgs; c.img = imgs[0] || "";
+    c.group = f.get("group").trim() || GROUP_DEFAULT; if (f.get("sec")) c.sec = f.get("sec"); { const amt = parseFloat(f.get("cost")) || 0, cu = f.get("cur") || "SAR"; if (cu === baseCur() || !amt) { c.cost = Math.round(amt); delete c.fx; } else { const rt = rateTo(cu, baseCur(), rates); c.cost = Math.round(amt * rt); c.fx = { cur: cu, amt, rate: rt }; } } c.budget = 0; c.when = f.get("when").trim() ? "قبل المناسبة بـ " + f.get("when").trim() : "";  c.note = f.get("note").trim(); c.paid = f.get("pay") === "full" ? c.cost : f.get("pay") === "part" ? Math.min(Math.round(paidNow()), c.cost) : 0;
     if (c.subs?.length && c.subs.every((s) => s.done)) c.status = "done";
     if (c.isNew) { delete c.isNew; ev.cards.push(c); }
     persist();
@@ -1098,7 +1069,7 @@ async function goView(k, from = 0) {
 }
 {
   let sx = 0, sy = 0, st = 0, dx = 0, peak = 0, axis = "", ok = false, byMouse = false, noClick = false;
-  const skip = "input,textarea,select,dialog,.grip,.cfilter,.imgview,[data-noswipe]";
+  const skip = "input,textarea,select,dialog,.grip,.cfilter,[data-noswipe]";
   const main = () => app.querySelector(".vmain");
   const rest = () => { const m = main(); if (!m || !m.style.transform) return; const from = { transform: m.style.transform, opacity: m.style.opacity }; m.style.transform = m.style.opacity = ""; m.animate([from, { transform: "none", opacity: 1 }], { duration: 260, easing: "ease-out" }); };
   const near = (d) => { const keys = VIEWS.map((x) => x[0]); return keys[keys.indexOf(view) + (d > 0 ? 1 : -1)]; };

@@ -60,9 +60,6 @@ function localStore() {
     async saveEvent(id, patch) {
       const all = events(); Object.assign(all[id].data, patch); set("tm_events", all); emit(id);
     },
-    async uploadImage(id, cardId, blob) {
-      return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
-    },
     // الإدارة
     onAdmin(cb) { cb(get("tm_admin", false) ? { email: "demo@local" } : null); this._cb = cb; },
     async adminLogin() { set("tm_admin", true); this._cb?.({ email: "demo@local" }); },
@@ -97,16 +94,14 @@ function localStore() {
 /* ───────────────────────── Firebase ───────────────────────── */
 async function firebaseStore() {
   const base = `https://www.gstatic.com/firebasejs/${V}/`;
-  const [{ initializeApp }, fs, au, st] = await Promise.all([
+  const [{ initializeApp }, fs, au] = await Promise.all([
     import(base + "firebase-app.js"),
     import(base + "firebase-firestore.js"),
     import(base + "firebase-auth.js"),
-    import(base + "firebase-storage.js"),
   ]);
   const app = initializeApp(firebaseConfig);
   const db = fs.getFirestore(app);
   const auth = au.getAuth(app);
-  const storage = st.getStorage(app);
   const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, onSnapshot, writeBatch, Timestamp, query, orderBy } = fs;
 
   const ms = (t) => (t && t.toMillis ? t.toMillis() : t);
@@ -144,12 +139,6 @@ async function firebaseStore() {
       }
     },
     async saveEvent(id, patch) { await updateDoc(doc(db, "events", id), patch); },
-    async uploadImage(id, cardId, blob) {
-      await ensureUser();
-      const r = st.ref(storage, `events/${id}/cards/${cardId}.jpg`);
-      await st.uploadBytes(r, blob, { contentType: "image/jpeg" });
-      return (await st.getDownloadURL(r)) + "&v=" + Date.now();
-    },
     // الإدارة
     onAdmin(cb) { au.onAuthStateChanged(auth, (u) => cb(u && !u.isAnonymous ? u : null)); },
     async adminLogin(email, pass) { await au.signInWithEmailAndPassword(auth, email, pass); },
