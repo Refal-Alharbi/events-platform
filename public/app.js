@@ -779,7 +779,7 @@ function fromContact(raw) {
 function iosTip() {
   let open = true;
   try { open = localStorage.getItem("rm_tip") !== "0"; } catch {}
-  const steps = ["اضغطي مطولًا على الخانة", "اختاري «تعبئة تلقائية»", "اختاري جهة الاتصال", "اضغطي مرة على الخانة للصق"];
+  const steps = ["اضغطي على الخانة", "اختاري «تعبئة تلقائية»", "اختاري جهة الاتصال", "اضغطي مرة على الخانة للصق"];
   return `<details class="iostip" ${open ? "open" : ""}><summary>💡 لتسهيل الإضافة</summary><div><small>انسخي الرقم مباشرة، أو:</small><ol>${steps.map((t) => `<li>${t}</li>`).join("")}</ol></div></details>`;
 }
 function bindContactPick(f, tidy) {
@@ -936,7 +936,7 @@ function budgetView(cards) {
   const secs = `<div class="bsecs">${[0, 1].map((k) => `<div class="bcol">${secList.filter((_, i) => i % 2 === k).join("")}</div>`).join("")}</div>`;
   return `<div class="bpage">
     <div class="bside ${cap ? "" : "nocap"}">${cap ? "" : `<p class="bneed">حدّدي ميزانيتك، والحساب علينا</p>`}<label class="f">الميزانية الكلية<span class="cinp bcap"><input type="text" inputmode="numeric" autocomplete="off" value="${cap ? nf(cap) : ""}" placeholder="${cap ? "" : "اكتبي المبلغ"}" data-act="budgetcap" ${editor ? "" : "disabled"}><em>${cs()}${editor ? " ✎" : ""}</em></span></label>${cap ? "" : `<p class="bhere">حدّدي ميزانيتك، والحساب علينا</p>`}
-    <div class="bleft ${over ? "over" : ""} ${cap ? "" : "nocap"}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span>${cap ? `<b>${m(Math.abs(left))}</b>` : ""}<div class="bar bone"><i style="width:${pct}%"></i></div><div class="bar bsplit"><i class="d1" style="width:${share(paid)}%"></i><i class="d2" style="width:${share(spent - paid)}%"></i></div><div class="bin"><div><span>التزاماتك</span><strong>${nf(spent)}</strong></div><div><span><i class="d1"></i>المدفوع</span><strong>${nf(paid)}</strong></div><div><span><i class="d2"></i>الباقي</span><strong>${nf(spent - paid)}</strong></div></div></div></div>
+    <div class="bleft ${over ? "over" : ""} ${cap ? "" : "nocap"}"><span>${over ? "⚠️ تجاوزتِ الميزانية بمقدار" : "المتبقي من الميزانية (متاح للصرف)"}</span>${cap ? `<b>${m(Math.abs(left))}</b>` : ""}<div class="bar bone"><i style="width:${pct}%"></i></div><div class="bar bsplit"><i class="d1" style="width:${share(paid)}%"></i><i class="d2" style="width:${share(spent - paid)}%"></i></div><div class="bin"><div><span>التزاماتك</span><strong>${nf(spent)}</strong></div><div><span><i class="d1"></i>المدفوع</span><strong>${nf(paid)}</strong></div><div><span><i class="d2"></i>محجوز وباقي تدفعينه</span><strong>${nf(spent - paid)}</strong></div></div></div></div>
     <div class="bmain">
     <h2 class="vh">تفاصيل المصاريف</h2>${names.length ? `${secs}
     <p class="bhint">الأسعار تنضاف من <button type="button" data-act="view" data-k="items">قائمة التجهيزات</button> وتنحسب هنا تلقائيًا</p>` : `<div class="bempty"><b>مصاريفك بتظهر هنا</b><p>أضيفي الأسعار من قائمة تجهيزاتك، ونرتبها لك تلقائياً</p><button type="button" class="btn" data-act="view" data-k="items">قائمة التجهيزات</button></div>`}</div>
