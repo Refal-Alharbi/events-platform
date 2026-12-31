@@ -113,7 +113,7 @@ function cleanPhone(code, raw) {
   if (intl) { code = intl[2]; v = v.replace(/^(\+|00)/, "").slice(code.length); }
   v = v.replace(/\D/g, "").replace(/^0+/, "");
   const max = byCode(code)[4];
-  if (v.length > max && v.startsWith(code)) v = v.slice(code.length).replace(/^0+/, "");
+  if (v.startsWith(code) && (v.length > max || !byCode(code)[5].includes(code[0]))) v = v.slice(code.length).replace(/^0+/, "");
   return { code, v: v.slice(0, max) };
 }
 const phoneOk = (d, v) => v.length >= d[3] && v.length <= d[4] && d[5].includes(v[0]);
@@ -128,7 +128,7 @@ function phoneHint(code, v) {
 function phoneField(val) {
   const d = dialOf(val) || DIALS[0], num = dialOf(val) ? val.slice(d[2].length + 1) : "";
   const [cls, text] = phoneHint(d[2], num);
-  return `<div class="f">رقم جوالك<div class="phf" dir="ltr"><span class="phcc"><b>${flagOf(d[0])} +${d[2]}</b> ▾<select name="dial" aria-label="مفتاح الدولة">${DIALS.map(([cc, n, c]) => `<option value="${c}" ${c === d[2] ? "selected" : ""}>${flagOf(cc)} ${n} +${c}</option>`).join("")}</select></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="${phoneMask(d)}" aria-label="رقم جوالك" aria-describedby="phint" value="${esc(num)}"></div><small id="phint" class="phint ${cls}">${text}</small></div>`;
+  return `<div class="f">رقم جوالك<div class="phf" dir="ltr"><span class="phcc"><b>${flagOf(d[0])} +${d[2]}</b> ▾<select name="dial" aria-label="مفتاح الدولة">${DIALS.map(([cc, n, c]) => `<option value="${c}" ${c === d[2] ? "selected" : ""}>${flagOf(cc)} ${n} +${c}</option>`).join("")}</select></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel-national" placeholder="${phoneMask(d)}" aria-label="رقم جوالك" aria-describedby="phint" value="${esc(num)}"></div><small id="phint" class="phint ${cls}">${text}</small></div>`;
 }
 function bindPhone(form) {
   const update = () => {
@@ -141,6 +141,7 @@ function bindPhone(form) {
     hint.className = `phint ${cls}`; hint.textContent = text;
   };
   form.phone.addEventListener("input", update);
+  form.phone.addEventListener("change", update);
   form.dial.addEventListener("change", update);
 }
 // يرجع الرقم بصيغة دولية +966…، أو فارغ لو غير صحيح
@@ -227,7 +228,7 @@ function setupScreen() {
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمك<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
     ${phoneField(ev.bridePhone || "")}
-    <div class="when">${dateField("date", (ev.eventDate || "").slice(0, 10))}${timeWheel(evTime(), "الوقت")}</div>
+    <div class="when">${dateField("date", (ev.eventDate || "").slice(0, 10))}${timeWheel(evTime(), "الوقت", true)}</div>
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
   const form = $("#s0");
@@ -241,6 +242,7 @@ function setupScreen() {
     const phone = fullPhone(String(f.get("dial")), String(f.get("phone") || ""));
     if (!phone) { form.phone.focus(); return ($("#err").textContent = `رقم الجوال: ${phoneRule(byCode(form.dial.value))}`); }
     if (!f.get("date")) return ($("#err").textContent = "اختاري تاريخ المناسبة");
+    if (!f.get("time")) return ($("#err").textContent = "اختاري وقت المناسبة");
     if (!editor) {
       const ok = await store.unlock(id, String(f.get("pin") || "").trim()).catch(() => false);
       if (!ok) return ($("#err").textContent = "رمز التعديل غير صحيح");
@@ -248,7 +250,7 @@ function setupScreen() {
     }
     const t = TYPES.find((x) => x.id === f.get("type")), tpl = TEMPLATES.find((x) => x.id === t.id);
     const bride = String(f.get("bride") || "").trim();
-    Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, bridePhone: phone, templateId: t.id, eventDate: f.get("date") + "T" + (f.get("time") || "00:00"), theme: { ...BRAND_THEME }, setupDone: true, ...instantiate(tpl) });
+    Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, bridePhone: phone, templateId: t.id, eventDate: atTime(f.get("date"), f.get("time")), theme: { ...BRAND_THEME }, setupDone: true, ...instantiate(tpl) });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
     syncExpiry();
     render();
@@ -556,17 +558,18 @@ const CLOCK = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" strok
 // عجلة الوقت: ثلاثة أعمدة تنسحب فوق وتحت
 const WH = 40; // ارتفاع السطر
 const isPhone = () => innerWidth < 600;
-const evTime = () => { const t = String(ev.eventDate || "").slice(11, 16); return t === "00:00" ? "" : t; };
-function timeField(v) {
-  return isPhone() ? timeWheel(v) : timeSelects(v);
+const evTime = () => { const d = String(ev.eventDate || ""); return d.endsWith("T00:00") ? "" : d.slice(11, 16); };
+const atTime = (date, time) => `${date}T${time}${time === "00:00" ? ":00" : ""}`;
+function timeField(v, title, req) {
+  return isPhone() ? timeWheel(v, title, req) : timeSelects(v, title, req);
 }
 // الكمبيوتر: ثلاث قوائم صغيرة (الساعة يمين، ثم الدقيقة، ثم صباحًا/مساءً)
-function timeSelects(v) {
+function timeSelects(v, title = "الوقت (اختياري)", req = false) {
   const [H, M] = v ? v.split(":").map(Number) : [null, null];
   const sel = (name, label, val, cur, items) => `<details class="catdd tsel" data-k="${name}" data-val="${val ?? ""}"><summary aria-label="${label}"><b class="${val === null ? "none" : ""}">${cur}</b><em aria-hidden="true"></em></summary><div class="ddlist">${items.map(([x, t]) => `<button type="button" data-v="${x}" aria-pressed="${x === val}">${t}</button>`).join("")}</div></details>`;
   const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
-  return `<div class="f"><span>الوقت (اختياري)</span><input type="hidden" name="time" value="${esc(v)}"><div class="tsels">
-    ${sel("h", "الساعة", H === null ? null : H % 12 || 12, H === null ? "ساعة" : H % 12 || 12, [["", "بدون وقت"], ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => [h, h])])}
+  return `<div class="f"><span>${title}</span><input type="hidden" name="time" value="${esc(v)}"><div class="tsels">
+    ${sel("h", "الساعة", H === null ? null : H % 12 || 12, H === null ? "ساعة" : H % 12 || 12, [...(req ? [] : [["", "بدون وقت"]]), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => [h, h])])}
     ${sel("m", "الدقيقة", M, M === null ? "دقيقة" : pad(M), mins.map((m) => [m, pad(m)]))}
     ${sel("p", "صباحًا أو مساءً", H === null || H >= 12 ? 12 : 0, H === null || H >= 12 ? "مساءً" : "صباحًا", [[0, "صباحًا"], [12, "مساءً"]])}
   </div></div>`;
@@ -590,12 +593,13 @@ function bindSelects(form) {
 }
 
 // الجوال: عجلة صغيرة تطلع من تحت
-function timeWheel(v, title = "الوقت (اختياري)") {
+function timeWheel(v, title = "الوقت (اختياري)", req = false) {
+  const none = req ? "اختاري" : "بدون وقت";
   const col = (name, label, items) => `<div class="wcol" data-col="${name}" tabindex="0" role="listbox" aria-label="${label}">${items.map(([val, t]) => `<span role="option" data-v="${val}">${t}</span>`).join("")}</div>`;
   return `<div class="f"><span>${title}</span><input type="hidden" name="time" value="${esc(v)}">
-    <details class="catdd tmdd"><summary><b class="${v ? "" : "none"}">${v ? esc(fmtTime(v)) : "بدون وقت"}</b>${CLOCK}</summary><div class="ddlist">
+    <details class="catdd tmdd" data-none="${none}"><summary><b class="${v ? "" : "none"}">${v ? esc(fmtTime(v)) : none}</b>${CLOCK}</summary><div class="ddlist">
       <div class="wheel">${col("h", "الساعة", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => [h, h]))}${col("m", "الدقيقة", [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => [m, pad(m)]))}${col("p", "صباحًا أو مساءً", [[0, "صباحًا"], [12, "مساءً"]])}</div>
-      <div class="tmfoot"><button type="button" class="tmclear">بدون وقت</button><button type="button" class="tmdone">تم</button></div>
+      <div class="tmfoot">${req ? "" : `<button type="button" class="tmclear">بدون وقت</button>`}<button type="button" class="tmdone">تم</button></div>
     </div></details></div>`;
 }
 function bindTime(form) {
@@ -606,7 +610,7 @@ function bindTime(form) {
   let touched = false;
   const picked = (c) => c.children[Math.max(0, Math.min(c.children.length - 1, Math.round(c.scrollTop / WH)))];
   const mark = () => cols.forEach((c) => [...c.children].forEach((x) => x.setAttribute("aria-selected", x === picked(c))));
-  const show = () => { out.textContent = input.value ? fmtTime(input.value) : "بدون وقت"; out.classList.toggle("none", !input.value); };
+  const show = () => { out.textContent = input.value ? fmtTime(input.value) : d.dataset.none; out.classList.toggle("none", !input.value); };
   const commit = () => {
     const v = Object.fromEntries(cols.map((c) => [c.dataset.col, +picked(c).dataset.v]));
     input.value = `${pad((v.h % 12) + v.p)}:${pad(v.m)}`; show();
@@ -629,7 +633,8 @@ function bindTime(form) {
     cols.forEach((c) => (c.scrollTop = WH * [...c.children].findIndex((x) => +x.dataset.v === at[c.dataset.col])));
     mark();
   });
-  d.querySelector(".tmclear").onclick = () => { touched = false; input.value = ""; show(); d.open = false; };
+  const clr = d.querySelector(".tmclear");
+  if (clr) clr.onclick = () => { touched = false; input.value = ""; show(); d.open = false; };
   d.querySelector(".tmdone").onclick = () => { commit(); d.open = false; };
   show();
 }
@@ -732,7 +737,7 @@ function vendorDialog(v) {
   openDlg(`<form method="dialog" id="vf"><h3>${isNew ? "إضافة جهة تواصل" : "تعديل الجهة"}</h3>
     <label class="f">اسم الجهة<input type="text" name="n" value="${esc(v.n)}" autocomplete="off"><small class="phint bad" id="nerr" hidden>اكتبي اسم الجهة</small></label>
     <div class="f">نوع الخدمة<div class="svcchips" role="group" aria-label="نوع الخدمة">${SVCS.map((x) => `<button type="button" class="chipb" data-svc="${x}" aria-pressed="${v.s === x}">${x}</button>`).join("")}<button type="button" class="chipb" data-svc="" aria-pressed="${!!v.s && !SVCS.includes(v.s)}">+ أخرى</button></div><input type="text" name="s" value="${esc(v.s)}" maxlength="30" placeholder="اكتبي نوع الخدمة، وتقدرين تضيفين إيموجي" aria-label="اكتبي نوع الخدمة" autocomplete="off" ${v.s && !SVCS.includes(v.s) ? "" : "hidden"}><small class="phint bad" id="serr" hidden>اختاري نوع الخدمة أو اكتبيه</small></div>
-    <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="20" aria-label="الرقم" aria-describedby="phint">
+    <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" aria-label="الرقم" aria-describedby="phint">
       <select name="cc" aria-label="مفتاح الدولة" dir="ltr">${CCS.map(([c]) => `<option value="${c}" ${c === cc ? "selected" : ""}>+${c}</option>`).join("")}</select></div><small id="phint" class="phint" role="alert"></small></div>
     <div class="f">الحالة<div class="vsts" role="group" aria-label="حالة الحجز">${V_ST.map(([k, t]) => `<button type="button" class="chipb" data-st="${k}" aria-pressed="${v.st === k}">${t}</button>`).join("")}</div><input type="text" name="stx" value="${esc(v.stx || "")}" maxlength="20" placeholder="اكتبي الحالة" aria-label="اكتبي الحالة" autocomplete="off" ${v.st === "other" ? "" : "hidden"}></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">${isNew ? "إضافة" : "حفظ"}</button></div></form>`);
@@ -758,7 +763,10 @@ function vendorDialog(v) {
   f.n.addEventListener("input", () => { $("#nerr").hidden = !!f.n.value.trim(); });
   f.s.addEventListener("input", () => { $("#serr").hidden = !!f.s.value.trim(); });
   f.querySelector(".svcchips").addEventListener("click", () => { $("#serr").hidden = true; });
-  f.p.addEventListener("input", () => { const c = cleanPhone(f.cc.value, f.p.value); f.cc.value = c.code; if (f.p.value !== c.v) f.p.value = c.v; check(); }); // يقبل رقم جاي من جهة الاتصال بمفتاحه ومسافاته
+  // يقبل رقم جاي من جهة الاتصال بمفتاحه ومسافاته، ويبقي الرقم المحلي فقط
+  const tidy = () => { const c = cleanPhone(f.cc.value, f.p.value); f.cc.value = c.code; if (f.p.value !== c.v) f.p.value = c.v; check(); };
+  f.p.addEventListener("input", tidy);
+  f.p.addEventListener("change", tidy);
   f.addEventListener("submit", (e) => {
     const n = f.n.value.trim(), s = f.s.value.trim();
     $("#nerr").hidden = !!n; $("#serr").hidden = !!s;
@@ -1017,7 +1025,8 @@ function settingsDialog() {
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
     <label class="f">اسمك<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمك</small></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
-    ${timeField(evTime())}
+    ${timeField(evTime(), "وقت المناسبة", true)}
+    <small class="phint bad" id="terr" hidden>اختاري وقت المناسبة</small>
     <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${curLabel(k)}</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
     ${themeHtml(ev)}
     <label class="f swrow"><span>الوضع الداكن</span><input type="checkbox" id="dk" ${document.documentElement.dataset.theme === "dark" ? "checked" : ""}></label>
@@ -1028,6 +1037,7 @@ function settingsDialog() {
   $("#sf").addEventListener("submit", (e) => {
     const f = new FormData(e.target), bride = String(f.get("bride") || "").trim();
     if (!bride) { e.preventDefault(); $("#berr").hidden = false; e.target.bride.focus(); return; }
+    if (!f.get("time")) { e.preventDefault(); $("#terr").hidden = false; $("#terr").scrollIntoView({ block: "center" }); return; }
     const nc = f.get("curr") || "SAR", oc = baseCur();
     if (nc !== oc && !(hasRate(nc, sRates) && hasRate(oc, sRates))) { e.preventDefault(); toast("تعذر جلب سعر العملة الآن، جربي لاحقًا"); return; }
     if (nc !== oc) {
@@ -1042,7 +1052,7 @@ function settingsDialog() {
       ev.currency = nc;
     }
     const label = t ? t.label : "";
-    Object.assign(ev, { title: bride ? (ev.templateId === "melka" ? pre + bride : pre2 + bride) : label || ev.title, eventDate: f.get("date") ? f.get("date") + "T" + (f.get("time") || "00:00") : ev.eventDate, theme: readTheme(f) });
+    Object.assign(ev, { title: bride ? (ev.templateId === "melka" ? pre + bride : pre2 + bride) : label || ev.title, eventDate: f.get("date") ? atTime(f.get("date"), f.get("time")) : ev.eventDate, theme: readTheme(f) });
     persist();
   });
 }

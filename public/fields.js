@@ -77,7 +77,7 @@ export const readTheme = (f) => ({ accent: f.get("accent"), font: "serif", v: 2 
 // صفحة معلومات المناسبة
 export function infoHtml(ev, fmtDate) {
   const rows = [];
-  if (ev.eventDate) rows.push(["📅", "الموعد", `${esc(fmtDate(ev.eventDate))}${ev.eventDate.slice(11, 16) === "00:00" ? "" : ` — ${esc(new Date(ev.eventDate).toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" }))}`}`]);
+  if (ev.eventDate) rows.push(["📅", "الموعد", `${esc(fmtDate(ev.eventDate))}${ev.eventDate.endsWith("T00:00") ? "" : ` — ${esc(new Date(ev.eventDate).toLocaleTimeString("ar-SA-u-nu-latn", { hour: "numeric", minute: "2-digit" }))}`}`]);
   if (ev.venue || ev.address) rows.push(["📍", "المكان", `${esc([ev.venue, ev.address].filter(Boolean).join(" — "))}${ev.mapUrl ? ` <a class="btnlink" href="${esc(ev.mapUrl)}" target="_blank" rel="noopener">الخريطة</a>` : ""}`]);
   if (ev.contactName || ev.contactPhone) rows.push(["📞", "التواصل", `${esc(ev.contactName || "")} ${ev.contactPhone ? `<a class="btnlink" href="tel:${esc(ev.contactPhone.replace(/[^\d+]/g, ""))}" dir="ltr">${esc(ev.contactPhone)}</a>` : ""}`]);
   if (ev.officiant || ev.officiantPhone) rows.push(["📜", "المأذون", `${esc(ev.officiant || "")} ${ev.officiantPhone ? `<a class="btnlink" href="tel:${esc(ev.officiantPhone.replace(/[^d+]/g, ""))}" dir="ltr">${esc(ev.officiantPhone)}</a>` : ""}`]);
