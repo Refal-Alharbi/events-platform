@@ -994,4 +994,13 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 }
 #vf .cpick{width:100%;margin-top:4px}
 #vf .cpnums[hidden]{display:none}
-#vf .iostip{display:block;line-height:1.7;color:var(--muted)}
+#vf .iostip{margin-top:8px;font-size:13px;color:var(--ink)}
+#vf .iostip summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-weight:700;color:var(--mauve);padding:4px 0}
+#vf .iostip summary::-webkit-details-marker{display:none}
+#vf .iostip summary::after{content:"▾"}
+#vf .iostip[open] summary::after{content:"▴"}
+#vf .iostip>div{border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-top:4px}
+#vf .iostip small{color:var(--muted);font-size:12.5px}
+#vf .iostip ol{list-style:none;margin:6px 0 0;padding:0;counter-reset:s;display:grid;gap:7px}
+#vf .iostip li{counter-increment:s;display:flex;align-items:center;gap:9px}
+#vf .iostip li::before{content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;background:var(--mauve);color:#fff;display:grid;place-items:center;font-size:12px}
