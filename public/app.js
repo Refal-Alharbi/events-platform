@@ -98,21 +98,55 @@ const hDay = (d) => parseInt(HDAY.format(d), 10);
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const fmtPick = (v) => (calMode() === "h" ? new Date(v + "T00:00").toLocaleDateString(HIJRI, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) : fmtDate(v + "T00:00"));
 const eqText = (v) => (v && calMode() === "h" ? `يوافق ${new Date(v + "T00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { year: "numeric", month: "long", day: "numeric" })}` : "");
-// مفاتيح الدول: السعودية أول وهي المختارة
-const DIALS = [["SA", "السعودية", "966"], ["AE", "الإمارات", "971"], ["KW", "الكويت", "965"], ["QA", "قطر", "974"], ["BH", "البحرين", "973"], ["OM", "عُمان", "968"], ["EG", "مصر", "20"], ["JO", "الأردن", "962"], ["YE", "اليمن", "967"], ["IQ", "العراق", "964"], ["SY", "سوريا", "963"], ["LB", "لبنان", "961"], ["PS", "فلسطين", "970"], ["SD", "السودان", "249"], ["LY", "ليبيا", "218"], ["TN", "تونس", "216"], ["DZ", "الجزائر", "213"], ["MA", "المغرب", "212"], ["TR", "تركيا", "90"], ["GB", "بريطانيا", "44"], ["US", "أمريكا / كندا", "1"]];
+// [رمز، اسم، مفتاح، أقل طول، أكثر طول، أول رقم المسموح] بدون الصفر. السعودية أول وهي المختارة
+const DIALS = [["SA", "السعودية", "966", 9, 9, "5"], ["AE", "الإمارات", "971", 9, 9, "5"], ["KW", "الكويت", "965", 8, 8, "4569"], ["QA", "قطر", "974", 8, 8, "3567"], ["BH", "البحرين", "973", 8, 8, "36"], ["OM", "عُمان", "968", 8, 8, "79"], ["EG", "مصر", "20", 10, 10, "1"], ["JO", "الأردن", "962", 9, 9, "7"], ["YE", "اليمن", "967", 9, 9, "7"], ["IQ", "العراق", "964", 10, 10, "7"], ["SY", "سوريا", "963", 9, 9, "9"], ["LB", "لبنان", "961", 7, 8, "378"], ["PS", "فلسطين", "970", 9, 9, "5"], ["SD", "السودان", "249", 9, 9, "19"], ["LY", "ليبيا", "218", 9, 9, "9"], ["TN", "تونس", "216", 8, 8, "2459"], ["DZ", "الجزائر", "213", 9, 9, "567"], ["MA", "المغرب", "212", 9, 9, "67"], ["TR", "تركيا", "90", 10, 10, "5"], ["GB", "بريطانيا", "44", 10, 10, "7"], ["US", "أمريكا / كندا", "1", 10, 10, "23456789"]];
 const flagOf = (cc) => String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0)));
 const dialOf = (v) => DIALS.find((d) => String(v || "").startsWith("+" + d[2]));
+const byCode = (c) => DIALS.find((d) => d[2] === c);
+const startsText = (d) => (d[5].length > 5 ? "" : `تبدأ بـ ${[...d[5]].join(" أو ")}`);
+const phoneRule = (d) => `${d[3] === d[4] ? d[3] : `${d[3]} أو ${d[4]}`} أرقام ${startsText(d)}`.trim();
+const phoneMask = (d) => (d[5].length > 5 ? "x" : d[5][0]) + "x".repeat(d[4] - 1);
+// يرتب اللي تكتبه: أرقام إنجليزية فقط، بدون الصفر ولا مفتاح الدولة
+function cleanPhone(code, raw) {
+  let v = toLatin(raw).replace(/[^\d+]/g, "");
+  const intl = /^(\+|00)/.test(v) && DIALS.find((x) => v.replace(/^(\+|00)/, "").startsWith(x[2]));
+  if (intl) { code = intl[2]; v = v.replace(/^(\+|00)/, "").slice(code.length); }
+  v = v.replace(/\D/g, "").replace(/^0+/, "");
+  const max = byCode(code)[4];
+  if (v.length > max && v.startsWith(code)) v = v.slice(code.length).replace(/^0+/, "");
+  return { code, v: v.slice(0, max) };
+}
+const phoneOk = (d, v) => v.length >= d[3] && v.length <= d[4] && d[5].includes(v[0]);
+function phoneHint(code, v) {
+  const d = byCode(code);
+  if (!v) return ["", phoneRule(d)];
+  if (!d[5].includes(v[0])) return ["bad", `الرقم لازم ${startsText(d) || "يكون صحيح"}`.replace("لازم تبدأ", "لازم يبدأ")];
+  if (phoneOk(d, v)) return ["good", "✓ الرقم مكتمل"];
+  const n = d[3] - v.length;
+  return ["", n === 1 ? "باقي رقم واحد" : n === 2 ? "باقي رقمين" : n > 10 || n < 3 ? phoneRule(d) : `باقي ${n} أرقام`];
+}
 function phoneField(val) {
   const d = dialOf(val) || DIALS[0], num = dialOf(val) ? val.slice(d[2].length + 1) : "";
-  return `<div class="f">رقم جوالك<div class="phf" dir="ltr"><span class="phcc"><b>${flagOf(d[0])} +${d[2]}</b> ▾<select name="dial" aria-label="مفتاح الدولة">${DIALS.map(([cc, n, c]) => `<option value="${c}" ${c === d[2] ? "selected" : ""}>${flagOf(cc)} ${n} +${c}</option>`).join("")}</select></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="${d[2] === "966" ? "5x xxx xxxx" : ""}" aria-label="رقم جوالك" value="${esc(num)}"></div></div>`;
+  const [cls, text] = phoneHint(d[2], num);
+  return `<div class="f">رقم جوالك<div class="phf" dir="ltr"><span class="phcc"><b>${flagOf(d[0])} +${d[2]}</b> ▾<select name="dial" aria-label="مفتاح الدولة">${DIALS.map(([cc, n, c]) => `<option value="${c}" ${c === d[2] ? "selected" : ""}>${flagOf(cc)} ${n} +${c}</option>`).join("")}</select></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="${phoneMask(d)}" aria-label="رقم جوالك" aria-describedby="phint" value="${esc(num)}"></div><small id="phint" class="phint ${cls}">${text}</small></div>`;
+}
+function bindPhone(form) {
+  const update = () => {
+    const { code, v } = cleanPhone(form.dial.value, form.phone.value), d = byCode(code);
+    form.dial.value = code;
+    if (form.phone.value !== v) form.phone.value = v;
+    form.querySelector(".phcc b").textContent = `${flagOf(d[0])} +${code}`;
+    form.phone.placeholder = phoneMask(d);
+    const [cls, text] = phoneHint(code, v), hint = form.querySelector(".phint");
+    hint.className = `phint ${cls}`; hint.textContent = text;
+  };
+  form.phone.addEventListener("input", update);
+  form.dial.addEventListener("change", update);
 }
 // يرجع الرقم بصيغة دولية +966…، أو فارغ لو غير صحيح
 function fullPhone(code, raw) {
-  let v = toLatin(raw).replace(/[^\d+]/g, "");
-  if (/^(\+|00)/.test(v)) { v = v.replace(/^(\+|00)/, ""); const d = DIALS.find((x) => v.startsWith(x[2])); if (!d) return ""; code = d[2]; v = v.slice(code.length); }
-  else if (v.startsWith(code) && v.length > 10) v = v.slice(code.length);
-  v = v.replace(/^0+/, "");
-  return (code === "966" ? /^5\d{8}$/ : /^\d{6,12}$/).test(v) ? `+${code}${v}` : "";
+  const c = cleanPhone(code, raw);
+  return phoneOk(byCode(c.code), c.v) ? `+${c.code}${c.v}` : "";
 }
 function dateField(name, val, label = "تاريخ المناسبة", past = false) {
   return `<div class="f dpf" ${past ? "data-past" : ""}>${label}<button type="button" class="dpbtn" data-dp aria-haspopup="dialog"><span class="${val ? "" : "ph"}">${val ? esc(fmtPick(val)) : "اختاري التاريخ"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type="hidden" name="${name}" value="${esc(val || "")}"><div class="dppop" hidden></div></div>`;
@@ -198,13 +232,13 @@ function setupScreen() {
     <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
   const form = $("#s0");
   bindDate(form);
-  form.dial.addEventListener("change", () => { form.querySelector(".phcc b").textContent = `${flagOf(DIALS.find((d) => d[2] === form.dial.value)[0])} +${form.dial.value}`; form.phone.placeholder = form.dial.value === "966" ? "5x xxx xxxx" : ""; });
+  bindPhone(form);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(form);
     if (!String(f.get("bride") || "").trim()) { form.bride.focus(); return ($("#err").textContent = "اكتبي اسمك"); }
     const phone = fullPhone(String(f.get("dial")), String(f.get("phone") || ""));
-    if (!phone) { form.phone.focus(); return ($("#err").textContent = "اكتبي رقم جوالك صحيح"); }
+    if (!phone) { form.phone.focus(); return ($("#err").textContent = `رقم الجوال: ${phoneRule(byCode(form.dial.value))}`); }
     if (!f.get("date")) return ($("#err").textContent = "اختاري تاريخ المناسبة");
     if (!editor) {
       const ok = await store.unlock(id, String(f.get("pin") || "").trim()).catch(() => false);
