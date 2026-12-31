@@ -561,7 +561,7 @@ const isPhone = () => innerWidth < 600;
 const evTime = () => { const d = String(ev.eventDate || ""); return d.endsWith("T00:00") ? "" : d.slice(11, 16); };
 const atTime = (date, time) => `${date}T${time}${time === "00:00" ? ":00" : ""}`;
 function timeField(v, title, req) {
-  return isPhone() ? timeWheel(v, title, req) : req ? timeGrid(v, title) : timeSelects(v, title, req);
+  return req ? timeGrid(v, title) : isPhone() ? timeWheel(v, title, req) : timeSelects(v, title, req);
 }
 // الكمبيوتر: ثلاث قوائم صغيرة (الساعة يمين، ثم الدقيقة، ثم صباحًا/مساءً)
 function timeSelects(v, title = "الوقت (اختياري)", req = false) {
@@ -592,7 +592,7 @@ function bindSelects(form) {
   })));
 }
 
-// الكمبيوتر، لوقت المناسبة: أزرار للساعة والدقيقة في نافذة بالوسط
+// وقت المناسبة: أزرار للساعة والدقيقة (بالوسط في الكمبيوتر، ومن تحت في الجوال)
 function timeGrid(v, title) {
   const btns = (k, items) => items.map(([x, t]) => `<button type="button" data-k="${k}" data-v="${x}" aria-pressed="false">${t}</button>`).join("");
   return `<div class="f"><span>${title}</span><input type="hidden" name="time" value="${esc(v)}"><button type="button" class="tgbtn" aria-haspopup="dialog"><b></b>${CLOCK}</button>

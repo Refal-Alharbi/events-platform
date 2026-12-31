@@ -984,3 +984,11 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .tgg button[aria-pressed=true]{background:var(--mauve);border-color:var(--mauve);color:#fffdf9;font-weight:700}
 .tgok{margin-top:8px;border:0;border-radius:99px;padding:13px;background:var(--mauve);color:#fffdf9;font:700 16px var(--body);cursor:pointer}
 .tgok:disabled{opacity:.45;cursor:default}
+@media (max-width:599px){
+.tgov{place-items:end stretch}
+.tgbox{width:100%;max-width:none;border-radius:28px 28px 0 0;padding:12px 20px calc(22px + env(safe-area-inset-bottom))}
+.tgbox::before{content:"";width:44px;height:5px;border-radius:9px;background:var(--line);justify-self:center}
+.tgg.h{grid-template-columns:repeat(4,1fr)}
+.tgg{gap:8px}
+.tgg button{border-radius:14px;padding:11px 0;font-size:17px}
+}
