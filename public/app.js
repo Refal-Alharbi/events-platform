@@ -98,6 +98,22 @@ const hDay = (d) => parseInt(HDAY.format(d), 10);
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const fmtPick = (v) => (calMode() === "h" ? new Date(v + "T00:00").toLocaleDateString(HIJRI, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) : fmtDate(v + "T00:00"));
 const eqText = (v) => (v && calMode() === "h" ? `يوافق ${new Date(v + "T00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { year: "numeric", month: "long", day: "numeric" })}` : "");
+// مفاتيح الدول: السعودية أول وهي المختارة
+const DIALS = [["SA", "السعودية", "966"], ["AE", "الإمارات", "971"], ["KW", "الكويت", "965"], ["QA", "قطر", "974"], ["BH", "البحرين", "973"], ["OM", "عُمان", "968"], ["EG", "مصر", "20"], ["JO", "الأردن", "962"], ["YE", "اليمن", "967"], ["IQ", "العراق", "964"], ["SY", "سوريا", "963"], ["LB", "لبنان", "961"], ["PS", "فلسطين", "970"], ["SD", "السودان", "249"], ["LY", "ليبيا", "218"], ["TN", "تونس", "216"], ["DZ", "الجزائر", "213"], ["MA", "المغرب", "212"], ["TR", "تركيا", "90"], ["GB", "بريطانيا", "44"], ["US", "أمريكا / كندا", "1"]];
+const flagOf = (cc) => String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0)));
+const dialOf = (v) => DIALS.find((d) => String(v || "").startsWith("+" + d[2]));
+function phoneField(val) {
+  const d = dialOf(val) || DIALS[0], num = dialOf(val) ? val.slice(d[2].length + 1) : "";
+  return `<div class="f">رقم جوالك<div class="phf" dir="ltr"><span class="phcc"><b>${flagOf(d[0])} +${d[2]}</b> ▾<select name="dial" aria-label="مفتاح الدولة">${DIALS.map(([cc, n, c]) => `<option value="${c}" ${c === d[2] ? "selected" : ""}>${flagOf(cc)} ${n} +${c}</option>`).join("")}</select></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="${d[2] === "966" ? "5x xxx xxxx" : ""}" aria-label="رقم جوالك" value="${esc(num)}"></div></div>`;
+}
+// يرجع الرقم بصيغة دولية +966…، أو فارغ لو غير صحيح
+function fullPhone(code, raw) {
+  let v = toLatin(raw).replace(/[^\d+]/g, "");
+  if (/^(\+|00)/.test(v)) { v = v.replace(/^(\+|00)/, ""); const d = DIALS.find((x) => v.startsWith(x[2])); if (!d) return ""; code = d[2]; v = v.slice(code.length); }
+  else if (v.startsWith(code) && v.length > 10) v = v.slice(code.length);
+  v = v.replace(/^0+/, "");
+  return (code === "966" ? /^5\d{8}$/ : /^\d{6,12}$/).test(v) ? `+${code}${v}` : "";
+}
 function dateField(name, val, label = "تاريخ المناسبة", past = false) {
   return `<div class="f dpf" ${past ? "data-past" : ""}>${label}<button type="button" class="dpbtn" data-dp aria-haspopup="dialog"><span class="${val ? "" : "ph"}">${val ? esc(fmtPick(val)) : "اختاري التاريخ"}</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type="hidden" name="${name}" value="${esc(val || "")}"><div class="dppop" hidden></div></div>`;
 }
@@ -176,19 +192,19 @@ function setupScreen() {
     ${editor ? "" : `<label class="f">رمز التعديل (من رسالة المنظّمة)<input type="password" name="pin" inputmode="numeric" autocomplete="off" required></label>`}
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمك<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
-    <label class="f">رقم جوالك<input type="tel" name="phone" dir="ltr" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="05xxxxxxxx" value="${esc(ev.bridePhone || "")}"></label>
+    ${phoneField(ev.bridePhone || "")}
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
   const form = $("#s0");
   bindDate(form);
+  form.dial.addEventListener("change", () => { form.querySelector(".phcc b").textContent = `${flagOf(DIALS.find((d) => d[2] === form.dial.value)[0])} +${form.dial.value}`; form.phone.placeholder = form.dial.value === "966" ? "5x xxx xxxx" : ""; });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(form);
     if (!String(f.get("bride") || "").trim()) { form.bride.focus(); return ($("#err").textContent = "اكتبي اسمك"); }
-    // أرقام عربية أو إنجليزية، وتُحفظ 05xxxxxxxx أو بمفتاح الدولة
-    const phone = toLatin(String(f.get("phone") || "")).replace(/[^\d+]/g, "").replace(/^(\+|00)?966/, "0").replace(/^0{2}/, "").replace(/^5(?=\d{8}$)/, "05");
-    if (!/^(05\d{8}|\+?[1-9]\d{8,14})$/.test(phone)) { form.phone.focus(); return ($("#err").textContent = "اكتبي رقم جوالك صحيح"); }
+    const phone = fullPhone(String(f.get("dial")), String(f.get("phone") || ""));
+    if (!phone) { form.phone.focus(); return ($("#err").textContent = "اكتبي رقم جوالك صحيح"); }
     if (!f.get("date")) return ($("#err").textContent = "اختاري تاريخ المناسبة");
     if (!editor) {
       const ok = await store.unlock(id, String(f.get("pin") || "").trim()).catch(() => false);
