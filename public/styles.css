@@ -961,3 +961,9 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .phint{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
 .phint.bad{color:#b4453f}
 .phint.good{color:#3f7a55}
+.when{display:grid;grid-template-columns:minmax(0,1fr) 134px;gap:8px;align-items:end}
+.when .f{min-width:0}
+.when .tmdd summary{white-space:nowrap;gap:6px;padding-inline:10px}
+.when{align-items:start}
+.setup .when>.f,.setup .when>.dpf{align-content:start;gap:6px;margin-top:14px}
+.setup .when .tmdd summary{height:50px}

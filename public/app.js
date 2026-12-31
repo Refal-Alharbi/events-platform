@@ -227,11 +227,12 @@ function setupScreen() {
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمك<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
     ${phoneField(ev.bridePhone || "")}
-    ${dateField("date", (ev.eventDate || "").slice(0, 10))}
+    <div class="when">${dateField("date", (ev.eventDate || "").slice(0, 10))}${timeWheel(evTime(), "الوقت")}</div>
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
   const form = $("#s0");
   bindDate(form);
+  bindTime(form);
   bindPhone(form);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -247,7 +248,7 @@ function setupScreen() {
     }
     const t = TYPES.find((x) => x.id === f.get("type")), tpl = TEMPLATES.find((x) => x.id === t.id);
     const bride = String(f.get("bride") || "").trim();
-    Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, bridePhone: phone, templateId: t.id, eventDate: f.get("date") + "T00:00", theme: { ...BRAND_THEME }, setupDone: true, ...instantiate(tpl) });
+    Object.assign(ev, { title: bride ? (t.id === "melka" ? `ملكة ${bride}` : `زواج ${bride}`) : t.label, subtitle: tpl.subtitle, bridePhone: phone, templateId: t.id, eventDate: f.get("date") + "T" + (f.get("time") || "00:00"), theme: { ...BRAND_THEME }, setupDone: true, ...instantiate(tpl) });
     try { await store.saveEvent(id, pickSaved()); } catch { return ($("#err").textContent = "تعذر الحفظ، حاولي مرة أخرى"); }
     syncExpiry();
     render();
@@ -453,7 +454,7 @@ function tasksView() {
   }
   const dayItems = [...(byDay[selDay] || [])];
   const bigDay = isMelka() && !!evDay && selDay === evDay;
-  if (T && !bigDay && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: ev.eventDate.slice(11, 16) });
+  if (T && !bigDay && selDay === evDay) dayItems.unshift({ pseudo: true, icon: T.icon, t: `يوم ${T.label}`, date: evDay, time: evTime() });
   const filters = isMelka() ? `<div class="cfilter" role="group" aria-label="تصفية حسب التصنيف">
       <button data-act="cfilter" data-k="all" aria-pressed="${calFilter === "all"}">الكل</button>
       ${allCats().map((c) => `<button class="cdot" data-act="cfilter" data-k="${c.id}" aria-pressed="${calFilter === c.id}" aria-label="${esc(c.n)}" title="${esc(c.n)}"><span class="dot" style="background:${c.c}"></span><span class="cn">${esc(c.n)}</span></button>`).join("")}<button data-act="newcatopen" class="addcat" aria-label="تصنيف جديد" title="تصنيف جديد"><span aria-hidden="true">+</span><span class="cn">تصنيف جديد</span></button></div>` : "";
@@ -555,6 +556,7 @@ const CLOCK = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" strok
 // عجلة الوقت: ثلاثة أعمدة تنسحب فوق وتحت
 const WH = 40; // ارتفاع السطر
 const isPhone = () => innerWidth < 600;
+const evTime = () => { const t = String(ev.eventDate || "").slice(11, 16); return t === "00:00" ? "" : t; };
 function timeField(v) {
   return isPhone() ? timeWheel(v) : timeSelects(v);
 }
@@ -588,9 +590,9 @@ function bindSelects(form) {
 }
 
 // الجوال: عجلة صغيرة تطلع من تحت
-function timeWheel(v) {
+function timeWheel(v, title = "الوقت (اختياري)") {
   const col = (name, label, items) => `<div class="wcol" data-col="${name}" tabindex="0" role="listbox" aria-label="${label}">${items.map(([val, t]) => `<span role="option" data-v="${val}">${t}</span>`).join("")}</div>`;
-  return `<div class="f"><span>الوقت (اختياري)</span><input type="hidden" name="time" value="${esc(v)}">
+  return `<div class="f"><span>${title}</span><input type="hidden" name="time" value="${esc(v)}">
     <details class="catdd tmdd"><summary><b class="${v ? "" : "none"}">${v ? esc(fmtTime(v)) : "بدون وقت"}</b>${CLOCK}</summary><div class="ddlist">
       <div class="wheel">${col("h", "الساعة", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => [h, h]))}${col("m", "الدقيقة", [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => [m, pad(m)]))}${col("p", "صباحًا أو مساءً", [[0, "صباحًا"], [12, "مساءً"]])}</div>
       <div class="tmfoot"><button type="button" class="tmclear">بدون وقت</button><button type="button" class="tmdone">تم</button></div>
@@ -1015,11 +1017,12 @@ function settingsDialog() {
   openDlg(`<form method="dialog" id="sf" style="max-height:78vh;overflow:auto"><h3>الإعدادات</h3>
     <label class="f">اسمك<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة" value="${esc(nm0)}"><small class="phint bad" id="berr" hidden>اكتبي اسمك</small></label>
     ${dateField("date", (ev.eventDate || "").slice(0, 10))}
+    ${timeField(evTime())}
     <label class="f">العملة<select name="curr">${CURS.map(([k, n]) => `<option value="${k}" ${baseCur() === k ? "selected" : ""}>${curLabel(k)}</option>`).join("")}</select><small class="phint">أي مبلغ تدخلينه بعملة ثانية يتحول لها تلقائيًا.</small></label>
     ${themeHtml(ev)}
     <label class="f swrow"><span>الوضع الداكن</span><input type="checkbox" id="dk" ${document.documentElement.dataset.theme === "dark" ? "checked" : ""}></label>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">حفظ</button></div></form>`);
-  bindTheme($("#sf")); bindDate($("#sf"));
+  bindTheme($("#sf")); bindDate($("#sf")); bindTime($("#sf"));
   $("#dk").addEventListener("change", (e) => { document.documentElement.dataset.theme = e.target.checked ? "dark" : "light"; try { localStorage.setItem("tm_dark", e.target.checked ? "1" : "0"); } catch {} });
   let sRates = null; loadRates().then((r) => (sRates = r));
   $("#sf").addEventListener("submit", (e) => {
@@ -1039,7 +1042,7 @@ function settingsDialog() {
       ev.currency = nc;
     }
     const label = t ? t.label : "";
-    Object.assign(ev, { title: bride ? (ev.templateId === "melka" ? pre + bride : pre2 + bride) : label || ev.title, eventDate: f.get("date") ? f.get("date") + "T" + ((ev.eventDate || "").slice(11, 16) || "00:00") : ev.eventDate, theme: readTheme(f) });
+    Object.assign(ev, { title: bride ? (ev.templateId === "melka" ? pre + bride : pre2 + bride) : label || ev.title, eventDate: f.get("date") ? f.get("date") + "T" + (f.get("time") || "00:00") : ev.eventDate, theme: readTheme(f) });
     persist();
   });
 }
