@@ -967,3 +967,20 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .when{align-items:start}
 .setup .when>.f,.setup .when>.dpf{align-content:start;gap:6px;margin-top:14px}
 .setup .when .tmdd summary{height:50px}
+.tgbtn{display:flex;align-items:center;justify-content:space-between;gap:6px;box-sizing:border-box;width:100%;height:50px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:400 16px var(--body);white-space:nowrap;cursor:pointer}
+.tgbtn b{font-weight:400}
+.tgbtn b.none{color:var(--muted)}
+.tgbtn svg{flex:none;width:20px;height:20px;color:var(--mauve)}
+.tgov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(40,12,22,.45)}
+.tgov[hidden]{display:none}
+.tgbox{width:350px;max-width:92vw;max-height:92vh;overflow:auto;box-sizing:border-box;display:grid;gap:8px;padding:20px;border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.3);text-align:center}
+.tgbox h3{margin:0;color:var(--mauve);font:700 18px var(--body)}
+.tgbox small{text-align:right;color:var(--muted);font-size:12px}
+.tgg{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;direction:ltr}
+.tgg.m{grid-template-columns:repeat(4,1fr)}
+.tgg.p{grid-template-columns:1fr 1fr;direction:rtl;margin-top:4px}
+.tgg button{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:9px 0;font:400 15px var(--body);cursor:pointer}
+.tgg button:hover{border-color:var(--mauve)}
+.tgg button[aria-pressed=true]{background:var(--mauve);border-color:var(--mauve);color:#fffdf9;font-weight:700}
+.tgok{margin-top:8px;border:0;border-radius:99px;padding:13px;background:var(--mauve);color:#fffdf9;font:700 16px var(--body);cursor:pointer}
+.tgok:disabled{opacity:.45;cursor:default}

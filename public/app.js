@@ -228,7 +228,7 @@ function setupScreen() {
     <input type="hidden" name="type" value="${esc(startType)}">
     <label class="f">اسمك<input type="text" name="bride" maxlength="30" autocomplete="off" placeholder="مثال: سارة"></label>
     ${phoneField(ev.bridePhone || "")}
-    <div class="when">${dateField("date", (ev.eventDate || "").slice(0, 10))}${timeWheel(evTime(), "الوقت", true)}</div>
+    <div class="when">${dateField("date", (ev.eventDate || "").slice(0, 10))}${timeField(evTime(), "الوقت", true)}</div>
     <p id="err" role="alert" style="color:var(--danger);margin:8px 0 0"></p>
     <div class="actions"><button class="btn">توليد مساحتي</button></div></form></main>`;
   const form = $("#s0");
@@ -561,7 +561,7 @@ const isPhone = () => innerWidth < 600;
 const evTime = () => { const d = String(ev.eventDate || ""); return d.endsWith("T00:00") ? "" : d.slice(11, 16); };
 const atTime = (date, time) => `${date}T${time}${time === "00:00" ? ":00" : ""}`;
 function timeField(v, title, req) {
-  return isPhone() ? timeWheel(v, title, req) : timeSelects(v, title, req);
+  return isPhone() ? timeWheel(v, title, req) : req ? timeGrid(v, title) : timeSelects(v, title, req);
 }
 // الكمبيوتر: ثلاث قوائم صغيرة (الساعة يمين، ثم الدقيقة، ثم صباحًا/مساءً)
 function timeSelects(v, title = "الوقت (اختياري)", req = false) {
@@ -592,6 +592,41 @@ function bindSelects(form) {
   })));
 }
 
+// الكمبيوتر، لوقت المناسبة: أزرار للساعة والدقيقة في نافذة بالوسط
+function timeGrid(v, title) {
+  const btns = (k, items) => items.map(([x, t]) => `<button type="button" data-k="${k}" data-v="${x}" aria-pressed="false">${t}</button>`).join("");
+  return `<div class="f"><span>${title}</span><input type="hidden" name="time" value="${esc(v)}"><button type="button" class="tgbtn" aria-haspopup="dialog"><b></b>${CLOCK}</button>
+    <div class="tgov" hidden><div class="tgbox" role="dialog" aria-label="وقت المناسبة"><h3>وقت المناسبة</h3>
+      <small>الساعة</small><div class="tgg h">${btns("h", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((h) => [h, h]))}</div>
+      <small>الدقيقة</small><div class="tgg m">${btns("m", [0, 15, 30, 45].map((m) => [m, pad(m)]))}</div>
+      <div class="tgg p">${btns("p", [[12, "مساءً"], [0, "صباحًا"]])}</div>
+      <button type="button" class="tgok"></button></div></div></div>`;
+}
+function bindGrid(form) {
+  const input = form.querySelector("[name=time]"), btn = form.querySelector(".tgbtn"), ov = form.querySelector(".tgov"), ok = ov.querySelector(".tgok");
+  let pick;
+  const value = () => `${pad((pick.h % 12) + pick.p)}:${pad(pick.m)}`;
+  const show = () => { const b = btn.querySelector("b"); b.textContent = input.value ? fmtTime(input.value) : "اختاري"; b.classList.toggle("none", !input.value); };
+  const mark = () => {
+    ov.querySelectorAll("[data-k]").forEach((x) => x.setAttribute("aria-pressed", String(pick[x.dataset.k] === +x.dataset.v)));
+    ok.disabled = pick.h === null; ok.textContent = pick.h === null ? "اختاري الساعة" : `تم · ${fmtTime(value())}`;
+  };
+  const close = () => { ov.hidden = true; btn.focus(); };
+  btn.onclick = () => {
+    const [H, M] = input.value ? input.value.split(":").map(Number) : [null, 0];
+    pick = { h: H === null ? null : H % 12 || 12, m: M, p: H === null || H >= 12 ? 12 : 0 };
+    mark(); ov.hidden = false; ov.querySelector("[data-k=h]").focus();
+  };
+  ov.onclick = (e) => {
+    const b = e.target.closest("[data-k]");
+    if (b) { pick[b.dataset.k] = +b.dataset.v; mark(); }
+    else if (e.target === ov) close();
+  };
+  ov.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+  ok.onclick = () => { input.value = value(); show(); close(); };
+  show();
+}
+
 // الجوال: عجلة صغيرة تطلع من تحت
 function timeWheel(v, title = "الوقت (اختياري)", req = false) {
   const none = req ? "اختاري" : "بدون وقت";
@@ -603,6 +638,7 @@ function timeWheel(v, title = "الوقت (اختياري)", req = false) {
     </div></details></div>`;
 }
 function bindTime(form) {
+  if (form.querySelector(".tgov")) return bindGrid(form);
   const d = form.querySelector(".tmdd");
   if (!d) return bindSelects(form);
   const input = form.querySelector("[name=time]"), out = d.querySelector("summary b");
