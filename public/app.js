@@ -810,9 +810,9 @@ function vendorDialog(v) {
   const cc = v.cc || "966";
   openDlg(`<form method="dialog" id="vf"><h3>${isNew ? "إضافة جهة تواصل" : "تعديل الجهة"}</h3>
     ${canPickContact() ? `<button type="button" class="btn ghost cpick">👤 اختاري من جهات الاتصال</button><small class="phint" id="cpnote" role="status"></small><div class="vsts cpnums" hidden></div>` : ""}
-    <label class="f">اسم الجهة<input type="text" name="n" value="${esc(v.n)}" autocomplete="${isIOS() ? "name" : "off"}"><small class="phint bad" id="nerr" hidden>اكتبي اسم الجهة</small></label>
+    <label class="f">اسم الجهة<input type="text" name="n" value="${esc(v.n)}" autocomplete="off"><small class="phint bad" id="nerr" hidden>اكتبي اسم الجهة</small></label>
     <div class="f">نوع الخدمة<div class="svcchips" role="group" aria-label="نوع الخدمة">${SVCS.map((x) => `<button type="button" class="chipb" data-svc="${x}" aria-pressed="${v.s === x}">${x}</button>`).join("")}<button type="button" class="chipb" data-svc="" aria-pressed="${!!v.s && !SVCS.includes(v.s)}">+ أخرى</button></div><input type="text" name="s" value="${esc(v.s)}" maxlength="30" placeholder="اكتبي نوع الخدمة، وتقدرين تضيفين إيموجي" aria-label="اكتبي نوع الخدمة" autocomplete="off" ${v.s && !SVCS.includes(v.s) ? "" : "hidden"}><small class="phint bad" id="serr" hidden>اختاري نوع الخدمة أو اكتبيه</small></div>
-    <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="${isIOS() ? "tel" : "off"}" aria-label="الرقم" aria-describedby="phint">
+    <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" aria-label="الرقم" aria-describedby="phint">
       <select name="cc" aria-label="مفتاح الدولة" dir="ltr">${CCS.map(([c]) => `<option value="${c}" ${c === cc ? "selected" : ""}>+${c}</option>`).join("")}</select></div><small id="phint" class="phint" role="alert"></small>${isIOS() ? `<small class="phint iostip">من جهات الاتصال: علّقي على خانة الرقم ← «تعبئة تلقائية» (AutoFill) ← اختاري جهة الاتصال ← اضغطي مرة على الخانة للصق</small>` : ""}</div>
     <div class="f">الحالة<div class="vsts" role="group" aria-label="حالة الحجز">${V_ST.map(([k, t]) => `<button type="button" class="chipb" data-st="${k}" aria-pressed="${v.st === k}">${t}</button>`).join("")}</div><input type="text" name="stx" value="${esc(v.stx || "")}" maxlength="20" placeholder="اكتبي الحالة" aria-label="اكتبي الحالة" autocomplete="off" ${v.st === "other" ? "" : "hidden"}></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">${isNew ? "إضافة" : "حفظ"}</button></div></form>`);
@@ -836,7 +836,6 @@ function vendorDialog(v) {
   f.querySelector(".vsts").onclick = (e) => { const b = e.target.closest("[data-st]"); if (!b) return; st = st === b.dataset.st ? "" : b.dataset.st; f.querySelectorAll("[data-st]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.st === st))); f.stx.hidden = st !== "other"; if (st === "other") f.stx.focus(); };
   check(); f.cc.onchange = () => check();
   f.n.addEventListener("input", () => { $("#nerr").hidden = !!f.n.value.trim(); });
-  f.n.addEventListener("change", () => { $("#nerr").hidden = !!f.n.value.trim(); }); // تعبئة سفاري
   f.s.addEventListener("input", () => { $("#serr").hidden = !!f.s.value.trim(); });
   f.querySelector(".svcchips").addEventListener("click", () => { $("#serr").hidden = true; });
   // يقبل رقم جاي من جهة الاتصال بمفتاحه ومسافاته، ويبقي الرقم المحلي فقط
