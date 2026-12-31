@@ -992,3 +992,6 @@ dialog .shd .x{font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
 .tgg{gap:8px}
 .tgg button{border-radius:14px;padding:11px 0;font-size:17px}
 }
+#vf .cpick{width:100%;margin-top:4px}
+#vf .cpnums[hidden]{display:none}
+#vf .iostip{display:block;line-height:1.7;color:var(--muted)}

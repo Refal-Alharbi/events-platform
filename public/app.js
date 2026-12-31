@@ -766,15 +766,54 @@ function vendorsView() {
     ${editor ? `<div class="addrow"><button class="btn ghost cadd" data-act="vadd">+ إضافة جهة تواصل</button></div>` : ""}</div>`;
 }
 
+// أندرويد (كروم) يسمح نفتح جهات الاتصال. الآيفون ما يسمح، فنعلّمها طريقة جواله
+const canPickContact = () => "contacts" in navigator && "ContactsManager" in window;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+// رقم من جهات الاتصال: يرجع {code, v} أو null لو من دولة ما ندعمها
+function fromContact(raw) {
+  const t = toLatin(raw).replace(/[^\d+]/g, "");
+  if (/^(\+|00)/.test(t) && !DIALS.some((d) => t.replace(/^(\+|00)/, "").startsWith(d[2]))) return null;
+  return cleanPhone("966", t);
+}
+function bindContactPick(f, tidy) {
+  const btn = f.querySelector(".cpick"); if (!btn) return;
+  const note = f.querySelector("#cpnote"), many = f.querySelector(".cpnums");
+  const say = (t, cls = "") => { note.textContent = t; note.className = "phint " + cls; };
+  const use = (n) => { f.cc.value = n.code; f.p.value = n.v; tidy(); };
+  btn.onclick = async () => {
+    let list;
+    try { list = await navigator.contacts.select(["name", "tel"], { multiple: false }); }
+    catch { return say("تعذر فتح جهات الاتصال، اكتبي الرقم", "bad"); }
+    const c = list && list[0]; if (!c) return;
+    const name = (c.name || []).find((x) => x && x.trim());
+    if (name) { f.n.value = name.trim(); f.n.dispatchEvent(new Event("input")); }
+    const tels = (c.tel || []).filter(Boolean), nums = [];
+    tels.map(fromContact).forEach((n) => n && n.v && !nums.some((x) => x.code === n.code && x.v === n.v) && nums.push(n));
+    many.innerHTML = ""; many.hidden = nums.length < 2;
+    f.p.value = ""; tidy();
+    if (!nums.length) return say(tels.length ? "رقم هذه الجهة من دولة غير مدعومة" : "ما لها رقم محفوظ، اكتبيه", "bad");
+    use(nums[0]);
+    if (nums.length < 2) return say("تقدرين تعدلين الاسم", "good");
+    say("عندها أكثر من رقم، اختاري الصحيح");
+    nums.forEach((n, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chipb"; b.dir = "ltr"; b.textContent = `+${n.code} ${n.v}`; b.setAttribute("aria-pressed", String(!i));
+      b.onclick = () => { use(n); many.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); };
+      many.appendChild(b);
+    });
+  };
+}
+
 function vendorDialog(v) {
   const isNew = !v;
   v = v || { id: "v_" + uid(), n: "", s: "", p: "", cc: "966" };
   const cc = v.cc || "966";
   openDlg(`<form method="dialog" id="vf"><h3>${isNew ? "إضافة جهة تواصل" : "تعديل الجهة"}</h3>
+    ${canPickContact() ? `<button type="button" class="btn ghost cpick">👤 اختاري من جهات الاتصال</button><small class="phint" id="cpnote" role="status"></small><div class="vsts cpnums" hidden></div>` : ""}
     <label class="f">اسم الجهة<input type="text" name="n" value="${esc(v.n)}" autocomplete="off"><small class="phint bad" id="nerr" hidden>اكتبي اسم الجهة</small></label>
     <div class="f">نوع الخدمة<div class="svcchips" role="group" aria-label="نوع الخدمة">${SVCS.map((x) => `<button type="button" class="chipb" data-svc="${x}" aria-pressed="${v.s === x}">${x}</button>`).join("")}<button type="button" class="chipb" data-svc="" aria-pressed="${!!v.s && !SVCS.includes(v.s)}">+ أخرى</button></div><input type="text" name="s" value="${esc(v.s)}" maxlength="30" placeholder="اكتبي نوع الخدمة، وتقدرين تضيفين إيموجي" aria-label="اكتبي نوع الخدمة" autocomplete="off" ${v.s && !SVCS.includes(v.s) ? "" : "hidden"}><small class="phint bad" id="serr" hidden>اختاري نوع الخدمة أو اكتبيه</small></div>
     <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" aria-label="الرقم" aria-describedby="phint">
-      <select name="cc" aria-label="مفتاح الدولة" dir="ltr">${CCS.map(([c]) => `<option value="${c}" ${c === cc ? "selected" : ""}>+${c}</option>`).join("")}</select></div><small id="phint" class="phint" role="alert"></small></div>
+      <select name="cc" aria-label="مفتاح الدولة" dir="ltr">${CCS.map(([c]) => `<option value="${c}" ${c === cc ? "selected" : ""}>+${c}</option>`).join("")}</select></div><small id="phint" class="phint" role="alert"></small>${isIOS() ? `<small class="phint iostip">من جهات الاتصال: علّقي على خانة الرقم ← «تعبئة تلقائية» (AutoFill) ← اختاري جهة الاتصال ← اضغطي مرة على الخانة للصق</small>` : ""}</div>
     <div class="f">الحالة<div class="vsts" role="group" aria-label="حالة الحجز">${V_ST.map(([k, t]) => `<button type="button" class="chipb" data-st="${k}" aria-pressed="${v.st === k}">${t}</button>`).join("")}</div><input type="text" name="stx" value="${esc(v.stx || "")}" maxlength="20" placeholder="اكتبي الحالة" aria-label="اكتبي الحالة" autocomplete="off" ${v.st === "other" ? "" : "hidden"}></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">${isNew ? "إضافة" : "حفظ"}</button></div></form>`);
   const f = $("#vf"), ph = $("#phint");
@@ -803,6 +842,7 @@ function vendorDialog(v) {
   const tidy = () => { const c = cleanPhone(f.cc.value, f.p.value); f.cc.value = c.code; if (f.p.value !== c.v) f.p.value = c.v; check(); };
   f.p.addEventListener("input", tidy);
   f.p.addEventListener("change", tidy);
+  bindContactPick(f, tidy);
   f.addEventListener("submit", (e) => {
     const n = f.n.value.trim(), s = f.s.value.trim();
     $("#nerr").hidden = !!n; $("#serr").hidden = !!s;
