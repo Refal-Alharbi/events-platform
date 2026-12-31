@@ -698,9 +698,9 @@ function taskDialog(k) {
   $("#deltask").onclick = () => confirmDlg("حذف المهمة", `سيتم حذف المهمة «${k.t}».`, "حذف المهمة", () => { ev.checklist = ev.checklist.filter((x) => x.id !== k.id); persist(); });
 }
 
-const LEN = { 966: [9, 9], 971: [9, 9], 965: [8, 8], 973: [8, 8], 974: [8, 8], 968: [8, 8], 20: [10, 10], 962: [9, 9], 961: [7, 8], 964: [10, 10], 963: [9, 9], 967: [9, 9], 249: [9, 9], 212: [9, 9], 216: [8, 8], 213: [9, 9], 218: [9, 9], 90: [10, 10], 44: [10, 10], 1: [10, 10] };
+const LEN = { 966: [9, 9], 971: [9, 9], 965: [8, 8], 973: [8, 8], 974: [8, 8], 968: [8, 8], 20: [10, 10], 962: [9, 9], 961: [7, 8], 970: [9, 9], 964: [10, 10], 963: [9, 9], 967: [9, 9], 249: [9, 9], 212: [9, 9], 216: [8, 8], 213: [9, 9], 218: [9, 9], 90: [10, 10], 44: [10, 10], 1: [10, 10] };
 const SVCS = ["قاعة", "كوشة وتنسيق", "ضيافة", "مصورة", "مصففة شعر", "فستان"];
-const CCS = [["966", "السعودية"], ["971", "الإمارات"], ["965", "الكويت"], ["973", "البحرين"], ["974", "قطر"], ["968", "عُمان"], ["20", "مصر"], ["962", "الأردن"], ["961", "لبنان"], ["964", "العراق"], ["963", "سوريا"], ["967", "اليمن"], ["249", "السودان"], ["212", "المغرب"], ["216", "تونس"], ["213", "الجزائر"], ["218", "ليبيا"], ["90", "تركيا"], ["44", "بريطانيا"], ["1", "أمريكا وكندا"]];
+const CCS = [["966", "السعودية"], ["971", "الإمارات"], ["965", "الكويت"], ["973", "البحرين"], ["974", "قطر"], ["968", "عُمان"], ["20", "مصر"], ["962", "الأردن"], ["961", "لبنان"], ["970", "فلسطين"], ["964", "العراق"], ["963", "سوريا"], ["967", "اليمن"], ["249", "السودان"], ["212", "المغرب"], ["216", "تونس"], ["213", "الجزائر"], ["218", "ليبيا"], ["90", "تركيا"], ["44", "بريطانيا"], ["1", "أمريكا وكندا"]];
 const vLoc = (v) => String(v.p || "").replace(/\D/g, "").replace(/^0+/, "");
 const vFull = (v) => (vLoc(v) ? (v.cc || "966") + vLoc(v) : "");
 const vShow = (v) => (vLoc(v) ? `+${v.cc || "966"} ${vLoc(v)}` : "");
@@ -732,7 +732,7 @@ function vendorDialog(v) {
   openDlg(`<form method="dialog" id="vf"><h3>${isNew ? "إضافة جهة تواصل" : "تعديل الجهة"}</h3>
     <label class="f">اسم الجهة<input type="text" name="n" value="${esc(v.n)}" autocomplete="off"><small class="phint bad" id="nerr" hidden>اكتبي اسم الجهة</small></label>
     <div class="f">نوع الخدمة<div class="svcchips" role="group" aria-label="نوع الخدمة">${SVCS.map((x) => `<button type="button" class="chipb" data-svc="${x}" aria-pressed="${v.s === x}">${x}</button>`).join("")}<button type="button" class="chipb" data-svc="" aria-pressed="${!!v.s && !SVCS.includes(v.s)}">+ أخرى</button></div><input type="text" name="s" value="${esc(v.s)}" maxlength="30" placeholder="اكتبي نوع الخدمة، وتقدرين تضيفين إيموجي" aria-label="اكتبي نوع الخدمة" autocomplete="off" ${v.s && !SVCS.includes(v.s) ? "" : "hidden"}><small class="phint bad" id="serr" hidden>اختاري نوع الخدمة أو اكتبيه</small></div>
-    <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="الرقم" aria-describedby="phint">
+    <div class="f">رقم التواصل<div class="phonerow"><input type="tel" name="p" value="${esc(v.p)}" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="20" aria-label="الرقم" aria-describedby="phint">
       <select name="cc" aria-label="مفتاح الدولة" dir="ltr">${CCS.map(([c]) => `<option value="${c}" ${c === cc ? "selected" : ""}>+${c}</option>`).join("")}</select></div><small id="phint" class="phint" role="alert"></small></div>
     <div class="f">الحالة<div class="vsts" role="group" aria-label="حالة الحجز">${V_ST.map(([k, t]) => `<button type="button" class="chipb" data-st="${k}" aria-pressed="${v.st === k}">${t}</button>`).join("")}</div><input type="text" name="stx" value="${esc(v.stx || "")}" maxlength="20" placeholder="اكتبي الحالة" aria-label="اكتبي الحالة" autocomplete="off" ${v.st === "other" ? "" : "hidden"}></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn">${isNew ? "إضافة" : "حفظ"}</button></div></form>`);
@@ -758,7 +758,7 @@ function vendorDialog(v) {
   f.n.addEventListener("input", () => { $("#nerr").hidden = !!f.n.value.trim(); });
   f.s.addEventListener("input", () => { $("#serr").hidden = !!f.s.value.trim(); });
   f.querySelector(".svcchips").addEventListener("click", () => { $("#serr").hidden = true; });
-  f.p.addEventListener("input", () => { f.p.value = f.p.value.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, ""); check(); });
+  f.p.addEventListener("input", () => { const c = cleanPhone(f.cc.value, f.p.value); f.cc.value = c.code; if (f.p.value !== c.v) f.p.value = c.v; check(); }); // يقبل رقم جاي من جهة الاتصال بمفتاحه ومسافاته
   f.addEventListener("submit", (e) => {
     const n = f.n.value.trim(), s = f.s.value.trim();
     $("#nerr").hidden = !!n; $("#serr").hidden = !!s;
